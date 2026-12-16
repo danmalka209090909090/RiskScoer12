@@ -879,7 +879,7 @@
           awayScore: Number.isFinite(awayScore) ? awayScore : null,
           minute,
           odds: computeDynamicOdds(home, away, leagueId),
-          intel: leagueId === 'ucl' ? `ליגת האלופות • מחזור ${weekNum}` : `ליגת העל • מחזור ${weekNum}`,
+          intel: leagueId === 'epl' ? `פרמייר ליג • מחזור ${weekNum}` : leagueId === 'ucl' ? `ליגת האלופות • מחזור ${weekNum}` : `ליגת העל • מחזור ${weekNum}`,
           fromEspn: true
         };
       });
@@ -897,7 +897,7 @@
       const cloudMap = cloudMatchesObj || {};
       const iplPool = LIVE_ESPN_MATCHES.ipl.length ? LIVE_ESPN_MATCHES.ipl : INITIAL_MATCHES.filter(m => (m.league || 'ipl') === 'ipl');
       const uclPool = LIVE_ESPN_MATCHES.ucl.length ? LIVE_ESPN_MATCHES.ucl : INITIAL_MATCHES.filter(m => (m.league || 'ipl') === 'ucl');
-      const eplPool = LIVE_ESPN_MATCHES.epl || [];
+      const eplPool = (LIVE_ESPN_MATCHES.epl && LIVE_ESPN_MATCHES.epl.length) ? LIVE_ESPN_MATCHES.epl : INITIAL_MATCHES.filter(m => m.league === 'epl');
       const combined = [...iplPool, ...uclPool, ...eplPool];
       // Preserve any match that already has user bets even if not in current window
       const betMatchIds = new Set((state.bets || []).map(b => b.matchId));
@@ -984,7 +984,7 @@
         if (!espnSyncState.autoRoundPicked) {
           ui.selectedRound = pickBestRound(state.matches, 'ipl', ui.selectedRound);
           ui.selectedUclRound = pickBestRound(state.matches, 'ucl', ui.selectedUclRound);
-          ui.selectedEplRound = pickBestRound(state.matches, 'epl', ui.selectedEplRound || 16);
+          ui.selectedEplRound = pickBestRound(state.matches, 'epl', ui.selectedEplRound || 17);
           espnSyncState.autoRoundPicked = true;
         }
         espnSyncState.lastSyncAt = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
@@ -1027,6 +1027,22 @@
       { id: "r16_6", round: 16, home: "הפועל תל אביב", away: "הפועל רמת גן", dateLabel: "רביעי 30.12 • 20:00", kickoffIso: "2026-12-30T20:00:00+02:00", stadium: "בלומפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.32, draw: 5.00, away: 8.80, over: 1.68, under: 2.10, bttsYes: 2.10, bttsNo: 1.68 }, intel: "דרבי תל-אביבי/רמת-גני בבלומפילד." },
       { id: "r16_7", round: 16, home: "הפועל באר שבע", away: "מכבי תל אביב", dateLabel: "רביעי 30.12 • 20:30", kickoffIso: "2026-12-30T20:30:00+02:00", stadium: "טרנר", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 2.75, draw: 3.30, away: 2.40, over: 1.75, under: 2.00, bttsYes: 1.68, bttsNo: 2.10 }, intel: "משחק העונה בטרנר — מקום 3 נגד מקום 1!" },
 
+
+      // Premier League 2026/27 — Matchday 17 (Dec 19–21, 2026)
+      { id: "epl_r17_1", league: "epl", round: 17, home: "אברטון", away: "צ'לסי", dateLabel: "שבת 19.12 • 14:30", kickoffIso: "2026-12-19T14:30:00+02:00", stadium: "גודיסון פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 4.30, draw: 3.70, away: 1.78, over: 1.72, under: 2.05, bttsYes: 1.68, bttsNo: 2.10 }, intel: "צ'לסי בכושר שיא (מקום 3) יוצאת למשחק חוץ קשוח בליברפול." },
+      { id: "epl_r17_2", league: "epl", round: 17, home: "ארסנל", away: "ברייטון", dateLabel: "שבת 19.12 • 17:00", kickoffIso: "2026-12-19T17:00:00+02:00", stadium: "אמירייטס", status: "open", homeScore: null, awayScore: null, odds: { home: 1.48, draw: 4.40, away: 6.20, over: 1.62, under: 2.20, bttsYes: 1.75, bttsNo: 2.00 }, intel: "ארסנל (מקום 2) חייבת ניצחון ביתי כדי להיצמד לליברפול." },
+      { id: "epl_r17_3", league: "epl", round: 17, home: "ניוקאסל", away: "נוטינגהאם פורסט", dateLabel: "שבת 19.12 • 17:00", kickoffIso: "2026-12-19T17:00:00+02:00", stadium: "סנט ג'יימס פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 1.72, draw: 3.75, away: 4.50, over: 1.75, under: 2.02, bttsYes: 1.72, bttsNo: 2.05 }, intel: "איסק וגורדון מובילים את ניוקאסל בקרב על הטופ-6." },
+      { id: "epl_r17_4", league: "epl", round: 17, home: "מנצ'סטר סיטי", away: "וסטהאם", dateLabel: "שבת 19.12 • 17:00", kickoffIso: "2026-12-19T17:00:00+02:00", stadium: "אתיחאד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.28, draw: 5.50, away: 9.20, over: 1.48, under: 2.55, bttsYes: 1.85, bttsNo: 1.90 }, intel: "האלאנד וסיטי פייבוריטים ברורים באתיחאד." },
+      { id: "epl_r17_5", league: "epl", round: 17, home: "בורנמות'", away: "ברנטפורד", dateLabel: "שבת 19.12 • 17:00", kickoffIso: "2026-12-19T17:00:00+02:00", stadium: "ויטאליטי", status: "open", homeScore: null, awayScore: null, odds: { home: 2.15, draw: 3.55, away: 3.15, over: 1.60, under: 2.25, bttsYes: 1.55, bttsNo: 2.35 }, intel: "מפגש התקפי מהיר עם ממוצע שערים גבוה." },
+      { id: "epl_r17_6", league: "epl", round: 17, home: "טוטנהאם", away: "ליברפול", dateLabel: "ראשון 20.12 • 18:30", kickoffIso: "2026-12-20T18:30:00+02:00", stadium: "טוטנהאם הוטספר", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 3.50, draw: 3.85, away: 1.92, over: 1.45, under: 2.65, bttsYes: 1.48, bttsNo: 2.50 }, intel: "משחק המוקד של המחזור באנגליה! המוליכה ליברפול מתארחת בלונדון." },
+      { id: "epl_r17_7", league: "epl", round: 17, home: "אסטון וילה", away: "מנצ'סטר יונייטד", dateLabel: "ראשון 20.12 • 16:00", kickoffIso: "2026-12-20T16:00:00+02:00", stadium: "וילה פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 2.35, draw: 3.45, away: 2.85, over: 1.68, under: 2.12, bttsYes: 1.62, bttsNo: 2.20 }, intel: "קרב ישיר על אירופה בוילה פארק." },
+      { id: "epl_r17_8", league: "epl", round: 17, home: "פולהאם", away: "קריסטל פאלאס", dateLabel: "שני 21.12 • 22:00", kickoffIso: "2026-12-21T22:00:00+02:00", stadium: "קרייבן קוטג'", status: "open", homeScore: null, awayScore: null, odds: { home: 2.05, draw: 3.40, away: 3.55, over: 1.82, under: 1.92, bttsYes: 1.72, bttsNo: 2.05 }, intel: "דרבי לונדוני מסקרן בקרייבן קוטג'." },
+
+      // Premier League 2026/27 — Matchday 18 (Boxing Day Dec 26–27, 2026)
+      { id: "epl_r18_1", league: "epl", round: 18, home: "ליברפול", away: "וולבס", dateLabel: "שבת 26.12 • 17:00", kickoffIso: "2026-12-26T17:00:00+02:00", stadium: "אנפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.24, draw: 6.00, away: 11.00, over: 1.48, under: 2.55, bttsYes: 1.95, bttsNo: 1.80 }, intel: "בוקסינג דיי באנפילד — ליברפול פייבוריטית מוחצת." },
+      { id: "epl_r18_2", league: "epl", round: 18, home: "צ'לסי", away: "אסטון וילה", dateLabel: "שבת 26.12 • 19:30", kickoffIso: "2026-12-26T19:30:00+02:00", stadium: "סטמפורד ברידג'", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.85, draw: 3.70, away: 3.85, over: 1.60, under: 2.25, bttsYes: 1.58, bttsNo: 2.28 }, intel: "קול פאלמר מול אולי ווטקינס בסטמפורד ברידג'." },
+      { id: "epl_r18_3", league: "epl", round: 18, home: "מנצ'סטר יונייטד", away: "ניוקאסל", dateLabel: "שבת 26.12 • 22:00", kickoffIso: "2026-12-26T22:00:00+02:00", stadium: "אולד טראפורד", status: "open", homeScore: null, awayScore: null, odds: { home: 2.45, draw: 3.45, away: 2.70, over: 1.68, under: 2.12, bttsYes: 1.62, bttsNo: 2.20 }, intel: "מפגש קלאסי באולד טראפורד." },
+      { id: "epl_r18_4", league: "epl", round: 18, home: "ברייטון", away: "ארסנל", dateLabel: "ראשון 27.12 • 18:30", kickoffIso: "2026-12-27T18:30:00+02:00", stadium: "אמקס", status: "open", homeScore: null, awayScore: null, odds: { home: 4.10, draw: 3.65, away: 1.82, over: 1.68, under: 2.12, bttsYes: 1.65, bttsNo: 2.15 }, intel: "מבחן חוץ לא פשוט לארסנל באמקס." },
       // Champions League 2026/27 — Matchday 6 (Results Dec 8–9, 2026)
       { id: "ucl_r6_1", league: "ucl", round: 6, home: "ויאריאל", away: "סבאך", dateLabel: "שלישי 08.12 • 19:45", kickoffIso: "2026-12-08T19:45:00+02:00", stadium: "לה סרמיקה", status: "finished", homeScore: 4, awayScore: 2, odds: { home: 1.35, draw: 4.90, away: 7.80, over: 1.55, under: 2.35, bttsYes: 1.85, bttsNo: 1.90 }, intel: "ויאריאל ניצחה 4:2 במשחק רב-שערים." },
       { id: "ucl_r6_2", league: "ucl", round: 6, home: "ויקינג", away: "פיינורד", dateLabel: "שלישי 08.12 • 19:45", kickoffIso: "2026-12-08T19:45:00+02:00", stadium: "סטוונגר", status: "finished", homeScore: 3, awayScore: 2, odds: { home: 2.55, draw: 3.40, away: 2.65, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "מהפך דרמטי של ויקינג בבית." },
@@ -1176,7 +1192,7 @@
       matchFilter: 'all', // 'all' | 'open' | 'bet' | 'finished'
       selectedRound: 15,
       selectedUclRound: 7,
-      selectedEplRound: 16,
+      selectedEplRound: 17,
       selectedLeague: 'all', // 'all' | 'ipl' | 'ucl'
       leagueTableView: 'ipl', // 'ipl' | 'ucl'
       expandedIntel: {},
@@ -3345,6 +3361,10 @@
     }
 
     function renderDashboard(member) {
+      const availEplRounds = Array.from(new Set(state.matches.filter(m => m.league === 'epl').map(m => m.round))).sort((a, b) => a - b);
+      if (availEplRounds.length && !availEplRounds.includes(ui.selectedEplRound)) {
+        ui.selectedEplRound = availEplRounds[0];
+      }
       const roundMatches = state.matches.filter(m => {
         const lg = m.league || 'ipl';
         if (ui.selectedLeague !== 'all' && lg !== ui.selectedLeague) return false;
