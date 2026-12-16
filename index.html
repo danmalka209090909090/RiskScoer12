@@ -188,6 +188,22 @@
       return LEAGUE_ID === DEFAULT_LEAGUE_ID ? 'riskscore_v3_state' : ('riskscore_v3_state_' + LEAGUE_ID);
     }
     const AUTH_LOCAL_KEY = 'riskscore_v3_local_user';
+    const SAVED_EMAIL_KEY = 'riskscore_saved_email';
+    const APPROVED_USER_KEY = 'riskscore_approved_user';
+    const EXPLICIT_LOGOUT_KEY = 'riskscore_explicit_logout';
+
+    function saveRememberedApprovedUser(user, member) {
+      if (!member || member.status !== 'approved' || !member.email) return;
+      try {
+        localStorage.setItem(SAVED_EMAIL_KEY, member.email);
+        localStorage.setItem(APPROVED_USER_KEY, JSON.stringify({
+          uid: member.uid || user?.uid,
+          email: member.email,
+          displayName: member.name || user?.displayName || member.email.split('@')[0]
+        }));
+        localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
+      } catch (e) {}
+    }
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDgTsw0vrVr2BcKABJAb3hN-9mk2lkktR8",
@@ -1346,6 +1362,7 @@
         fbStoreMod = storeMod;
         firebaseApp = appMod.initializeApp(FIREBASE_CONFIG);
         auth = authMod.getAuth(firebaseApp);
+        try { await authMod.setPersistence(auth, authMod.browserLocalPersistence); } catch (e) {}
         db = storeMod.getFirestore(firebaseApp);
         firebaseReady = true;
         attachFirebaseAuth();
@@ -1907,6 +1924,9 @@
           saveCloudPatch({ membersMap: { [existing.uid]: existing } });
         }
       }
+      if (existing && existing.status === 'approved') {
+        saveRememberedApprovedUser(user, existing);
+      }
       return existing;
     }
 
@@ -1925,7 +1945,11 @@
       fbAuthMod.getRedirectResult(auth).catch(() => {});
       fbAuthMod.onAuthStateChanged(auth, (fbUser) => {
         if (fbUser) {
-          try { localStorage.removeItem(AUTH_LOCAL_KEY); } catch (e) {}
+          try {
+            localStorage.removeItem(AUTH_LOCAL_KEY);
+            localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
+            if (fbUser.email) localStorage.setItem(SAVED_EMAIL_KEY, fbUser.email);
+          } catch (e) {}
           ui.currentUser = {
             uid: fbUser.uid,
             email: fbUser.email,
@@ -1938,13 +1962,35 @@
           subscribeCloudLeague();
           render();
         } else {
-          // If Firebase is live and no real user is signed in, clear stale local preview session so admin isn't trapped in local mode
           if (ui.currentUser && ui.currentUser.isLocal) {
             try { localStorage.removeItem(AUTH_LOCAL_KEY); } catch (e) {}
             ui.currentUser = null;
           }
-          ui.syncMode = 'local';
-          ui.cloudHydrated = false;
+          let restored = false;
+          try {
+            const explicitLogout = localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1';
+            const rememberedRaw = localStorage.getItem(APPROVED_USER_KEY);
+            if (!explicitLogout && rememberedRaw) {
+              const remembered = JSON.parse(rememberedRaw);
+              if (remembered && remembered.email) {
+                ui.currentUser = {
+                  uid: remembered.uid,
+                  email: remembered.email,
+                  displayName: remembered.displayName || remembered.email.split('@')[0],
+                  emailVerified: true,
+                  isLocal: false,
+                  isRemembered: true
+                };
+                ui.syncMode = 'cloud';
+                subscribeCloudLeague();
+                restored = true;
+              }
+            }
+          } catch (e) {}
+          if (!restored) {
+            ui.syncMode = 'local';
+            ui.cloudHydrated = false;
+          }
           render();
         }
       });
@@ -1955,6 +2001,21 @@
         const localSaved = localStorage.getItem(AUTH_LOCAL_KEY);
         if (localSaved) {
           ui.currentUser = JSON.parse(localSaved);
+        } else if (localStorage.getItem(EXPLICIT_LOGOUT_KEY) !== '1') {
+          const rememberedRaw = localStorage.getItem(APPROVED_USER_KEY);
+          if (rememberedRaw) {
+            const remembered = JSON.parse(rememberedRaw);
+            if (remembered && remembered.email) {
+              ui.currentUser = {
+                uid: remembered.uid,
+                email: remembered.email,
+                displayName: remembered.displayName || remembered.email.split('@')[0],
+                emailVerified: true,
+                isLocal: false,
+                isRemembered: true
+              };
+            }
+          }
         }
       } catch (e) {}
       ui.authLoading = false;
@@ -2097,8 +2158,38 @@
       render();
     }
 
+    function handleQuickResumeLogin() {
+      try {
+        localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
+        const rememberedRaw = localStorage.getItem(APPROVED_USER_KEY);
+        if (rememberedRaw) {
+          const remembered = JSON.parse(rememberedRaw);
+          if (remembered && remembered.email) {
+            ui.currentUser = {
+              uid: remembered.uid,
+              email: remembered.email,
+              displayName: remembered.displayName || remembered.email.split('@')[0],
+              emailVerified: true,
+              isLocal: false,
+              isRemembered: true
+            };
+            if (firebaseReady) {
+              ui.syncMode = 'cloud';
+              subscribeCloudLeague();
+            }
+            playTone('click');
+            render();
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+
     function handleLogout() {
-      try { localStorage.removeItem(AUTH_LOCAL_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem(AUTH_LOCAL_KEY);
+        localStorage.setItem(EXPLICIT_LOGOUT_KEY, '1');
+      } catch (e) {}
       if (firebaseReady && auth) {
         fbAuthMod.signOut(auth).catch(() => {});
       }
@@ -3246,6 +3337,24 @@
                   <p class="text-xs text-muted font-semibold mt-0.5">התחבר עם האימייל שלך או חשבון Google</p>
                 </div>
 
+                ${(() => {
+                  try {
+                    const raw = localStorage.getItem(APPROVED_USER_KEY);
+                    if (!raw) return '';
+                    const rem = JSON.parse(raw);
+                    if (!rem || !rem.email) return '';
+                    return `
+                      <div class="mb-4 p-3 rounded-xl bg-[#162747]/80 border border-[#D4AF37]/40">
+                        <div class="text-[11px] font-bold text-[#E5C158] mb-1.5">משתמש מאושר שמור במכשיר</div>
+                        <button type="button" onclick="window.__quickResumeLogin()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-l from-[#D4AF37] to-[#B88924] text-[#091326] font-black text-xs shadow-sm hover:opacity-95 transition flex items-center justify-between gap-2">
+                          <span class="truncate">המשך בתור ${esc(rem.displayName || rem.email)}</span>
+                          <span class="text-[10px] font-bold opacity-80 truncate" dir="ltr">${esc(rem.email)}</span>
+                        </button>
+                      </div>
+                    `;
+                  } catch (e) { return ''; }
+                })()}
+
                 <div class="flex rounded-xl bg-cream p-1 mb-5 border border-[#213356] text-xs font-bold">
                   <button onclick="window.__setAuthMode('login')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'login' ? 'rose-btn' : 'text-muted hover:text-ink'}">התחברות</button>
                   <button onclick="window.__setAuthMode('register')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'register' ? 'rose-btn' : 'text-muted hover:text-ink'}">הרשמה</button>
@@ -3261,12 +3370,12 @@
                   ` : ''}
                   <div>
                     <label class="block text-xs font-bold text-muted mb-1">אימייל</label>
-                    <input id="auth-email" type="email" required placeholder="name@gmail.com" class="w-full rounded-xl bg-cream border border-[#213356] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" dir="ltr" />
+                    <input id="auth-email" type="email" autocomplete="email" required value="${esc((() => { try { return localStorage.getItem(SAVED_EMAIL_KEY) || ''; } catch (e) { return ''; } })())}" placeholder="name@gmail.com" class="w-full rounded-xl bg-cream border border-[#213356] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" dir="ltr" />
                   </div>
                   ${ui.authMode !== 'magic' ? `
                     <div>
                       <label class="block text-xs font-bold text-muted mb-1">סיסמה</label>
-                      <input id="auth-pass" type="password" required placeholder="••••••••" class="w-full rounded-xl bg-cream border border-[#213356] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" dir="ltr" />
+                      <input id="auth-pass" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full rounded-xl bg-cream border border-[#213356] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" dir="ltr" />
                     </div>
                   ` : ''}
                   <button type="submit" class="w-full rose-btn font-black py-3 rounded-xl text-sm shadow-sm">
@@ -4816,6 +4925,7 @@
     window.__handleGoogleLogin = handleGoogleLogin;
     window.__localLogin = handleLocalPreviewLogin;
     window.__logout = handleLogout;
+    window.__quickResumeLogin = handleQuickResumeLogin;
     window.__setTab = (t) => { ui.tab = t; if (t === 'chat') ui.unreadChatCount = 0; playTone('click'); render(); };
     window.__setRound = (r) => { ui.selectedRound = r; render(); };
     window.__setUclRound = (r) => { ui.selectedUclRound = r; render(); };
