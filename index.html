@@ -1450,6 +1450,8 @@
         const minute = status === 'live' ? (parseInt(String(ev.status && ev.status.displayClock || '').replace(/[^0-9]/g, ''), 10) || 45) : null;
         return {
           id: `espn_${leagueId}_${ev.id}`,
+          espnEventId: String(ev.id || ''),
+          espnSlug: ({ ucl: 'uefa.champions', ipl: 'isr.1', epl: 'eng.1', laliga: 'esp.1', uel: 'uefa.europa', cdr: 'esp.copa_del_rey', efl_cup: 'eng.league_cup', fa_cup: 'eng.fa' })[leagueId] || '',
           league: leagueId,
           round: weekNum,
           home,
@@ -1468,6 +1470,78 @@
           fromEspn: true
         };
       });
+    }
+
+
+    async function syncMatchInjuriesFromEspn() {
+      const now = Date.now();
+      const candidates = (state.matches || []).filter(m => {
+        if (!m || m.status === 'finished' || m.manualInjuryOverride) return false;
+        if (!m.espnEventId || !m.espnSlug) return false;
+        if (m.injurySyncedAt && (now - m.injurySyncedAt) < 15 * 60 * 1000) return false;
+        const ts = getMatchKickoffTs(m);
+        return ts === Number.MAX_SAFE_INTEGER || (ts - now) <= 72 * 3600 * 1000;
+      }).slice(0, 12);
+      if (!candidates.length) return;
+
+      const calcSide = (entry) => {
+        const list = (entry && Array.isArray(entry.injuries)) ? entry.injuries : [];
+        if (!list.length) return { level: 0, note: '' };
+        let weight = 0;
+        const names = [];
+        list.forEach(item => {
+          const st = String(item.status || (item.type && item.type.description) || '').toLowerCase();
+          if (st.includes('out') || st.includes('suspend') || st.includes('injur')) weight += 1;
+          else if (st.includes('doubt') || st.includes('question')) weight += 0.5;
+          else weight += 0.5;
+          const nm = item.athlete && (item.athlete.shortName || item.athlete.displayName);
+          if (nm && names.length < 4) names.push(nm);
+        });
+        const level = weight <= 0 ? 0 : weight <= 2 ? 1 : weight <= 4 ? 2 : 3;
+        const note = names.length ? `אוטומטי מ-ESPN (${list.length}): ${names.join(', ')}` : '';
+        return { level, note };
+      };
+
+      const results = await Promise.allSettled(candidates.map(async (m) => {
+        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return { match: m, injuries: Array.isArray(data && data.injuries) ? data.injuries : [] };
+      }));
+
+      const changedMap = {};
+      results.forEach(r => {
+        if (r.status !== 'fulfilled' || !r.value) return;
+        const { match: m, injuries } = r.value;
+        m.injurySyncedAt = Date.now();
+        let homeEntry = injuries.find(e => mapEspnTeam(e.team) === m.home);
+        let awayEntry = injuries.find(e => mapEspnTeam(e.team) === m.away);
+        if (!homeEntry && !awayEntry && injuries.length === 2) {
+          homeEntry = injuries[0];
+          awayEntry = injuries[1];
+        }
+        const h = calcSide(homeEntry);
+        const a = calcSide(awayEntry);
+        const prev = m.injuryImpact || {};
+        if (prev.homeLevel !== h.level || prev.awayLevel !== a.level || prev.homeNote !== h.note || prev.awayNote !== a.note) {
+          m.injuryImpact = {
+            homeLevel: h.level,
+            awayLevel: a.level,
+            homeNote: h.note,
+            awayNote: a.note,
+            source: 'espn_auto',
+            updatedAt: new Date().toISOString()
+          };
+          changedMap[m.id] = m;
+        }
+      });
+
+      if (Object.keys(changedMap).length > 0) {
+        if (isAdminUser()) saveCloudPatch({ matchesMap: changedMap });
+        else saveLocalCache();
+        render();
+      }
     }
 
     function pickBestRound(matches, leagueId, fallbackRound) {
@@ -1495,7 +1569,7 @@
           const lTs = lm.kickoffIso ? new Date(lm.kickoffIso).getTime() : 0;
           const idx = out.findIndex(bm => bm.id === lm.id || (bm.home === lm.home && bm.away === lm.away && (!lTs || !bm.kickoffIso || Math.abs(new Date(bm.kickoffIso).getTime() - lTs) < 4 * 86400000)));
           if (idx !== -1) {
-            out[idx] = { ...out[idx], ...lm, id: out[idx].id, round: out[idx].round || lm.round, featured: out[idx].featured || lm.featured, intel: out[idx].intel || lm.intel };
+            out[idx] = { ...out[idx], ...lm, id: out[idx].id, round: out[idx].round || lm.round, featured: out[idx].featured || lm.featured, intel: out[idx].intel || lm.intel, odds: out[idx].odds || lm.odds, injuryImpact: out[idx].injuryImpact || lm.injuryImpact, manualInjuryOverride: out[idx].manualInjuryOverride, injurySyncedAt: out[idx].injurySyncedAt };
           } else {
             out.push(lm);
           }
@@ -1649,6 +1723,7 @@
         const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
         state.matches = mergeAllMatches(prevMap);
         autoSettleFinishedMatches();
+        syncMatchInjuriesFromEspn();
         if (!espnSyncState.autoRoundPicked) {
           ui.selectedRound = pickBestRound(state.matches, 'ipl', ui.selectedRound);
           ui.selectedUclRound = pickBestRound(state.matches, 'ucl', ui.selectedUclRound);
@@ -3102,22 +3177,7 @@
 
     function getDynamicOdds(match) {
       const stage = getMatchOddsStage(match);
-      const storedBase = match.odds || { home: 2.2, draw: 3.2, away: 3.0, over: 1.85, under: 1.85, bttsYes: 1.80, bttsNo: 1.90 };
-      const liveStandingsOdds = (stage === 'prematch_sharp' && !match.manualOddsOverride)
-        ? computeDynamicOdds(match.home, match.away, match.league || 'ipl')
-        : null;
-      const base = liveStandingsOdds
-        ? {
-            ...storedBase,
-            home: liveStandingsOdds.home,
-            draw: liveStandingsOdds.draw,
-            away: liveStandingsOdds.away,
-            over: liveStandingsOdds.over25 ?? storedBase.over ?? 1.85,
-            under: liveStandingsOdds.under25 ?? storedBase.under ?? 1.85,
-            bttsYes: liveStandingsOdds.bttsYes ?? storedBase.bttsYes ?? 1.80,
-            bttsNo: liveStandingsOdds.bttsNo ?? storedBase.bttsNo ?? 1.90
-          }
-        : storedBase;
+      const base = match.odds || { home: 2.2, draw: 3.2, away: 3.0, over: 1.85, under: 1.85, bttsYes: 1.80, bttsNo: 1.90 };
       const isLive = stage === 'live';
       const hs = Number(match.homeScore ?? 0);
       const as = Number(match.awayScore ?? 0);
@@ -4979,11 +5039,13 @@
       const hLvl = Number((document.getElementById('inj-h-' + matchId) || {}).value || 0);
       const aLvl = Number((document.getElementById('inj-a-' + matchId) || {}).value || 0);
       const note = ((document.getElementById('inj-note-' + matchId) || {}).value || '').trim();
+      match.manualInjuryOverride = (hLvl > 0 || aLvl > 0 || Boolean(note));
       match.injuryImpact = {
         homeLevel: hLvl,
         awayLevel: aLvl,
         homeNote: hLvl > 0 ? note : '',
-        awayNote: aLvl > 0 ? note : ''
+        awayNote: aLvl > 0 ? note : '',
+        source: match.manualInjuryOverride ? 'manual' : 'espn_auto'
       };
       const dyn = getDynamicOdds(match);
       saveCloudPatch({ matchesMap: { [match.id]: match } });
@@ -6369,7 +6431,7 @@
                   return `<span class="px-2 py-0.5 rounded bg-[#101E3A] text-muted border border-[#213356] text-[11px] font-bold" title="משחק רחוק — היחס יתעדכן אוטומטית 72 שעות לפני הפתיחה">🕒 יחס מקדים</span>`;
                 }
                 if (oddsStage === 'prematch_sharp') {
-                  return `<span class="px-2 py-0.5 rounded bg-[#0F2A4A] text-[#93C5FD] border border-[#3B82F6]/35 text-[11px] font-bold" title="המשחק מתקרב (עד 72 שעות) — היחסים עודכנו לפי הטבלה והרכבים">⚡ יחס מעודכן למשחק</span>`;
+                  return `<span class="px-2 py-0.5 rounded bg-[#0F2A4A] text-[#93C5FD] border border-[#3B82F6]/35 text-[11px] font-bold" title="המשחק מתקרב (עד 72 שעות) — יחסי ווינר + שקלול חיסורים">⚡ יחס מעודכן למשחק</span>`;
                 }
                 return '';
               })()}
@@ -8312,7 +8374,10 @@
 
           ${ui.adminSubTab === 'matches' ? `
             <div class="card-surface rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-black text-ink">שליטה במשחקים (נעילה ידנית והזנת תוצאות אמת)</h3>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[11px] font-black">🤖 פציעות וחיסורים מסונכרנים אוטומטית מ-ESPN</span>
+            </div>
               ${activeMatches.map(m => `
                 <div class="rounded-xl bg-cream border border-[#213356] p-3.5 space-y-3">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
