@@ -5220,7 +5220,7 @@
                             const isActive = ui.draftPick === cell.pick;
                             return `
                               <td class="py-1.5 px-1 text-center">
-                                <button onclick="window.__setDraftPick('${esc(cell.pick)}')" class="w-full py-1.5 px-1 rounded-md border font-black tabular-nums transition ${isActive ? 'rose-btn border-[#C8185D]' : 'bg-cream border-[#213356] text-[#E5C158] hover:border-[#C8185D]'}">
+                                <button data-pick="${esc(cell.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full py-1.5 px-1 rounded-md border font-black tabular-nums transition ${isActive ? 'rose-btn border-[#C8185D]' : 'bg-cream border-[#213356] text-[#E5C158] hover:border-[#C8185D]'}">
                                   ${cell.odds.toFixed(2)}
                                 </button>
                               </td>
@@ -5235,7 +5235,7 @@
             })() : `
               <div class="space-y-2 mb-4 max-h-52 overflow-y-auto scrollbar-thin">
                 ${opts.map(o => `
-                  <button onclick="window.__setDraftPick('${esc(o.pick)}')" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-extrabold">
+                  <button data-pick="${esc(o.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-extrabold">
                     <span>${esc(o.label)}</span>
                     <span class="odds-val tabular-nums text-[#E5C158]">${o.odds.toFixed(2)}</span>
                   </button>
