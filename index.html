@@ -1712,6 +1712,17 @@
       const curPending = state.members.filter(m => m.status === 'pending');
       const curPendingUids = new Set(curPending.map(m => m.uid));
 
+      if (prevReady && myUid) {
+        state.bets.forEach(b => {
+          if (b.uid === myUid && b.settled && (b.payout || 0) > 0 && b.settledAt && !ui.notifiedWinIds.has(b.id)) {
+            const ageMs = Date.now() - new Date(b.settledAt).getTime();
+            ui.notifiedWinIds.add(b.id);
+            if (ageMs >= 0 && ageMs < 120000) {
+              sendPersonalNotification('🏆 זכית בסכום הסופי!', `נכנסו ${fmtMoney(b.payout)} לקופה שלך!`, 'win_' + b.id);
+            }
+          }
+        });
+      }
       if (prevReady && ui.seenChatIds) {
         const newMsgs = state.chatMessages.filter(c => !ui.seenChatIds.has(c.id) && c.uid !== myUid);
         if (newMsgs.length > 0) {
@@ -2624,6 +2635,7 @@
       playTone('click');
       closeBetModal();
       showToast(`הימור נשמר על ${fmtMoney(stake)}! חשיפה לכולם בשריקת הפתיחה 🔒`, 'green');
+      sendPersonalNotification('🎯 הימור נשלח!', `${match.home} - ${match.away} • סכום: ${fmtMoney(stake)} (${chosen.label})`, 'bet_' + betObj.id);
       render();
     }
 
@@ -2770,6 +2782,7 @@
       });
       playTone(val >= bet.stake ? 'win' : 'click');
       showToast(`💰 ביצעת Cash Out! נכנסו ${fmtMoney(val)} לקופה`, 'green');
+      sendPersonalNotification('💸 יצאת באמצע המשחק!', `זכית ב-${fmtMoney(val)} על ${match.home} - ${match.away}`, 'cashout_' + bet.id);
       render();
     }
 
@@ -3547,6 +3560,7 @@
       ui.parlayOpen = false;
       playTone('click');
       showToast(`טופס משולב נשלח על ${fmtMoney(stake)} ביחס ${combinedOdds.toFixed(2)}!`, 'green');
+      sendPersonalNotification('🎯 טופס משולב נשלח!', `${parlayObj.legs.length} משחקים • סכום: ${fmtMoney(stake)} (יחס ${combinedOdds.toFixed(2)})`, 'parlay_' + parlayObj.id);
       render();
     }
 
@@ -3631,7 +3645,11 @@
               };
               state.ledger.unshift(ledObj);
               patch.ledgerMap[ledObj.id] = ledObj;
-              if (activeMember && member.uid === activeMember.uid) myWinCount++;
+              if (activeMember && member.uid === activeMember.uid) {
+                myWinCount++;
+                ui.notifiedWinIds.add(bet.id);
+                sendPersonalNotification('🏆 זכית בסכום הסופי!', `${match.home} - ${match.away} הסתיים — זכית ב-${fmtMoney(payout)}!`, 'win_' + bet.id);
+              }
             }
           } else {
             bet.payout = 0;
@@ -4106,6 +4124,55 @@
       `;
     }
 
+    // Personal Mobile / Browser Notifications (only for the logged-in user)
+    ui.notificationsOn = (() => {
+      try {
+        if (typeof Notification === 'undefined') return false;
+        const saved = localStorage.getItem('rs_notify_on');
+        if (saved === '0') return false;
+        return Notification.permission === 'granted';
+      } catch (e) { return false; }
+    })();
+    ui.notifiedWinIds = new Set();
+
+    function sendPersonalNotification(title, body, tag) {
+      try {
+        if (!ui.notificationsOn || typeof Notification === 'undefined') return false;
+        if (Notification.permission !== 'granted') return false;
+        new Notification(title, { body, tag: tag || ('rs_' + Date.now()), dir: 'rtl', lang: 'he' });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function togglePersonalNotifications() {
+      if (typeof Notification === 'undefined') {
+        showToast('הדפדפן לא תומך בהתראות (באייפון: הוסף למסך הבית תחילה).', 'rose');
+        return;
+      }
+      if (ui.notificationsOn) {
+        ui.notificationsOn = false;
+        try { localStorage.setItem('rs_notify_on', '0'); } catch (e) {}
+        showToast('התראות אישיות כובו.', 'gold');
+        render();
+        return;
+      }
+      let perm = Notification.permission;
+      if (perm === 'default' && typeof Notification.requestPermission === 'function') {
+        perm = await Notification.requestPermission();
+      }
+      if (perm !== 'granted') {
+        showToast('יש לאשר התראות בהגדרות הדפדפן כדי לקבל עדכונים לנייד.', 'rose');
+        return;
+      }
+      ui.notificationsOn = true;
+      try { localStorage.setItem('rs_notify_on', '1'); } catch (e) {}
+      sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_test');
+      showToast('התראות אישיות הופעלו! 🔔', 'emerald');
+      render();
+    }
+
     function renderHeader(member) {
       const pendingApprovals = state.members.filter(m => m.status === 'pending').length;
       const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending').length;
@@ -4157,6 +4224,7 @@
                 <button onclick="window.__openBailout()" class="px-2.5 py-1.5 rounded-lg rose-btn text-xs font-black">בקש טעינה</button>
               ` : ''}
               <button onclick="window.__openLeagueModal()" title="ליגות" class="px-2.5 py-2 rounded-lg bg-cream border border-[#213356] text-xs font-extrabold text-[#E5C158] hover:border-[#D4AF37]/50">ליגה</button>
+              <button onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" class="w-9 h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-sm hover:border-[#D4AF37]/40">${ui.notificationsOn ? '🔔' : '🔕'}</button>
               <button onclick="window.__toggleSound()" title="צלילים" class="w-9 h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-sm hover:border-[#D4AF37]/40">${ui.soundOn ? '🔊' : '🔇'}</button>
               <button onclick="window.__logout()" title="התנתק" class="px-2.5 py-2 rounded-lg bg-cream border border-[#213356] text-xs font-bold text-muted hover:text-ink">יציאה</button>
             </div>
@@ -7019,7 +7087,8 @@
     window.__quickRoast = (txt) => sendChatMessage(txt);
     window.__replyChat = (id) => { ui.replyToMsgId = id; render(); };
     window.__react = toggleReaction;
-        window.__toggleSound = () => { ui.soundOn = !ui.soundOn; render(); };
+        window.__toggleNotifications = togglePersonalNotifications;
+    window.__toggleSound = () => { ui.soundOn = !ui.soundOn; render(); };
     window.__downloadHtml = downloadStandaloneHtml;
     window.__copyInvite = () => copyTextFallback(window.location.href.split('?')[0] + '?join=' + LEAGUE_ID, 'קישור ההזמנה הועתק!');
     window.__openLeagueModal = () => { ui.leagueModalOpen = true; render(); };
