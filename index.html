@@ -2,7 +2,12 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#091326" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RiskScore" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22RiskScore%22%2C%22short_name%22%3A%22RiskScore%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23091326%22%2C%22theme_color%22%3A%22%23091326%22%7D" />
   <title>RiskScore — זירת הניחושים של החברים 2026/27</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F2D27A%22%2F%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23D4AF37%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%239E7822%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23091326%22%2F%3E%3Cpolygon%20points%3D%2232%2C6%2058%2C32%2032%2C58%206%2C32%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%224.5%22%2F%3E%3Cpolygon%20points%3D%2232%2C13%2051%2C32%2032%2C51%2013%2C32%22%20fill%3D%22%23091326%22%20stroke%3D%22%23D4AF37%22%20stroke-width%3D%221.2%22%20opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2210.5%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpolygon%20points%3D%2232%2C26.5%2036.8%2C30%2035%2C35.5%2029%2C35.5%2027.2%2C30%22%20fill%3D%22%23091326%22%2F%3E%3Cpath%20d%3D%22M32%2021.5V26.5M36.8%2030L42%2028.2M35%2035.5L38.2%2040.5M29%2035.5L25.8%2040.5M27.2%2030L22%2028.2%22%20stroke%3D%22%23091326%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,6 +55,10 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       background-color: #091326;
       background-image: radial-gradient(circle at 50% 0%, #112244 0%, #091326 60%);
@@ -57,7 +66,14 @@
       font-family: 'Heebo', 'Rubik', sans-serif;
       font-weight: 500;
       margin: 0;
-      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .touch-scroll-x {
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+    }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
     }
     .brand-wordmark {
       font-family: 'Cinzel', 'Heebo', serif;
@@ -690,7 +706,58 @@
       "אולימפיק ליון": [{ name: "אלכסנדר לקאזט", odds: 2.30 }, { name: "ז'ורז' מיקאוטדזה", odds: 2.55 }, { name: "ראיין שרקי", odds: 2.95 }],
       "בשיקטש": [{ name: "צ'ירו אימובילה", odds: 2.35 }, { name: "רפא סילבה", odds: 2.80 }, { name: "סמיח קיליצ'סוי", odds: 3.10 }],
       "סלטיק": [{ name: "קיוגו פורוהאשי", odds: 2.25 }, { name: "דייזן מאדה", odds: 2.65 }, { name: "ניקולאס קון", odds: 2.90 }],
-      "אולימפיאקוס": [{ name: "איוב אל כעבי", odds: 2.20 }, { name: "ז'לסון מרטינס", odds: 3.10 }, { name: "צ'יקיניו", odds: 3.40 }]
+      "אולימפיאקוס": [{ name: "איוב אל כעבי", odds: 2.20 }, { name: "ז'לסון מרטינס", odds: 3.10 }, { name: "צ'יקיניו", odds: 3.40 }],
+      "וולברהמפטון": [{ name: "מתאוס קוניה", goals: 7, odds: 2.45, shotsAvg: 3.1, gaAvg: 0.62 }, { name: "יורגן סטרנד לארסן", goals: 6, odds: 2.75, shotsAvg: 2.7, gaAvg: 0.54 }, { name: "הוואנג הי-צ'אן", goals: 3, odds: 3.30, shotsAvg: 2.2, gaAvg: 0.44 }],
+      "מנצ'סטר יונייטד": [{ name: "בריאן אמבומו", goals: 5, odds: 2.30, shotsAvg: 3.2, gaAvg: 0.66 }, { name: "ברונו פרננדש", goals: 5, odds: 2.45, shotsAvg: 3.1, gaAvg: 0.68 }, { name: "מתאוס קוניה", goals: 3, odds: 2.65, shotsAvg: 2.8, gaAvg: 0.56 }, { name: "בנימין ששקו", goals: 2, odds: 2.75, shotsAvg: 2.7, gaAvg: 0.5 }, { name: "ג'ושוע זירקזיי", goals: 2, odds: 3.10, shotsAvg: 2.3, gaAvg: 0.44 }],
+      "לידס יונייטד": [{ name: "דומיניק קלברט-לווין", goals: 8, odds: 2.20, shotsAvg: 3.3, gaAvg: 0.7 }, { name: "ברנדן ארונסון", goals: 3, odds: 3.10, shotsAvg: 2.3, gaAvg: 0.46 }, { name: "אנטון שטאך", goals: 2, odds: 3.60, shotsAvg: 2, gaAvg: 0.38 }],
+      "סנדרלנד": [{ name: "בריאן ברובי", goals: 3, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "אנזו לה פה", goals: 3, odds: 2.95, shotsAvg: 2.3, gaAvg: 0.48 }, { name: "וילסון איסידור", goals: 2, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.46 }, { name: "נילסון אנגולו", goals: 1, odds: 3.45, shotsAvg: 2.1, gaAvg: 0.38 }],
+      "איפסוויץ' טאון": [{ name: "אמרסון", goals: 3, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 }, { name: "ג'ק קלארק", goals: 2, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.46 }, { name: "חוליו אנסיסו", goals: 2, odds: 3.10, shotsAvg: 2.5, gaAvg: 0.46 }, { name: "צ'ובה אקפום", goals: 1, odds: 3.30, shotsAvg: 2.2, gaAvg: 0.4 }],
+      "האל סיטי": [{ name: "אוליבר מקברני", goals: 7, odds: 2.25, shotsAvg: 3.2, gaAvg: 0.66 }, { name: "מוחמד בלומי", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.52 }, { name: "ג'ו גלהארדט", goals: 2, odds: 3.25, shotsAvg: 2.2, gaAvg: 0.42 }, { name: "מוחמד-עלי שו", goals: 2, odds: 3.35, shotsAvg: 2.1, gaAvg: 0.4 }],
+      "קובנטרי סיטי": [{ name: "אליס סימס", goals: 4, odds: 2.65, shotsAvg: 2.8, gaAvg: 0.52 }, { name: "סידיקי שריף", goals: 3, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.48 }, { name: "יאן גבוהו", goals: 2, odds: 3.25, shotsAvg: 2.2, gaAvg: 0.42 }],
+      "ברדפורד סיטי": [{ name: "סטיבן האמפריס", goals: 3, odds: 2.70, shotsAvg: 2.7, gaAvg: 0.5 }, { name: "בובי פוינטון", goals: 2, odds: 3.10, shotsAvg: 2.2, gaAvg: 0.44 }, { name: "ניק פאוול", goals: 2, odds: 3.20, shotsAvg: 2.1, gaAvg: 0.42 }, { name: "ויל סוואן", goals: 2, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.44 }],
+      "פליטווד טאון": [{ name: "רונאן קוגלן", goals: 6, odds: 2.40, shotsAvg: 3, gaAvg: 0.6 }, { name: "צ'ד אוונס", goals: 6, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.58 }, { name: "ארון לופאלו-בי", goals: 4, odds: 2.85, shotsAvg: 2.4, gaAvg: 0.48 }, { name: "ויל דייוויס", goals: 4, odds: 2.95, shotsAvg: 2.3, gaAvg: 0.45 }],
+      "אקסטר סיטי": [{ name: "ג'וש גורדון", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.5 }, { name: "סאני קוקס", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.46 }, { name: "ריס קול", goals: 3, odds: 3.25, shotsAvg: 2.1, gaAvg: 0.42 }],
+      "מנספילד טאון": [{ name: "לוקאס אייקינס", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.5 }, { name: "דייויד מקגולדריק", goals: 4, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 }, { name: "ריס אוטס", goals: 3, odds: 3.10, shotsAvg: 2.2, gaAvg: 0.44 }],
+      "ז'ירונה": [{ name: "יאסר אספרייה", goals: 5, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.56 }, { name: "אבל רואיס", goals: 4, odds: 2.70, shotsAvg: 2.6, gaAvg: 0.5 }, { name: "ויקטור ציגנקוב", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.48 }],
+      "גרנדה": [{ name: "חורחה פסקואל", goals: 4, odds: 2.70, shotsAvg: 2.6, gaAvg: 0.5 }, { name: "חוסה ארנאיס", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.46 }, { name: "אלחנדרו מרקס", goals: 3, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.48 }],
+      "ארוסה": [{ name: "חוסה ריברה", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.44 }, { name: "גאברי פלמאס", goals: 2, odds: 3.20, shotsAvg: 2.1, gaAvg: 0.4 }, { name: "פאבלו פורואה", goals: 2, odds: 3.30, shotsAvg: 2, gaAvg: 0.38 }],
+      "סנט אנדרו": [{ name: "אלקסיס גארסיה", goals: 6, odds: 2.45, shotsAvg: 2.9, gaAvg: 0.56 }, { name: "אלכס ברמחו", goals: 6, odds: 2.50, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "ז'אומה טובאר", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.46 }, { name: "ג'רמי דה לאון", goals: 2, odds: 3.35, shotsAvg: 2.1, gaAvg: 0.4 }],
+      "ראוס רדיס": [{ name: "ריקרדו ואז", goals: 5, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "עליה קמארה", goals: 3, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.46 }, { name: "אוניי רמנטריה", goals: 3, odds: 3.10, shotsAvg: 2.2, gaAvg: 0.42 }, { name: "חאבי חיימה", goals: 2, odds: 3.25, shotsAvg: 2.1, gaAvg: 0.4 }],
+      "ריאל אבילה": [{ name: "דוד פוסטוס", goals: 3, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.46 }, { name: "אלכס מולינה", goals: 2, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.42 }, { name: "מוחא", goals: 2, odds: 3.15, shotsAvg: 2.2, gaAvg: 0.4 }],
+      "מ.ס. אשדוד": [{ name: "נהוראי דבוש", goals: 5, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "סער פדידה", goals: 5, odds: 2.65, shotsAvg: 2.6, gaAvg: 0.52 }, { name: "רועי גורדנה", goals: 2, odds: 3.60, shotsAvg: 1.8, gaAvg: 0.36 }],
+      "מכבי בני ריינה": [{ name: "יובל ששון", goals: 8, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.64 }, { name: "איהם מטר", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.44 }, { name: "עבדאללה ג'אבר", goals: 1, odds: 4.10, shotsAvg: 1.5, gaAvg: 0.3 }],
+      "הפועל כפר סבא": [{ name: "רואי בוגנים", goals: 5, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "רוי הראל", goals: 3, odds: 3.15, shotsAvg: 2.2, gaAvg: 0.42 }, { name: "מוסטפא סלמי", goals: 2, odds: 3.40, shotsAvg: 2, gaAvg: 0.38 }],
+      "הפועל עכו": [{ name: "ליאב פרדה", goals: 2, odds: 3.25, shotsAvg: 2.2, gaAvg: 0.4 }, { name: "מור נעמן", goals: 1, odds: 3.80, shotsAvg: 1.7, gaAvg: 0.32 }, { name: "ג'וניור דיומנדה", goals: 2, odds: 3.35, shotsAvg: 2.1, gaAvg: 0.38 }],
+      "הפועל רעננה": [{ name: "דניאל אטלן", goals: 9, odds: 2.15, shotsAvg: 3.3, gaAvg: 0.68 }, { name: "פיטר מייקל", goals: 7, odds: 2.35, shotsAvg: 3, gaAvg: 0.6 }, { name: "יובל טיטלמן", goals: 2, odds: 3.60, shotsAvg: 1.8, gaAvg: 0.36 }],
+      "מכבי אחי נצרת": [{ name: "אלפרדו סטיבנס", goals: 5, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "אמג'ד סולימאן", goals: 2, odds: 3.55, shotsAvg: 1.9, gaAvg: 0.36 }, { name: "אחמד ח'לאילה", goals: 3, odds: 3.10, shotsAvg: 2.2, gaAvg: 0.42 }],
+      "מכבי קריית מלאכי": [{ name: "שחף ספיר", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.48 }, { name: "יאיר ניר", goals: 2, odds: 3.45, shotsAvg: 1.9, gaAvg: 0.36 }],
+      "עירוני נשר": [{ name: "אביב יפת", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.48 }, { name: "ספיר רזון", goals: 3, odds: 2.95, shotsAvg: 2.3, gaAvg: 0.44 }, { name: "גיא רחמים", goals: 2, odds: 3.70, shotsAvg: 1.7, gaAvg: 0.32 }],
+      "יובנטוס": [{ name: "רנדל קולו מואני", goals: 5, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.64 }, { name: "קנאן יילדיז", goals: 4, odds: 2.50, shotsAvg: 2.9, gaAvg: 0.6 }, { name: "ניק וולטמאדה", goals: 4, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.56 }, { name: "טון קופמיינרס", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.48 }, { name: "פרנסיסקו קונסייסאו", goals: 2, odds: 3.15, shotsAvg: 2.4, gaAvg: 0.48 }],
+      "רומא": [{ name: "דונייל מאלן", goals: 14, odds: 1.85, shotsAvg: 3.9, gaAvg: 0.88 }, { name: "פאולו דיבאלה", goals: 6, odds: 2.35, shotsAvg: 3.1, gaAvg: 0.68 }, { name: "מטיאס סולה", goals: 5, odds: 2.65, shotsAvg: 2.8, gaAvg: 0.58 }, { name: "סנטיאגו קסטרו", goals: 4, odds: 2.60, shotsAvg: 2.7, gaAvg: 0.54 }],
+      "קומו 1907": [{ name: "טאסוס דוביקאס", goals: 7, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.62 }, { name: "ניקו פאס", goals: 4, odds: 2.55, shotsAvg: 3.2, gaAvg: 0.64 }, { name: "מרטין בטורינה", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.46 }, { name: "אסאנה דיאו", goals: 2, odds: 3.15, shotsAvg: 2.2, gaAvg: 0.44 }],
+      "ר.ב. לייפציג": [{ name: "אנטוניו נוסא", goals: 8, odds: 2.15, shotsAvg: 3.3, gaAvg: 0.72 }, { name: "רומולו", goals: 6, odds: 2.25, shotsAvg: 3, gaAvg: 0.64 }, { name: "כריסטופר אנקונקו", goals: 6, odds: 2.30, shotsAvg: 2.9, gaAvg: 0.64 }, { name: "כריסטוף באומגרטנר", goals: 4, odds: 2.85, shotsAvg: 2.4, gaAvg: 0.5 }],
+      "שטוטגרט": [{ name: "ארמדין דמירוביץ'", goals: 5, odds: 2.30, shotsAvg: 3, gaAvg: 0.62 }, { name: "בילאל אל חנוס", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.5 }, { name: "כריס פיהריך", goals: 2, odds: 3.20, shotsAvg: 2.2, gaAvg: 0.44 }, { name: "מקסימיליאן מיטלשטאדט", goals: 2, odds: 3.70, shotsAvg: 1.7, gaAvg: 0.36 }],
+      "ליל": [{ name: "איאסה אואדה", goals: 7, odds: 2.15, shotsAvg: 3.2, gaAvg: 0.68 }, { name: "אוליבייה ז'ירו", goals: 3, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 }, { name: "סוריבה דיאונה", goals: 3, odds: 2.85, shotsAvg: 2.4, gaAvg: 0.48 }, { name: "איתן אמבפה", goals: 2, odds: 3.30, shotsAvg: 2.1, gaAvg: 0.42 }],
+      "לאנס": [{ name: "פלוריאן תובאן", goals: 4, odds: 2.45, shotsAvg: 2.9, gaAvg: 0.58 }, { name: "אודסון אדוארד", goals: 3, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 }, { name: "פראניו איוואנוביץ'", goals: 2, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.44 }, { name: "עבדאללה סימה", goals: 2, odds: 3.10, shotsAvg: 2.2, gaAvg: 0.44 }],
+      "פורטו": [{ name: "בורחה סאינס", goals: 7, odds: 2.15, shotsAvg: 3.2, gaAvg: 0.68 }, { name: "גברי וייגה", goals: 7, odds: 2.20, shotsAvg: 3.1, gaAvg: 0.68 }, { name: "אנדרה סילבה", goals: 4, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.54 }, { name: "סאמו אגהובה", goals: 3, odds: 2.60, shotsAvg: 2.7, gaAvg: 0.52 }],
+      "ספורטינג ליסבון": [{ name: "פוטיס יואנידיס", goals: 6, odds: 2.20, shotsAvg: 3.2, gaAvg: 0.66 }, { name: "לואיס סוארס", goals: 5, odds: 2.35, shotsAvg: 2.9, gaAvg: 0.6 }, { name: "פדרו גונסלבש", goals: 5, odds: 2.40, shotsAvg: 2.9, gaAvg: 0.62 }, { name: "ז'ני קטאמו", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.46 }],
+      "פ.ס.וו. איינדהובן": [{ name: "סוון מיינאנס", goals: 10, odds: 2.05, shotsAvg: 3.4, gaAvg: 0.78 }, { name: "חוס טיל", goals: 8, odds: 2.20, shotsAvg: 3, gaAvg: 0.68 }, { name: "רובן ואן בומל", goals: 7, odds: 2.35, shotsAvg: 2.9, gaAvg: 0.64 }, { name: "ריקרדו פפי", goals: 7, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.66 }],
+      "פיינורד": [{ name: "אניס חאג' מוסא", goals: 8, odds: 2.15, shotsAvg: 3.3, gaAvg: 0.72 }, { name: "נאצ'ו פרי", goals: 7, odds: 2.30, shotsAvg: 2.9, gaAvg: 0.64 }, { name: "סם סטיין", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.52 }, { name: "לוצ'אנו ולנטה", goals: 3, odds: 3.10, shotsAvg: 2.2, gaAvg: 0.46 }],
+      "קלאב ברוז'": [{ name: "ניקולו טרסולדי", goals: 10, odds: 2.00, shotsAvg: 3.5, gaAvg: 0.78 }, { name: "הנס ואנאקן", goals: 5, odds: 2.60, shotsAvg: 2.7, gaAvg: 0.58 }, { name: "קרלוס פורבס", goals: 4, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.56 }, { name: "רומאו ורמנט", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.46 }],
+      "יוניון סנט. גיל": [{ name: "ראול פלורוץ'", goals: 5, odds: 2.35, shotsAvg: 3, gaAvg: 0.6 }, { name: "רלבואהילה מופוקנג", goals: 5, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.58 }, { name: "פרומיס דייוויד", goals: 3, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.5 }, { name: "דריוס אולארו", goals: 2, odds: 3.20, shotsAvg: 2.2, gaAvg: 0.44 }],
+      "גלאטסראיי": [{ name: "ויקטור אוסימן", goals: 9, odds: 1.85, shotsAvg: 4, gaAvg: 0.86 }, { name: "באריש אלפר יילמאז", goals: 5, odds: 2.45, shotsAvg: 2.9, gaAvg: 0.58 }, { name: "יונוס אקגון", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.48 }, { name: "גבריאל סארה", goals: 3, odds: 3.15, shotsAvg: 2.2, gaAvg: 0.46 }],
+      "פנרבחצ'ה": [{ name: "מייסון גרינווד", goals: 10, odds: 1.95, shotsAvg: 3.7, gaAvg: 0.82 }, { name: "ודאט מוריקי", goals: 8, odds: 2.15, shotsAvg: 3.3, gaAvg: 0.72 }, { name: "אירפאן קאן קהווצ'י", goals: 5, odds: 2.65, shotsAvg: 2.6, gaAvg: 0.54 }, { name: "מרקו אסנסיו", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.46 }],
+      "א.א.ק. אתונה": [{ name: "ברנבאש וארגה", goals: 6, odds: 2.15, shotsAvg: 3.3, gaAvg: 0.68 }, { name: "לוקה יוביץ'", goals: 5, odds: 2.35, shotsAvg: 3, gaAvg: 0.62 }, { name: "אבובקרי קויטה", goals: 2, odds: 3.10, shotsAvg: 2.3, gaAvg: 0.44 }, { name: "רזבאן מארין", goals: 2, odds: 3.45, shotsAvg: 1.9, gaAvg: 0.42 }],
+      "OFI כרתים": [{ name: "טאקסיארכיס פאונטאס", goals: 9, odds: 2.20, shotsAvg: 3.2, gaAvg: 0.68 }, { name: "קנאן קודרו", goals: 3, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.48 }, { name: "טיאגו נוס", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.44 }],
+      "שחטאר דונצק": [{ name: "אליסון סנטנה", goals: 5, odds: 2.40, shotsAvg: 2.9, gaAvg: 0.58 }, { name: "קאואה אליאס", goals: 3, odds: 2.70, shotsAvg: 2.6, gaAvg: 0.5 }, { name: "לוקה מיירלש", goals: 3, odds: 2.85, shotsAvg: 2.4, gaAvg: 0.48 }, { name: "פדריניו", goals: 2, odds: 3.20, shotsAvg: 2.2, gaAvg: 0.44 }],
+      "סלביה פראג": [{ name: "מוימיר חיטיל", goals: 7, odds: 2.20, shotsAvg: 3.2, gaAvg: 0.66 }, { name: "ואסיל קושיי", goals: 4, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 }, { name: "לוקאש פרובוד", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.48 }, { name: "תומאש כורי", goals: 3, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.48 }],
+      "ויקטוריה פלזן": [{ name: "כריסטוף קבונגו", goals: 6, odds: 2.35, shotsAvg: 3, gaAvg: 0.6 }, { name: "אמאר ממיץ'", goals: 4, odds: 2.70, shotsAvg: 2.6, gaAvg: 0.56 }, { name: "פרינס אדו", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.46 }, { name: "פטריק הרושובסקי", goals: 2, odds: 3.60, shotsAvg: 1.9, gaAvg: 0.38 }],
+      "שטורם גראץ": [{ name: "אוסמן דיאקיטה", goals: 10, odds: 2.05, shotsAvg: 3.5, gaAvg: 0.78 }, { name: "מיקה בירת'", goals: 4, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 }, { name: "אוטאר קיטאישווילי", goals: 3, odds: 3.05, shotsAvg: 2.3, gaAvg: 0.48 }],
+      "ל.א.ס.ק. לינץ": [{ name: "כריסטוף לאנג", goals: 8, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.66 }, { name: "סמואל אדנירן", goals: 6, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.56 }, { name: "ולון ברישה", goals: 2, odds: 3.45, shotsAvg: 1.9, gaAvg: 0.38 }],
+      "בודה/גלימט": [{ name: "אנדראס הלמרסן", goals: 13, odds: 1.95, shotsAvg: 3.7, gaAvg: 0.84 }, { name: "קספר הוג", goals: 7, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.66 }, { name: "אולה דידריק בלומברג", goals: 6, odds: 2.55, shotsAvg: 2.7, gaAvg: 0.58 }, { name: "ינס פטר האוגה", goals: 6, odds: 2.60, shotsAvg: 2.6, gaAvg: 0.56 }],
+      "ויקינג": [{ name: "פטר כריסטיאנסן", goals: 11, odds: 2.05, shotsAvg: 3.4, gaAvg: 0.74 }, { name: "זלטקו טריפיץ'", goals: 8, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.68 }, { name: "סאנדר קוויה-אגסקוג", goals: 6, odds: 2.60, shotsAvg: 2.6, gaAvg: 0.54 }],
+      "סלובן ברטיסלאבה": [{ name: "אנדראז' שפוראר", goals: 7, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.64 }, { name: "טיגראן ברסגיאן", goals: 5, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.56 }, { name: "ראחים איברהים", goals: 5, odds: 2.70, shotsAvg: 2.5, gaAvg: 0.52 }],
+      "סבאך": [{ name: "ג'וי-לאנס מיקלס", goals: 8, odds: 2.25, shotsAvg: 3.1, gaAvg: 0.66 }, { name: "קסנדר סברינה", goals: 4, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.5 }, { name: "אלכסיי איסאייב", goals: 3, odds: 3.25, shotsAvg: 2.1, gaAvg: 0.42 }]
     };
 
 
@@ -2473,6 +2540,8 @@
 
     function getTeamPlayers(teamName) {
       if (TEAM_SCORERS[teamName]) return TEAM_SCORERS[teamName];
+      const norm = String(teamName || '').replace(/׳/g, "'").trim();
+      if (TEAM_SCORERS[norm]) return TEAM_SCORERS[norm];
       return [
         { name: `חלוץ מוביל (${teamName})`, goals: 3, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.45 },
         { name: `קשר התקפי (${teamName})`, goals: 2, odds: 3.40, shotsAvg: 2.0, gaAvg: 0.36 }
@@ -4197,26 +4266,52 @@
       inp.focus();
     }
 
+    function getNotificationEnv() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line|Snapchat/i.test(ua);
+      const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (typeof navigator !== 'undefined' && navigator.standalone === true);
+      const supported = typeof Notification !== 'undefined';
+      return { isIOS, isInApp, isStandalone, supported };
+    }
+
     function sendPersonalNotification(title, body, tag) {
+      let sentNative = false;
       try {
-        if (!ui.notificationsOn || typeof Notification === 'undefined') return false;
-        if (Notification.permission !== 'granted') return false;
-        new Notification(title, { body, tag: tag || ('rs_' + Date.now()), dir: 'rtl', lang: 'he' });
-        return true;
-      } catch (e) {
-        return false;
+        if (ui.notificationsOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification(title, { body, tag: tag || ('rs_' + Date.now()), dir: 'rtl', lang: 'he' });
+          sentNative = true;
+        }
+      } catch (e) {}
+      if (!sentNative) {
+        try {
+          if (typeof showToast === 'function' && ui.currentUser) {
+            showToast(`${title} ${body ? '• ' + body : ''}`, 'gold');
+          }
+        } catch (e) {}
       }
+      return sentNative;
     }
 
     async function togglePersonalNotifications() {
-      if (typeof Notification === 'undefined') {
-        showToast('הדפדפן לא תומך בהתראות (באייפון: הוסף למסך הבית תחילה).', 'rose');
+      const env = getNotificationEnv();
+      if (!env.supported) {
+        ui.notificationGateSkipped = false;
+        ui.forceNotifHelpModal = true;
+        if (env.isInApp) {
+          showToast('פתחת מתוך וואטסאפ/אפליקציה — פתח ב-Safari או Chrome כדי להפעיל התראות!', 'rose');
+        } else if (env.isIOS && !env.isStandalone) {
+          showToast('באייפון: לחץ שיתוף (⬆️) ← הוסף למסך הבית ← פתח משם ואשר התראות.', 'gold');
+        } else {
+          showToast('הדפדפן הזה לא תומך בהתראות פוש — תקבל התראות חיות בתוך האתר!', 'gold');
+        }
+        render();
         return;
       }
       if (ui.notificationsOn) {
         ui.notificationsOn = false;
         try { localStorage.setItem('rs_notify_on', '0'); } catch (e) {}
-        showToast('התראות אישיות כובו.', 'gold');
+        showToast('התראות דפדפן כובו (התראות בתוך האתר נשארות פעילות).', 'gold');
         render();
         return;
       }
@@ -4225,29 +4320,34 @@
         perm = await Notification.requestPermission();
       }
       if (perm !== 'granted') {
+        ui.forceNotifHelpModal = true;
         showToast('יש לאשר התראות בהגדרות הדפדפן כדי לקבל עדכונים לנייד.', 'rose');
+        render();
         return;
       }
       ui.notificationsOn = true;
+      ui.forceNotifHelpModal = false;
       try { localStorage.setItem('rs_notify_on', '1'); } catch (e) {}
       sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_test');
       showToast('התראות אישיות הופעלו! 🔔', 'emerald');
       render();
     }
 
-    ui.notificationGateSkipped = false;
+    ui.notificationGateSkipped = (() => {
+      try { return localStorage.getItem('rs_notify_gate_seen') === '1'; } catch (e) { return false; }
+    })();
+    ui.forceNotifHelpModal = false;
 
     function needsNotificationGate() {
+      if (ui.forceNotifHelpModal) return true;
       if (ui.notificationGateSkipped) return false;
-      if (typeof Notification === 'undefined') return false;
-      if (Notification.permission === 'granted') return false;
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') return false;
       return true;
     }
 
     async function acceptNotificationGate() {
       if (typeof Notification === 'undefined') {
-        ui.notificationGateSkipped = true;
-        render();
+        skipNotificationGate();
         return;
       }
       let perm = Notification.permission;
@@ -4256,44 +4356,70 @@
       }
       if (perm === 'granted') {
         ui.notificationsOn = true;
-        try { localStorage.setItem('rs_notify_on', '1'); } catch (e) {}
+        ui.forceNotifHelpModal = false;
+        ui.notificationGateSkipped = true;
+        try {
+          localStorage.setItem('rs_notify_on', '1');
+          localStorage.setItem('rs_notify_gate_seen', '1');
+        } catch (e) {}
         sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_welcome');
         showToast('מעולה! ההתראות הופעלו 🔔', 'emerald');
         render();
       } else {
-        showToast('יש לאשר התראות בהגדרות הדפדפן כדי להמשיך.', 'rose');
+        showToast('יש לאשר התראות בהגדרות הדפדפן כדי לקבל פוש.', 'rose');
         render();
       }
     }
 
     function skipNotificationGate() {
       ui.notificationGateSkipped = true;
+      ui.forceNotifHelpModal = false;
+      try { localStorage.setItem('rs_notify_gate_seen', '1'); } catch (e) {}
       render();
     }
 
     function renderNotificationGate(member) {
-      const isDenied = typeof Notification !== 'undefined' && Notification.permission === 'denied';
+      const env = getNotificationEnv();
+      const isDenied = env.supported && Notification.permission === 'denied';
       return `
         <div class="min-h-screen flex items-center justify-center p-4 bg-cream">
-          <div class="card-surface rounded-2xl max-w-md w-full p-7 text-center shadow-md space-y-4">
+          <div class="card-surface rounded-2xl max-w-md w-full p-5 sm:p-7 text-center shadow-md space-y-4">
             <div class="w-14 h-14 mx-auto rounded-2xl bg-[#162747] border border-[#D4AF37]/40 flex items-center justify-center text-2xl">🔔</div>
             <div>
-              <h2 class="text-xl font-black text-ink">הפעל התראות אישיות לנייד</h2>
+              <h2 class="text-lg sm:text-xl font-black text-ink">התראות אישיות לנייד</h2>
               <p class="text-xs text-muted font-bold mt-2 leading-relaxed">
-                שלום ${esc(member.name)}! כדי שתקבל התראה אישית רק לעצמך בכל פעם שאתה שולח הימור, יוצא באמצע (Cash Out) או זוכה בסכום הסופי — יש לאשר התראות בדפדפן.
+                שלום ${esc(member.name)}! בכל פעם שאתה שולח הימור, יוצא באמצע (Cash Out) או זוכה בסכום הסופי — תקבל הודעה אישית רק אליך.
               </p>
             </div>
-            ${isDenied ? `
+            ${!env.supported ? `
+              <div class="rounded-xl bg-[#101E3A] border border-[#D4AF37]/35 p-3.5 text-right text-xs text-ink font-bold leading-relaxed space-y-2">
+                ${env.isInApp ? `
+                  <div class="text-[#F2D27A] font-black">פתחת את הקישור מתוך וואטסאפ / אינסטגרם</div>
+                  <p class="text-muted">דפדפן פנימי של אפליקציות לא תומך בהתראות פוש. לחץ על תפריט השיתוף / ⋯ ובחר <strong>פתח בדפדפן (Safari / Chrome)</strong>.</p>
+                ` : env.isIOS ? `
+                  <div class="text-[#F2D27A] font-black">איך מפעילים התראות באייפון (iOS):</div>
+                  <ol class="list-decimal list-inside space-y-1 text-muted">
+                    <li>לחץ למטה על כפתור השיתוף <strong>(⬆️)</strong> בספארי</li>
+                    <li>בחר <strong>הוסף למסך הבית (Add to Home Screen)</strong></li>
+                    <li>פתח את <strong>RiskScore</strong> מהאייקון במסך הבית ואשר התראות</li>
+                  </ol>
+                ` : `
+                  <div class="text-[#F2D27A] font-black">הדפדפן הנוכחי לא תומך בהתראות פוש חיצוניות</div>
+                  <p class="text-muted">אל דאגה — תקבל התראות חיות בתוך האתר בכל הימור, Cash Out וזכייה.</p>
+                `}
+              </div>
+              <button type="button" onclick="window.__skipNotificationGate()" class="gold-btn w-full py-3 rounded-xl text-sm font-black">המשך לאתר (עם התראות בתוך האתר) ✓</button>
+            ` : isDenied ? `
               <div class="rounded-xl bg-rose-500/10 border border-rose-500/35 p-3 text-xs text-rose-200 font-bold leading-relaxed">
                 התראות חסומות כרגע בדפדפן. לחץ על סמל המנעול / הגדרות ליד כתובת האתר, שנה <strong>התראות → אפשר</strong>, ואז לחץ "בדוק שוב".
               </div>
               <div class="flex flex-col gap-2">
                 <button type="button" onclick="window.__acceptNotificationGate()" class="gold-btn w-full py-3 rounded-xl text-sm font-black">בדוק שוב 🔔</button>
-                <button type="button" onclick="window.__skipNotificationGate()" class="text-xs font-bold text-muted hover:text-ink py-1">המשך בלי התראות</button>
+                <button type="button" onclick="window.__skipNotificationGate()" class="text-xs font-bold text-muted hover:text-ink py-1.5">המשך עם התראות בתוך האתר</button>
               </div>
             ` : `
               <button type="button" onclick="window.__acceptNotificationGate()" class="gold-btn w-full py-3 rounded-xl text-sm font-black">אשר והפעל התראות עכשיו 🔔</button>
-              <div class="text-[11px] text-muted font-semibold">באייפון: מומלץ להוסיף את האתר למסך הבית (Share → Add to Home Screen).</div>
+              <button type="button" onclick="window.__skipNotificationGate()" class="text-xs font-bold text-muted hover:text-ink py-1">המשך בלי התראות פוש (רק בתוך האתר)</button>
             `}
           </div>
         </div>
@@ -4321,14 +4447,15 @@
 
       return `
         <header class="sticky top-0 z-40 bg-[#091326]/95 backdrop-blur border-b border-[#213356]">
-          <div class="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 cursor-pointer" onclick="window.__setTab('dashboard')">
-              ${renderBrandLogo('w-9 h-9')}
+          <div class="max-w-6xl mx-auto px-2.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
+            <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="window.__setTab('dashboard')">
+              ${renderBrandLogo('w-8 h-8 sm:w-9 sm:h-9')}
               <div>
-                <div class="font-display font-black text-lg leading-none tracking-tight text-ink">RISK<span class="text-[#E5C158]">SCORE</span></div>
+                <div class="font-display font-black text-base sm:text-lg leading-none tracking-tight text-ink">RISK<span class="text-[#E5C158]">SCORE</span></div>
                 <div class="text-[10px] font-bold text-muted flex items-center gap-1 mt-0.5">
                   <span class="w-1.5 h-1.5 rounded-full ${ui.syncMode === 'cloud' ? 'bg-emerald-600' : 'bg-[#D4AF37]/150'}"></span>
-                  <span>${ui.syncMode === 'cloud' ? 'סנכרון חי' : 'מצב מקומי'}</span>
+                  <span class="hidden sm:inline">${ui.syncMode === 'cloud' ? 'סנכרון חי' : 'מצב מקומי'}</span>
+                  <span class="sm:hidden">${ui.syncMode === 'cloud' ? 'חי' : 'מקומי'}</span>
                 </div>
               </div>
             </div>
@@ -4343,24 +4470,24 @@
               `).join('')}
             </nav>
 
-            <div class="flex items-center gap-2">
-              <div onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#D4AF37] text-[#091326] flex items-center gap-2 hover:brightness-105 transition">
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+              <div onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="cursor-pointer px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-[#D4AF37] text-[#091326] flex items-center gap-1.5 hover:brightness-105 transition">
                 <span class="text-[11px] text-[#091326]/75 font-bold hidden sm:inline">יתרה:</span>
-                <span class="text-sm font-black text-[#091326] tabular-nums">${fmtMoney(member.balance)}</span>
+                <span class="text-xs sm:text-sm font-black text-[#091326] tabular-nums">${fmtMoney(member.balance)}</span>
               </div>
               ${member.balance <= 0 ? `
-                <button onclick="window.__openBailout()" class="px-2.5 py-1.5 rounded-lg rose-btn text-xs font-black">בקש טעינה</button>
+                <button onclick="window.__openBailout()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg rose-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
               ` : ''}
-              <button onclick="window.__openLeagueModal()" title="ליגות" class="px-2.5 py-2 rounded-lg bg-cream border border-[#213356] text-xs font-extrabold text-[#E5C158] hover:border-[#D4AF37]/50">ליגה</button>
-              <button onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" class="w-9 h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-sm hover:border-[#D4AF37]/40">${ui.notificationsOn ? '🔔' : '🔕'}</button>
-              <button onclick="window.__toggleSound()" title="צלילים" class="w-9 h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-sm hover:border-[#D4AF37]/40">${ui.soundOn ? '🔊' : '🔇'}</button>
-              <button onclick="window.__logout()" title="התנתק" class="px-2.5 py-2 rounded-lg bg-cream border border-[#213356] text-xs font-bold text-muted hover:text-ink">יציאה</button>
+              <button onclick="window.__openLeagueModal()" title="ליגות" class="px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-lg bg-cream border border-[#213356] text-[11px] sm:text-xs font-extrabold text-[#E5C158] hover:border-[#D4AF37]/50">ליגה</button>
+              <button onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-xs sm:text-sm hover:border-[#D4AF37]/40">${ui.notificationsOn ? '🔔' : '🔕'}</button>
+              <button onclick="window.__toggleSound()" title="צלילים" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-xs sm:text-sm hover:border-[#D4AF37]/40">${ui.soundOn ? '🔊' : '🔇'}</button>
+              <button onclick="window.__logout()" title="התנתק" class="px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-lg bg-cream border border-[#213356] text-[11px] sm:text-xs font-bold text-muted hover:text-ink">יציאה</button>
             </div>
           </div>
 
-          <div class="md:hidden flex border-t border-[#213356] bg-[#101E3A] overflow-x-auto scrollbar-thin">
+          <div class="md:hidden flex border-t border-[#213356] bg-[#101E3A] overflow-x-auto touch-scroll-x scrollbar-thin">
             ${navItems.map(n => `
-              <button onclick="window.__setTab('${n.id}')" class="flex-1 min-w-[78px] py-2.5 text-xs font-extrabold whitespace-nowrap border-b-2 inline-flex items-center justify-center gap-1 ${ui.tab === n.id ? 'border-[#D4AF37] text-[#E5C158] bg-[#162747]/80' : 'border-transparent text-muted'}">
+              <button onclick="window.__setTab('${n.id}')" class="shrink-0 px-3 py-2.5 text-xs font-extrabold whitespace-nowrap border-b-2 inline-flex items-center justify-center gap-1 ${ui.tab === n.id ? 'border-[#D4AF37] text-[#E5C158] bg-[#162747]/80' : 'border-transparent text-muted'}">
                 <span>${n.label}</span>
                 ${n.badge > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#D4AF37] text-white text-[10px] font-black leading-none tabular-nums">${n.badge}</span>` : ''}
               </button>
@@ -5047,33 +5174,33 @@
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center justify-between sm:justify-start gap-4 flex-1">
-              <div class="flex items-center gap-2.5 min-w-[125px]">
-                ${renderTeamLogo(match.home, 'w-9 h-9')}
-                <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-sm sm:text-base font-black text-ink">${esc(match.home)}</span>
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-black">בית</span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:min-w-[140px]">
+                ${renderTeamLogo(match.home, 'w-8 h-8 sm:w-9 sm:h-9 shrink-0')}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="text-xs sm:text-base font-black text-ink truncate">${esc(match.home)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-black shrink-0">בית</span>
                   </div>
-                  ${homeStanding ? `<div class="text-[11px] text-muted font-bold">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
+                  ${homeStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
                 </div>
               </div>
-              <div class="text-xs font-black text-[#E5C158] px-2">VS</div>
-              <div class="flex items-center gap-2.5 min-w-[125px]">
-                ${renderTeamLogo(match.away, 'w-9 h-9')}
-                <div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-sm sm:text-base font-black text-ink">${esc(match.away)}</span>
-                    <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-black">חוץ</span>
+              <div class="text-[11px] font-black text-[#E5C158] px-1 sm:px-2 shrink-0">VS</div>
+              <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:min-w-[140px]">
+                ${renderTeamLogo(match.away, 'w-8 h-8 sm:w-9 sm:h-9 shrink-0')}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="text-xs sm:text-base font-black text-ink truncate">${esc(match.away)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-black shrink-0">חוץ</span>
                   </div>
-                  ${awayStanding ? `<div class="text-[11px] text-muted font-bold">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
+                  ${awayStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
                 </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-black tabular-nums text-ink">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+              <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-black tabular-nums text-ink w-full sm:w-auto">
                 ${['1', 'X', '2'].map(pk => {
                   const dyn = getDynamicOdds(match);
                   const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
@@ -5223,7 +5350,7 @@
               <button onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
             </div>
 
-            <div class="grid grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-extrabold">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-extrabold">
               ${[
                 { id: '1x2', label: '1 / X / 2' },
                 { id: 'dc', label: 'דאבל צ׳אנס' },
@@ -5251,7 +5378,7 @@
                 seen.get(key).lines[o.line] = o;
               });
               return `
-                <div class="mb-4 max-h-60 overflow-y-auto scrollbar-thin rounded-xl border border-[#213356] bg-[#101E3A]">
+                <div class="mb-4 max-h-60 overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-[#213356] bg-[#101E3A]">
                   <div class="text-[10px] text-muted font-bold px-3 py-1.5 border-b border-[#213356] bg-cream">
                     היחסים מותאמים אוטומטית לממוצע הבעיטות של השחקן מול ההגנה של היריבה
                   </div>
