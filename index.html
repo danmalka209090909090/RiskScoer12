@@ -1735,6 +1735,12 @@
       return { id: 'ipl', label: '🇮🇱 ליגת העל', cls: 'bg-emerald-500/150/15 text-emerald-300 border-emerald-500/35' };
     }
 
+    function getMatchKickoffTs(match) {
+      if (!match || !match.kickoffIso) return Number.MAX_SAFE_INTEGER;
+      const t = new Date(match.kickoffIso).getTime();
+      return isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+    }
+
     function getDynamicOdds(match) {
       const base = match.odds || { home: 2.2, draw: 3.2, away: 3.0, over: 1.85, under: 1.85, bttsYes: 1.80, bttsNo: 1.90 };
       const isLive = match.status === 'live' || (isMatchStarted(match) && match.status !== 'finished');
@@ -1746,6 +1752,21 @@
       let o1 = base.home, oX = base.draw, o2 = base.away;
       let oOver = base.over, oUnder = base.under;
       let oBttsY = base.bttsYes, oBttsN = base.bttsNo;
+
+      // Apply injury / squad absence impact dynamically
+      const inj = match.injuryImpact || {};
+      const hLvl = Math.max(0, Math.min(3, Number(inj.homeLevel || 0)));
+      const aLvl = Math.max(0, Math.min(3, Number(inj.awayLevel || 0)));
+      const injuryAdjusted = (hLvl > 0 || aLvl > 0);
+      if (injuryAdjusted) {
+        o1 = Math.min(25.0, Math.max(1.05, +(o1 * Math.max(0.72, 1 + hLvl * 0.14 - aLvl * 0.06)).toFixed(2)));
+        o2 = Math.min(25.0, Math.max(1.05, +(o2 * Math.max(0.72, 1 + aLvl * 0.14 - hLvl * 0.06)).toFixed(2)));
+        oX = Math.min(14.0, Math.max(1.25, +(oX * (1 + (hLvl + aLvl) * 0.025)).toFixed(2)));
+        if ((hLvl + aLvl) >= 2) {
+          oOver = Math.min(6.0, +(oOver * (1 + (hLvl + aLvl) * 0.03)).toFixed(2));
+          oUnder = Math.max(1.15, +(oUnder * Math.max(0.84, 1 - (hLvl + aLvl) * 0.025)).toFixed(2));
+        }
+      }
 
       if (isLive) {
         const diff = hs - as;
@@ -1809,7 +1830,8 @@
         over: oOver, under: oUnder,
         bttsYes: oBttsY, bttsNo: oBttsN,
         dc1X, dcX2, dc12,
-        hcpHomeMinus1, hcpHomePlus1, hcpAwayMinus1, hcpAwayPlus1
+        hcpHomeMinus1, hcpHomePlus1, hcpAwayMinus1, hcpAwayPlus1,
+        injuryAdjusted
       };
     }
 
@@ -3523,6 +3545,27 @@
       }
     }
 
+
+    function updateMatchInjuries(matchId) {
+      if (!isAdminUser()) return;
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match) return;
+      const hLvl = Number((document.getElementById('inj-h-' + matchId) || {}).value || 0);
+      const aLvl = Number((document.getElementById('inj-a-' + matchId) || {}).value || 0);
+      const note = ((document.getElementById('inj-note-' + matchId) || {}).value || '').trim();
+      match.injuryImpact = {
+        homeLevel: hLvl,
+        awayLevel: aLvl,
+        homeNote: hLvl > 0 ? note : '',
+        awayNote: aLvl > 0 ? note : ''
+      };
+      const dyn = getDynamicOdds(match);
+      saveCloudPatch({ matchesMap: { [match.id]: match } });
+      playTone('click');
+      showToast(`🏥 היחסים עודכנו (${match.home}: ${dyn.home} | X: ${dyn.draw} | ${match.away}: ${dyn.away})`, 'green');
+      render();
+    }
+
     function settleMatchResult(matchId) {
       if (!isAdminUser()) return;
       const match = state.matches.find(m => m.id === matchId);
@@ -4066,9 +4109,9 @@
     }
 
     function renderLiveTab(member) {
-      const liveMatches = state.matches.filter(m => m.status === 'live');
-      const openUpcoming = state.matches.filter(m => m.status !== 'live' && m.status !== 'finished' && !isMatchStarted(m)).slice(0, 6);
-      const finishedMatches = state.matches.filter(m => m.status === 'finished').slice(0, 4);
+      const liveMatches = state.matches.filter(m => m.status === 'live').sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+      const openUpcoming = state.matches.filter(m => m.status !== 'live' && m.status !== 'finished' && !isMatchStarted(m)).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b)).slice(0, 6);
+      const finishedMatches = state.matches.filter(m => m.status === 'finished').sort((a, b) => getMatchKickoffTs(b) - getMatchKickoffTs(a)).slice(0, 4);
 
       const myOpenBets = state.bets.filter(b => b.uid === member.uid && !b.settled);
       let inPlayStake = 0;
@@ -4295,14 +4338,14 @@
         if (lg === 'laliga' && ui.selectedLaligaRound && m.round !== ui.selectedLaligaRound) return false;
         if (lg === 'uel' && ui.selectedUelRound && m.round !== ui.selectedUelRound) return false;
         return true;
-      });
+      }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
       const filtered = roundMatches.filter(m => {
         const myBets = state.bets.filter(b => b.uid === member.uid && b.matchId === m.id);
         if (ui.matchFilter === 'open') return !isMatchStarted(m);
         if (ui.matchFilter === 'bet') return myBets.length > 0;
         if (ui.matchFilter === 'finished') return m.status === 'finished';
         return true;
-      });
+      }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
 
       const approvedCount = state.members.filter(m => m.status === 'approved').length;
       const myRoundBets = state.bets.filter(b => b.uid === member.uid && roundMatches.some(m => m.id === b.matchId));
@@ -4540,6 +4583,9 @@
                     ? `<span class="px-2.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#F2D27A] border border-[#D4AF37]/35 text-xs font-black">החל — ההימורים נחשפו</span>`
                     : `<span class="px-2.5 py-0.5 rounded bg-cream border border-[#213356] text-muted text-xs font-bold">נחשף בשריקה</span>`
               }
+              ${(match.injuryImpact && (Number(match.injuryImpact.homeLevel || 0) > 0 || Number(match.injuryImpact.awayLevel || 0) > 0))
+                ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[11px] font-black" title="היחסים עודכנו דינמית בעקבות פציעות/חיסורים">🏥 יחס עודכן (פציעות)</span>`
+                : ''}
               <button type="button" onclick="window.__toggleIntel('${match.id}')" class="px-2.5 py-1 rounded bg-cream border border-[#213356] text-xs font-extrabold text-ink hover:border-[#D4AF37]/50">
                 ${intelOpen ? 'סגור מידע ▲' : 'מידע לפני משחק ▼'}
               </button>
@@ -4598,6 +4644,13 @@
           ${intelOpen ? `
             <div class="mt-4 pt-3 border-t border-[#213356] bg-[#0D1930]/80 rounded-xl p-3.5 text-xs space-y-2.5">
               <div class="font-bold text-ink">${esc(match.intel || 'נתוני עונת 2026/27')}</div>
+              ${(match.injuryImpact && (Number(match.injuryImpact.homeLevel || 0) > 0 || Number(match.injuryImpact.awayLevel || 0) > 0)) ? `
+                <div class="bg-amber-500/10 border border-amber-400/30 rounded-lg p-2.5 text-[11px] text-amber-200 space-y-1">
+                  <div class="font-black">🏥 עדכון פציעות וחיסורים (היחסים שוקללו אוטומטית):</div>
+                  ${Number(match.injuryImpact.homeLevel || 0) > 0 ? `<div>• ${esc(match.home)}: רמת פציעות ${match.injuryImpact.homeLevel}/3 ${match.injuryImpact.homeNote ? '— ' + esc(match.injuryImpact.homeNote) : ''}</div>` : ''}
+                  ${Number(match.injuryImpact.awayLevel || 0) > 0 ? `<div>• ${esc(match.away)}: רמת פציעות ${match.injuryImpact.awayLevel}/3 ${match.injuryImpact.awayNote ? '— ' + esc(match.injuryImpact.awayNote) : ''}</div>` : ''}
+                </div>
+              ` : ''}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 ${[homeStanding, awayStanding].filter(Boolean).map(st => `
                   <div class="bg-[#101E3A] border border-[#213356] rounded-lg p-2.5">
@@ -5071,7 +5124,14 @@
       const pendingMembers = state.members.filter(m => m.status === 'pending');
       const approvedMembers = state.members.filter(m => m.status === 'approved');
       const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending');
-      const activeMatches = state.matches.filter(m => (m.league || 'ipl') === 'ucl' ? m.round === ui.selectedUclRound : m.round === ui.selectedRound);
+      const activeMatches = state.matches.filter(m => {
+        const lg = m.league || 'ipl';
+        if (lg === 'ucl') return m.round === ui.selectedUclRound;
+        if (lg === 'epl') return m.round === ui.selectedEplRound;
+        if (lg === 'laliga') return m.round === ui.selectedLaligaRound;
+        if (lg === 'uel') return m.round === ui.selectedUelRound;
+        return m.round === ui.selectedRound;
+      }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
 
       const firestoreRules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
 
@@ -5206,6 +5266,27 @@
                     <input id="min-${m.id}" type="number" min="0" max="90" value="${m.minute ?? 45}" title="דקת משחק" placeholder="דקה" class="w-14 rounded bg-[#101E3A] border border-[#213356] px-2 py-1.5 text-center text-xs font-black text-[#E5C158] tabular-nums" />
                     <button onclick="window.__updateLiveScore('${m.id}')" class="px-3 py-1.5 rounded bg-[#D4AF37] text-[#091326] text-xs font-black">עדכן תוצאה חיה</button>
                     <button onclick="window.__settleMatch('${m.id}')" class="px-3.5 py-1.5 rounded rose-btn text-xs font-black">סיים וחלק זכיות</button>
+                  </div>
+                  <div class="w-full pt-2 mt-1 border-t border-[#213356]/70 flex flex-wrap items-center gap-2 text-[11px]">
+                    <span class="font-black text-amber-300">🏥 פציעות/חיסורים:</span>
+                    <label class="flex items-center gap-1 text-muted font-bold">${esc(m.home)}:
+                      <select id="inj-h-${m.id}" class="rounded bg-[#101E3A] border border-[#213356] px-1.5 py-1 text-ink font-bold">
+                        <option value="0" ${Number((m.injuryImpact||{}).homeLevel||0)===0?'selected':''}>סגל מלא (0)</option>
+                        <option value="1" ${Number((m.injuryImpact||{}).homeLevel||0)===1?'selected':''}>חיסור קל (1)</option>
+                        <option value="2" ${Number((m.injuryImpact||{}).homeLevel||0)===2?'selected':''}>כוכב פצוע (2)</option>
+                        <option value="3" ${Number((m.injuryImpact||{}).homeLevel||0)===3?'selected':''}>מכת פציעות (3)</option>
+                      </select>
+                    </label>
+                    <label class="flex items-center gap-1 text-muted font-bold">${esc(m.away)}:
+                      <select id="inj-a-${m.id}" class="rounded bg-[#101E3A] border border-[#213356] px-1.5 py-1 text-ink font-bold">
+                        <option value="0" ${Number((m.injuryImpact||{}).awayLevel||0)===0?'selected':''}>סגל מלא (0)</option>
+                        <option value="1" ${Number((m.injuryImpact||{}).awayLevel||0)===1?'selected':''}>חיסור קל (1)</option>
+                        <option value="2" ${Number((m.injuryImpact||{}).awayLevel||0)===2?'selected':''}>כוכב פצוע (2)</option>
+                        <option value="3" ${Number((m.injuryImpact||{}).awayLevel||0)===3?'selected':''}>מכת פציעות (3)</option>
+                      </select>
+                    </label>
+                    <input id="inj-note-${m.id}" type="text" value="${esc(((m.injuryImpact||{}).homeNote || (m.injuryImpact||{}).awayNote || ''))}" placeholder="הערת פציעות (למשל: חלוץ פצוע)" class="flex-1 min-w-[140px] rounded bg-[#101E3A] border border-[#213356] px-2 py-1 text-ink font-bold" />
+                    <button type="button" onclick="window.__updateMatchInjuries('${m.id}')" class="px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black hover:bg-amber-500/30">עדכן פציעות ויחס</button>
                   </div>
                 </div>
               `).join('')}
@@ -5625,6 +5706,7 @@
     window.__resolveBailout = resolveBailout;
     window.__toggleLock = toggleMatchLock;
     window.__settleMatch = settleMatchResult;
+    window.__updateMatchInjuries = updateMatchInjuries;
     window.__sendChat = () => sendChatMessage(null);
     window.__quickRoast = (txt) => sendChatMessage(txt);
     window.__replyChat = (id) => { ui.replyToMsgId = id; render(); };
