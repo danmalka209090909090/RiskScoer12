@@ -72,6 +72,11 @@
       -webkit-overflow-scrolling: touch;
       scroll-snap-type: x proximity;
     }
+        button, a, select, input, [onclick] { touch-action: manipulation; }
+    .backdrop-blur, .backdrop-blur-sm { -webkit-backdrop-filter: blur(10px); }
+    .overflow-x-auto, .touch-scroll-x { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    aside { overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+    body { padding-bottom: env(safe-area-inset-bottom); }
     @media (max-width: 640px) {
       input, select, textarea { font-size: 16px !important; }
     }
@@ -160,11 +165,11 @@
   <div id="app" class="min-h-screen flex flex-col"></div>
   <div id="modal-root"></div>
   <div id="toast-root" class="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
-​
+
   <script>
     let fbAuthMod = null;
     let fbStoreMod = null;
-​
+
     const ADMIN_EMAIL = 'danmalka2090@gmail.com';
     const DEFAULT_LEAGUE_ID = 'IL-2026-RS15';
     const ACTIVE_LEAGUE_KEY = 'riskscore_active_league_id';
@@ -218,7 +223,7 @@
     const SAVED_EMAIL_KEY = 'riskscore_saved_email';
     const APPROVED_USER_KEY = 'riskscore_approved_user';
     const EXPLICIT_LOGOUT_KEY = 'riskscore_explicit_logout';
-​
+
     function saveRememberedApprovedUser(user, member) {
       if (!member || member.status !== 'approved' || !member.email) return;
       try {
@@ -231,7 +236,7 @@
         localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
       } catch (e) {}
     }
-​
+
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDgTsw0vrVr2BcKABJAb3hN-9mk2lkktR8",
       authDomain: "riskscore-4560c.firebaseapp.com",
@@ -241,7 +246,7 @@
       appId: "1:150058647121:web:f117d66a36329ff297c270",
       measurementId: "G-38GN9BCXBY"
     };
-​
+
     const TEAM_LOGOS = {
       // Israeli Premier League
       "מכבי תל אביב": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/InbBJwXncamimmgNkOI4zA_500x500.png",
@@ -405,7 +410,7 @@
       "ניופורט קאונטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/ikDXUiPIVSX6Ywod0mStoQ_500x500.png",
       "מידלסברו": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/tSAATe0_UkCtEX0hgEdyTg_500x500.png",
     };
-​
+
     const TEAM_COLORS = {
       "ראוס רדיס": ["#ef4444", "#111827"],
       "סנט אנדרו": ["#facc15", "#b91c1c"],
@@ -479,7 +484,7 @@
       "מכבי יפו": ["#1d4ed8", "#f8fafc"],
       "הפועל עכו": ["#1e40af", "#172554"]
     };
-​
+
     // Real 2026/27 Israeli Premier League Standings after Round 14 (grounded from 365Scores & Wikipedia)
     const LEAGUE_STANDINGS = [
       { pos: 1, team: "מכבי תל אביב", p: 14, w: 10, d: 4, l: 0, gf: 39, ga: 12, gd: "+27", pts: 34, form: ["ת", "נ", "נ", "נ", "ת"], stadium: "בלומפילד" },
@@ -497,7 +502,7 @@
       { pos: 13, team: "הפועל פתח תקווה", p: 14, w: 2, d: 3, l: 9, gf: 10, ga: 24, gd: "-14", pts: 9, form: ["נ", "ה", "ת", "ת", "ת"], stadium: "המושבה" },
       { pos: 14, team: "עירוני טבריה", p: 14, w: 3, d: 6, l: 5, gf: 15, ga: 20, gd: "-5", pts: 6, form: ["ת", "ת", "נ", "ה", "ת"], stadium: "גרין" }
     ];
-​
+
     // Real 2026/27 UEFA Champions League Standings after Matchday 6 (All 36 Clubs)
     const UCL_STANDINGS = [
       { pos: 1, team: "ריאל מדריד", p: 6, w: 6, d: 0, l: 0, gf: 22, ga: 10, gd: "+12", pts: 18, form: ["נ", "נ", "נ", "נ", "נ"] },
@@ -537,7 +542,7 @@
       { pos: 35, team: "סבאך", p: 6, w: 1, d: 0, l: 5, gf: 7, ga: 18, gd: "-11", pts: 3, form: ["ה", "נ", "ה", "ה", "ה"] },
       { pos: 36, team: "סלובן ברטיסלאבה", p: 6, w: 0, d: 0, l: 6, gf: 1, ga: 22, gd: "-21", pts: 0, form: ["ה", "ה", "ה", "ה", "ה"] }
     ];
-​
+
     // Top scorers & player prop baselines (updated Dec 2026 — 2026/27 season)
     const TEAM_SCORERS = {
       "צ'לסי": [{ name: "קול פאלמר", odds: 2.05 }, { name: "ניקולאס ג'קסון", odds: 2.55 }, { name: "פדרו נטו", odds: 3.10 }],
@@ -911,8 +916,8 @@
       "האל סיטי": [{ name: "ז'ואאו פדרו", goals: 5, odds: 2.65, shotsAvg: 2.6, gaAvg: 0.54 }, { name: "אבו קמארה", goals: 4, odds: 2.95, shotsAvg: 2.3, gaAvg: 0.48 }],
       "בלקברן רוברס": [{ name: "יוקי אוהאשי", goals: 6, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.58 }, { name: "מקטר גואי", goals: 5, odds: 2.65, shotsAvg: 2.6, gaAvg: 0.54 }]
     };
-​
-​
+
+
     const ESPN_TEAM_HEB_MAP = {
       "chelsea": "צ'לסי", "tottenham hotspur": "טוטנהאם", "tottenham": "טוטנהאם",
       "newcastle united": "ניוקאסל", "newcastle": "ניוקאסל",
@@ -1069,7 +1074,7 @@
       'š.k. slovan bratislava': 'סלובן ברטיסלאבה',
       'sk slovan bratislava': 'סלובן ברטיסלאבה'
     };
-​
+
         const EPL_STANDINGS = [
       { pos: 1, team: "ארסנל", p: 15, w: 10, d: 4, l: 1, gf: 25, ga: 12, pts: 34 },
       { pos: 2, team: "מנצ'סטר סיטי", p: 15, w: 8, d: 4, l: 3, gf: 30, ga: 20, pts: 28 },
@@ -1163,12 +1168,12 @@
     const LIVE_STANDINGS = { ipl: null, leumit: null, ucl: null, epl: null, laliga: null, uel: null };
     const LIVE_ESPN_MATCHES = { ipl: [], leumit: [], ucl: [], epl: [], laliga: [], uel: [], il_cup: [], cdr: [], efl_cup: [], fa_cup: [] };
     let espnSyncState = { loading: false, lastSyncAt: null, error: null, iplCount: 0, uclCount: 0, autoRoundPicked: false };
-​
+
     const ALL_COMPETITION_IDS = ['ipl', 'leumit', 'ucl', 'epl', 'laliga', 'uel', 'il_cup', 'cdr', 'efl_cup', 'fa_cup'];
     function getEnabledLeagues() {
       return (Array.isArray(state.enabledLeagues) && state.enabledLeagues.length) ? state.enabledLeagues : ALL_COMPETITION_IDS;
     }
-​
+
     function getStandingsList(leagueId) {
       if (leagueId === 'leumit') return (LIVE_STANDINGS.leumit && LIVE_STANDINGS.leumit.length) ? LIVE_STANDINGS.leumit : LEUMIT_STANDINGS;
       if (leagueId === 'ucl') return (LIVE_STANDINGS.ucl && LIVE_STANDINGS.ucl.length) ? LIVE_STANDINGS.ucl : UCL_STANDINGS;
@@ -1177,7 +1182,7 @@
       if (leagueId === 'uel') return (LIVE_STANDINGS.uel && LIVE_STANDINGS.uel.length) ? LIVE_STANDINGS.uel : UEL_STANDINGS;
       return (LIVE_STANDINGS.ipl && LIVE_STANDINGS.ipl.length) ? LIVE_STANDINGS.ipl : LEAGUE_STANDINGS;
     }
-​
+
     function mapEspnTeam(teamObj) {
       if (!teamObj) return 'קבוצה';
       const rawName = String(teamObj.displayName || teamObj.name || teamObj.shortDisplayName || '').trim();
@@ -1193,7 +1198,7 @@
       }
       return heb;
     }
-​
+
     function formatHebDateLabel(isoStr) {
       try {
         const d = new Date(isoStr);
@@ -1211,7 +1216,7 @@
         return '';
       }
     }
-​
+
     function espnDateRangeParam(daysBack, daysForward) {
       const fmt = (dt) => {
         const y = dt.getUTCFullYear();
@@ -1222,7 +1227,7 @@
       const now = Date.now();
       return `${fmt(new Date(now - daysBack * 86400000))}-${fmt(new Date(now + daysForward * 86400000))}`;
     }
-​
+
     function computeDynamicOdds(homeTeam, awayTeam, leagueId) {
       const pool = getStandingsList(leagueId);
       const hPos = (pool.find(s => s.team === homeTeam) || {}).pos || Math.ceil(pool.length / 2);
@@ -1242,7 +1247,7 @@
         under25: 1.98
       };
     }
-​
+
     function parseEspnStandings(json, leagueId) {
       const children = (json && Array.isArray(json.children)) ? json.children : [];
       let entries = [];
@@ -1301,7 +1306,7 @@
       parsed.sort((a, b) => a.pos - b.pos);
       return parsed;
     }
-​
+
     function parseEspnScoreboard(json, leagueId) {
       const events = (json && Array.isArray(json.events)) ? json.events : [];
       if (!events.length) return [];
@@ -1350,7 +1355,7 @@
         };
       });
     }
-​
+
     function pickBestRound(matches, leagueId, fallbackRound) {
       const pool = matches.filter(m => (m.league || 'ipl') === leagueId);
       if (!pool.length) return fallbackRound;
@@ -1358,13 +1363,13 @@
       const active = rounds.find(r => pool.some(m => m.round === r && m.status !== 'finished'));
       return active !== undefined ? active : rounds[rounds.length - 1];
     }
-​
+
     function isFutureUnstartedMatch(match) {
       if (!match || !match.kickoffIso) return false;
       const t = new Date(match.kickoffIso).getTime();
       return !isNaN(t) && t > (Date.now() + 15 * 60 * 1000);
     }
-​
+
     function mergeAllMatches(cloudMatchesObj) {
       const cloudMap = cloudMatchesObj || {};
       const iplPool = LIVE_ESPN_MATCHES.ipl.length ? LIVE_ESPN_MATCHES.ipl : INITIAL_MATCHES.filter(m => (m.league || 'ipl') === 'ipl');
@@ -1408,7 +1413,7 @@
         return merged;
       });
     }
-​
+
     async function syncLiveEspnData(manual = false) {
       if (espnSyncState.loading) return;
       espnSyncState.loading = true;
@@ -1543,7 +1548,7 @@
         render();
       }
     }
-​
+
     const INITIAL_MATCHES = [
       // Round 14 (Completed Real Results)
       { id: "r14_1", round: 14, home: "הפועל פתח תקווה", away: "עירוני טבריה", dateLabel: "11.12 • 14:00", kickoffIso: "2026-12-11T14:00:00+02:00", stadium: "המושבה", status: "finished", homeScore: 3, awayScore: 3, odds: { home: 2.35, draw: 3.20, away: 2.85, over: 1.95, under: 1.80, bttsYes: 1.80, bttsNo: 1.95 }, intel: "תיקו רב-שערים במחזור ה-14." },
@@ -1553,7 +1558,7 @@
       { id: "r14_5", round: 14, home: "מכבי תל אביב", away: "הפועל ירושלים", dateLabel: "12.12 • 19:00", kickoffIso: "2026-12-12T19:00:00+02:00", stadium: "בלומפילד", status: "finished", homeScore: 0, awayScore: 0, odds: { home: 1.32, draw: 4.90, away: 8.50, over: 1.65, under: 2.15, bttsYes: 2.10, bttsNo: 1.68 }, intel: "הפתעה בבלומפילד — ירושלים חילצה 0:0." },
       { id: "r14_6", round: 14, home: "הפועל חיפה", away: "הפועל באר שבע", dateLabel: "14.12 • 20:00", kickoffIso: "2026-12-14T20:00:00+02:00", stadium: "סמי עופר", status: "finished", homeScore: 1, awayScore: 3, odds: { home: 4.10, draw: 3.60, away: 1.80, over: 1.82, under: 1.92, bttsYes: 1.78, bttsNo: 1.98 }, intel: "באר שבע חזרה לנצח עם שלישייה." },
       { id: "r14_7", round: 14, home: "בית\"ר ירושלים", away: "הפועל תל אביב", dateLabel: "14.12 • 20:30", kickoffIso: "2026-12-14T20:30:00+02:00", stadium: "טדי", status: "finished", homeScore: 1, awayScore: 0, odds: { home: 2.40, draw: 3.25, away: 2.80, over: 1.90, under: 1.85, bttsYes: 1.75, bttsNo: 2.00 }, intel: "בית\"ר ניצחה משער במחצית השנייה." },
-​
+
       // Round 15 (Active Round — Dec 18–21, 2026)
       { id: "r15_1", round: 15, home: "הפועל ירושלים", away: "הפועל פתח תקווה", dateLabel: "שישי 18.12 • 14:00", kickoffIso: "2026-12-18T14:00:00+02:00", stadium: "טדי", status: "open", homeScore: null, awayScore: null, odds: { home: 2.15, draw: 3.25, away: 3.30, over: 1.95, under: 1.80, bttsYes: 1.82, bttsNo: 1.92 }, intel: "קרב תחתית חם: ירושלים אחרי 0:0 מול מכבי ת\"א, פ\"ת אחרי 3:3 משוגע מול טבריה." },
       { id: "r15_2", round: 15, home: "הפועל תל אביב", away: "הפועל חיפה", dateLabel: "שבת 19.12 • 15:00", kickoffIso: "2026-12-19T15:00:00+02:00", stadium: "בלומפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.55, draw: 4.00, away: 5.50, over: 1.78, under: 1.98, bttsYes: 1.88, bttsNo: 1.88 }, intel: "הפועל ת\"א ספגה רק 10 שערים העונה (ההגנה הטובה בליגה). הפועל חיפה עם 25 ספיגות." },
@@ -1562,7 +1567,7 @@
       { id: "r15_5", round: 15, home: "מכבי נתניה", away: "בית\"ר ירושלים", dateLabel: "שבת 19.12 • 19:30", kickoffIso: "2026-12-19T19:30:00+02:00", stadium: "מרים", status: "open", homeScore: null, awayScore: null, odds: { home: 2.50, draw: 3.30, away: 2.65, over: 1.75, under: 2.02, bttsYes: 1.68, bttsNo: 2.10 }, intel: "קרב ישיר על הפלייאוף העליון: נתניה (23 נק') מארחת את בית\"ר (25 נק') שבכושר מעולה." },
       { id: "r15_6", round: 15, home: "הפועל באר שבע", away: "הפועל רמת גן", dateLabel: "ראשון 20.12 • 20:15", kickoffIso: "2026-12-20T20:15:00+02:00", stadium: "טרנר", status: "open", homeScore: null, awayScore: null, odds: { home: 1.28, draw: 5.20, away: 9.50, over: 1.62, under: 2.20, bttsYes: 2.15, bttsNo: 1.65 }, intel: "באר שבע (29 נק') פייבוריטית ברורה בטרנר מול רמת גן (10 נק', 10 הפסדים)." },
       { id: "r15_7", round: 15, home: "מכבי חיפה", away: "מכבי תל אביב", dateLabel: "שני 21.12 • 20:30", kickoffIso: "2026-12-21T20:30:00+02:00", stadium: "סמי עופר", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 2.95, draw: 3.35, away: 2.25, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "המשחק המרכזי! מכבי ת\"א עדיין בלתי מנוצחת העונה (39 שערים, דור פרץ עם 12). חיפה עם 2 ניצחונות רצופים." },
-​
+
       // Round 16 (Upcoming — Dec 29–30, 2026)
       { id: "r16_1", round: 16, home: "הפועל ירושלים", away: "עירוני קריית שמונה", dateLabel: "שלישי 29.12 • 19:30", kickoffIso: "2026-12-29T19:30:00+02:00", stadium: "טדי", status: "open", homeScore: null, awayScore: null, odds: { home: 2.20, draw: 3.20, away: 3.20, over: 1.98, under: 1.78, bttsYes: 1.85, bttsNo: 1.90 }, intel: "מפגש תחתית ישיר במחזור אמצע שבוע." },
       { id: "r16_2", round: 16, home: "מכבי פתח תקווה", away: "עירוני טבריה", dateLabel: "שלישי 29.12 • 19:30", kickoffIso: "2026-12-29T19:30:00+02:00", stadium: "המושבה", status: "open", homeScore: null, awayScore: null, odds: { home: 1.95, draw: 3.40, away: 3.70, over: 1.85, under: 1.90, bttsYes: 1.78, bttsNo: 1.98 }, intel: "מכבי פ\"ת תנסה לנצל את הביתיות." },
@@ -1571,8 +1576,8 @@
       { id: "r16_5", round: 16, home: "מכבי נתניה", away: "הפועל חיפה", dateLabel: "רביעי 30.12 • 19:45", kickoffIso: "2026-12-30T19:45:00+02:00", stadium: "מרים", status: "open", homeScore: null, awayScore: null, odds: { home: 1.78, draw: 3.60, away: 4.20, over: 1.78, under: 1.98, bttsYes: 1.78, bttsNo: 1.98 }, intel: "נתניה חזקה מאוד בבית." },
       { id: "r16_6", round: 16, home: "הפועל תל אביב", away: "הפועל רמת גן", dateLabel: "רביעי 30.12 • 20:00", kickoffIso: "2026-12-30T20:00:00+02:00", stadium: "בלומפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.32, draw: 5.00, away: 8.80, over: 1.68, under: 2.10, bttsYes: 2.10, bttsNo: 1.68 }, intel: "דרבי תל-אביבי/רמת-גני בבלומפילד." },
       { id: "r16_7", round: 16, home: "הפועל באר שבע", away: "מכבי תל אביב", dateLabel: "רביעי 30.12 • 20:30", kickoffIso: "2026-12-30T20:30:00+02:00", stadium: "טרנר", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 2.75, draw: 3.30, away: 2.40, over: 1.75, under: 2.00, bttsYes: 1.68, bttsNo: 2.10 }, intel: "משחק העונה בטרנר — מקום 3 נגד מקום 1!" },
-​
-​
+
+
       // Premier League 2026/27 — Round 16 (Active Round — Dec 19–21, 2026)
       { id: "epl_r16_1", league: "epl", round: 16, home: "ברנטפורד", away: "ניוקאסל", dateLabel: "שבת 19.12 • 14:30", kickoffIso: "2026-12-19T14:30:00+02:00", stadium: "גטק קומיוניטי", status: "open", homeScore: null, awayScore: null, odds: { home: 2.35, draw: 3.45, away: 2.85, over: 1.65, under: 2.15, bttsYes: 1.60, bttsNo: 2.25 }, intel: "ברנטפורד (25 נק', מקום 5) מארחת את ניוקאסל (22 נק') בקרב צמרת מסקרן." },
       { id: "epl_r16_2", league: "epl", round: 16, home: "בורנמות'", away: "קובנטרי סיטי", dateLabel: "שבת 19.12 • 17:00", kickoffIso: "2026-12-19T17:00:00+02:00", stadium: "ויטאליטי", status: "open", homeScore: null, awayScore: null, odds: { home: 1.55, draw: 4.10, away: 5.50, over: 1.60, under: 2.25, bttsYes: 1.72, bttsNo: 2.05 }, intel: "בורנמות' רוצה להתאושש מול קובנטרי שספגה כבר 33 שערים." },
@@ -1584,13 +1589,13 @@
       { id: "epl_r16_8", league: "epl", round: 16, home: "נוטינגהאם פורסט", away: "אברטון", dateLabel: "ראשון 20.12 • 16:00", kickoffIso: "2026-12-20T16:00:00+02:00", stadium: "סיטי גראונד", status: "open", homeScore: null, awayScore: null, odds: { home: 2.40, draw: 3.20, away: 2.95, over: 1.95, under: 1.80, bttsYes: 1.82, bttsNo: 1.92 }, intel: "קרב אמצע-תחתית צמוד בסיטי גראונד." },
       { id: "epl_r16_9", league: "epl", round: 16, home: "ארסנל", away: "מנצ'סטר יונייטד", dateLabel: "ראשון 20.12 • 18:30", kickoffIso: "2026-12-20T18:30:00+02:00", stadium: "אמירייטס", status: "open", homeScore: null, awayScore: null, odds: { home: 1.35, draw: 5.00, away: 8.20, over: 1.58, under: 2.30, bttsYes: 1.82, bttsNo: 1.92 }, intel: "המוליכה ארסנל (34 נק') מארחת את מנצ'סטר יונייטד (מקום 19, 11 נק')." },
       { id: "epl_r16_10", league: "epl", round: 16, home: "צ'לסי", away: "אסטון וילה", dateLabel: "שני 21.12 • 22:00", kickoffIso: "2026-12-21T22:00:00+02:00", stadium: "סטמפורד ברידג'", status: "open", homeScore: null, awayScore: null, odds: { home: 1.85, draw: 3.70, away: 3.85, over: 1.55, under: 2.35, bttsYes: 1.55, bttsNo: 2.35 }, intel: "קול פאלמר מול אולי ווטקינס בסטמפורד ברידג'." },
-​
+
       // Premier League 2026/27 — Round 17 (Boxing Day — Dec 26–27, 2026)
       { id: "epl_r17_1", league: "epl", round: 17, home: "אסטון וילה", away: "לידס יונייטד", dateLabel: "שבת 26.12 • 14:30", kickoffIso: "2026-12-26T14:30:00+02:00", stadium: "וילה פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 2.05, draw: 3.45, away: 3.50, over: 1.72, under: 2.05, bttsYes: 1.68, bttsNo: 2.10 }, intel: "פתיחת בוקסינג דיי בוילה פארק." },
       { id: "epl_r17_2", league: "epl", round: 17, home: "האל סיטי", away: "ליברפול", dateLabel: "שבת 26.12 • 19:30", kickoffIso: "2026-12-26T19:30:00+02:00", stadium: "MKM", status: "open", homeScore: null, awayScore: null, odds: { home: 4.50, draw: 3.80, away: 1.72, over: 1.65, under: 2.15, bttsYes: 1.68, bttsNo: 2.10 }, intel: "מבחן גדול להאל סיטי (מקום 6) מול ליברפול." },
       { id: "epl_r17_3", league: "epl", round: 17, home: "ניוקאסל", away: "מנצ'סטר סיטי", dateLabel: "שבת 26.12 • 22:00", kickoffIso: "2026-12-26T22:00:00+02:00", stadium: "סנט ג'יימס פארק", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 3.30, draw: 3.60, away: 2.05, over: 1.58, under: 2.30, bttsYes: 1.55, bttsNo: 2.35 }, intel: "משחק חם בסנט ג'יימס פארק במוצאי בוקסינג דיי." },
       { id: "epl_r17_4", league: "epl", round: 17, home: "קריסטל פאלאס", away: "ארסנל", dateLabel: "ראשון 27.12 • 21:00", kickoffIso: "2026-12-27T21:00:00+02:00", stadium: "סלהרסט פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 6.50, draw: 4.40, away: 1.45, over: 1.62, under: 2.20, bttsYes: 1.80, bttsNo: 1.95 }, intel: "דרבי לונדוני — המוליכה ארסנל מתארחת אצל נועלת הטבלה." },
-​
+
       // La Liga 2026/27 — Matchday 17 (Dec 19–21, 2026)
       { id: "laliga_r17_1", league: "laliga", round: 17, home: "סביליה", away: "ראסינג סנטנדר", dateLabel: "שבת 19.12 • 15:00", kickoffIso: "2026-12-19T15:00:00+02:00", stadium: "רמון סאנצ'ס פיחואן", status: "open", homeScore: null, awayScore: null, odds: { home: 1.75, draw: 3.70, away: 4.40, over: 1.75, under: 2.05, bttsYes: 1.78, bttsNo: 1.95 }, intel: "סביליה חזקה בבית מול העולה." },
       { id: "laliga_r17_2", league: "laliga", round: 17, home: "ולנסיה", away: "אספניול", dateLabel: "שבת 19.12 • 17:15", kickoffIso: "2026-12-19T17:15:00+02:00", stadium: "מסטאייה", status: "open", homeScore: null, awayScore: null, odds: { home: 2.10, draw: 3.25, away: 3.55, over: 2.00, under: 1.80, bttsYes: 1.90, bttsNo: 1.85 }, intel: "קרב מרכז-תחתית במסטאייה." },
@@ -1635,7 +1640,7 @@
       { id: "ucl_r6_16", league: "ucl", round: 6, home: "לאנס", away: "בודה/גלימט", dateLabel: "רביעי 09.12 • 22:00", kickoffIso: "2026-12-09T22:00:00+02:00", stadium: "בולארט-דלליס", status: "finished", homeScore: 4, awayScore: 0, odds: { home: 1.85, draw: 3.60, away: 4.00, over: 1.75, under: 2.02, bttsYes: 1.75, bttsNo: 2.00 }, intel: "התפוצצות של לאנס בבית." },
       { id: "ucl_r6_17", league: "ucl", round: 6, home: "ליברפול", away: "פורטו", dateLabel: "רביעי 09.12 • 22:00", kickoffIso: "2026-12-09T22:00:00+02:00", stadium: "אנפילד", status: "finished", homeScore: 1, awayScore: 2, odds: { home: 1.45, draw: 4.40, away: 6.50, over: 1.70, under: 2.10, bttsYes: 1.82, bttsNo: 1.92 }, intel: "פורטו הפתיעה את ליברפול באנפילד!" },
       { id: "ucl_r6_18", league: "ucl", round: 6, home: "בורוסיה דורטמונד", away: "אינטר מילאנו", dateLabel: "רביעי 09.12 • 22:00", kickoffIso: "2026-12-09T22:00:00+02:00", stadium: "זיגנל אידונה פארק", status: "finished", homeScore: 2, awayScore: 1, odds: { home: 2.35, draw: 3.35, away: 2.90, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "דורטמונד ניצחה 2:1 ונכנסה לטופ-8." },
-​
+
       // Champions League 2026/27 — Matchday 7 (Active Round — Jan 19–20, 2027)
       { id: "ucl_r7_1", league: "ucl", round: 7, home: "גלאטסראיי", away: "פיינורד", dateLabel: "שלישי 19.01 • 19:45", kickoffIso: "2027-01-19T19:45:00+02:00", stadium: "ראמס פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 1.80, draw: 3.70, away: 4.10, over: 1.68, under: 2.12, bttsYes: 1.65, bttsNo: 2.15 }, intel: "גלאטסראיי (10 נק') רוצה להבטיח מקום בפלייאוף מול פיינורד (3 נק')." },
       { id: "ucl_r7_2", league: "ucl", round: 7, home: "בודה/גלימט", away: "אתלטיקו מדריד", dateLabel: "שלישי 19.01 • 19:45", kickoffIso: "2027-01-19T19:45:00+02:00", stadium: "אספמירה", status: "open", homeScore: null, awayScore: null, odds: { home: 3.60, draw: 3.50, away: 1.98, over: 1.82, under: 1.92, bttsYes: 1.72, bttsNo: 2.05 }, intel: "קור אימים בנורווגיה — אתלטיקו (8 נק') חייבת נקודות." },
@@ -1655,7 +1660,7 @@
       { id: "ucl_r7_16", league: "ucl", round: 7, home: "מנצ'סטר יונייטד", away: "באיירן מינכן", dateLabel: "רביעי 20.01 • 22:00", kickoffIso: "2027-01-20T22:00:00+02:00", stadium: "אולד טראפורד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 2.85, draw: 3.55, away: 2.28, over: 1.62, under: 2.25, bttsYes: 1.58, bttsNo: 2.28 }, intel: "קלאסיקה באולד טראפורד! שתי הקבוצות עם 8 נקודות וחייבות ניצחון." },
       { id: "ucl_r7_17", league: "ucl", round: 7, home: "לאנס", away: "מנצ'סטר סיטי", dateLabel: "רביעי 20.01 • 22:00", kickoffIso: "2027-01-20T22:00:00+02:00", stadium: "בולארט-דלליס", status: "open", homeScore: null, awayScore: null, odds: { home: 4.80, draw: 3.90, away: 1.65, over: 1.65, under: 2.15, bttsYes: 1.72, bttsNo: 2.05 }, intel: "סיטי (10 נק') מתארחת בצרפת לאחר ההפסד לברצלונה." },
       { id: "ucl_r7_18", league: "ucl", round: 7, home: "ספורטינג ליסבון", away: "ברצלונה", dateLabel: "רביעי 20.01 • 22:00", kickoffIso: "2027-01-20T22:00:00+02:00", stadium: "ז'וזה אלבלדה", status: "open", homeScore: null, awayScore: null, odds: { home: 3.20, draw: 3.55, away: 2.10, over: 1.65, under: 2.15, bttsYes: 1.58, bttsNo: 2.28 }, intel: "קרב טופ-8 בליסבון בין ספורטינג (מקום 8) לברצלונה (מקום 2)." },
-​
+
       // Champions League 2026/27 — Matchday 8 (Upcoming — Jan 27, 2027 Simultaneous)
       { id: "ucl_r8_1", league: "ucl", round: 8, home: "נאפולי", away: "ויקינג", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "מראדונה", status: "open", homeScore: null, awayScore: null, odds: { home: 1.48, draw: 4.30, away: 6.20, over: 1.65, under: 2.15, bttsYes: 1.78, bttsNo: 1.98 }, intel: "מחזור הסיום של שלב הליגה!" },
       { id: "ucl_r8_2", league: "ucl", round: 8, home: "ברצלונה", away: "קומו 1907", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "קאמפ נואו", status: "open", homeScore: null, awayScore: null, odds: { home: 1.55, draw: 4.20, away: 5.20, over: 1.52, under: 2.40, bttsYes: 1.65, bttsNo: 2.15 }, intel: "קרב ענק בצמרת שלב הליגה." },
@@ -1675,13 +1680,13 @@
       { id: "ucl_r8_16", league: "ucl", round: 8, home: "פ.ס.וו. איינדהובן", away: "שטוטגרט", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "פיליפס", status: "open", homeScore: null, awayScore: null, odds: { home: 2.30, draw: 3.45, away: 2.90, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "קרב הדוק על כרטיס לפלייאוף." },
       { id: "ucl_r8_17", league: "ucl", round: 8, home: "ליברפול", away: "לאנס", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "אנפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.25, draw: 5.80, away: 10.00, over: 1.52, under: 2.40, bttsYes: 1.95, bttsNo: 1.80 }, intel: "ליברפול רוצה לסגור טופ-8 באנפילד." },
       { id: "ucl_r8_18", league: "ucl", round: 8, home: "מנצ'סטר סיטי", away: "ספורטינג ליסבון", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "אתיחאד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.52, draw: 4.30, away: 5.50, over: 1.60, under: 2.25, bttsYes: 1.68, bttsNo: 2.10 }, intel: "משחק נעילה חם באתיחאד בין סיטי לספורטינג!" },
-​
+
       // גביע הליגה אנגליה (EFL Cup 2026/27 — Quarter-Finals, Dec 15–17, 2026)
       { id: "efl_qf_1", league: "efl_cup", round: 4, home: "מנצ'סטר סיטי", away: "ברדפורד סיטי", dateLabel: "15.12 • 22:00", kickoffIso: "2026-12-15T22:00:00+02:00", stadium: "אתיחאד", status: "finished", homeScore: 5, awayScore: 0, odds: { home: 1.08, draw: 9.50, away: 22.00, over: 1.38, under: 2.85, bttsYes: 2.35, bttsNo: 1.55 }, intel: "רבע גמר גביע הליגה — סיטי הביסה 5:0." },
       { id: "efl_qf_2", league: "efl_cup", round: 4, home: "קריסטל פאלאס", away: "סנדרלנד", dateLabel: "רביעי 16.12 • 21:30", kickoffIso: "2026-12-16T21:30:00+02:00", stadium: "סלהרסט פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 1.80, draw: 3.60, away: 4.20, over: 1.80, under: 1.95, bttsYes: 1.78, bttsNo: 1.98 }, intel: "רבע גמר גביע הליגה האנגלי בסלהרסט פארק." },
       { id: "efl_qf_3", league: "efl_cup", round: 4, home: "ליברפול", away: "בורנמות'", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "אנפילד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.42, draw: 4.60, away: 6.80, over: 1.55, under: 2.35, bttsYes: 1.70, bttsNo: 2.08 }, intel: "רבע גמר גביע הליגה — ליברפול מארחת את בורנמות' באנפילד." },
       { id: "efl_qf_4", league: "efl_cup", round: 4, home: "פליטווד טאון", away: "אברטון", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "הייבורי", status: "open", homeScore: null, awayScore: null, odds: { home: 7.50, draw: 4.50, away: 1.38, over: 1.72, under: 2.05, bttsYes: 1.95, bttsNo: 1.80 }, intel: "רבע גמר גביע הליגה — אברטון יוצאת לפליטווד." },
-​
+
       // גביע המלך הספרדי (Copa del Rey 2026/27 — Round of 32, Dec 16–17, 2026)
       { id: "cdr_r32_1", league: "cdr", round: 32, home: "ז'ירונה", away: "דפורטיבו אלאבס", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מונטיליבי", status: "open", homeScore: null, awayScore: null, odds: { home: 1.85, draw: 3.50, away: 4.10, over: 1.82, under: 1.92, bttsYes: 1.78, bttsNo: 1.98 }, intel: "32 האחרונות בגביע המלך הספרדי." },
       { id: "cdr_r32_2", league: "cdr", round: 32, home: "ראוס רדיס", away: "ריאל סוסיאדד", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מוניסיפל", status: "open", homeScore: null, awayScore: null, odds: { home: 9.00, draw: 5.00, away: 1.30, over: 1.68, under: 2.10, bttsYes: 2.05, bttsNo: 1.72 }, intel: "סוסיאדד פותחת את הקמפיין בגביע המלך." },
@@ -1689,7 +1694,7 @@
       { id: "cdr_r32_4", league: "cdr", round: 32, home: "סנט אנדרו", away: "ולנסיה", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "נרסיס סאלה", status: "open", homeScore: null, awayScore: null, odds: { home: 6.50, draw: 4.20, away: 1.45, over: 1.75, under: 2.00, bttsYes: 1.90, bttsNo: 1.85 }, intel: "ולנסיה במשחק חוץ בקטאלוניה." },
       { id: "cdr_r32_5", league: "cdr", round: 32, home: "אתלטיק בילבאו", away: "גרנדה", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "סן ממס", status: "open", homeScore: null, awayScore: null, odds: { home: 1.38, draw: 4.50, away: 7.50, over: 1.72, under: 2.05, bttsYes: 1.92, bttsNo: 1.82 }, intel: "מחזיקת הגביע המסורתית מארחת בסן ממס." },
       { id: "cdr_r32_6", league: "cdr", round: 32, home: "ריאל אבילה", away: "ריאל מדריד", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "אדולפו סוארס", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 18.00, draw: 8.00, away: 1.10, over: 1.42, under: 2.70, bttsYes: 2.35, bttsNo: 1.55 }, intel: "ריאל מדריד נכנסת לגביע המלך הספרדי." },
-​
+
       // גביע המדינה בישראל (סיבוב ח' — Dec 24–26, 2026)
       { id: "il_cup_8_1", league: "il_cup", round: 8, home: "הפועל עכו", away: "מכבי אחי נצרת", dateLabel: "חמישי 24.12 • 19:00", kickoffIso: "2026-12-24T19:00:00+02:00", stadium: "עכו", status: "open", homeScore: null, awayScore: null, odds: { home: 1.75, draw: 3.40, away: 4.40, over: 1.90, under: 1.85, bttsYes: 1.85, bttsNo: 1.90 }, intel: "סיבוב ח' בגביע המדינה." },
       { id: "il_cup_8_2", league: "il_cup", round: 8, home: "עירוני נשר", away: "מכבי בני ריינה", dateLabel: "חמישי 24.12 • 19:00", kickoffIso: "2026-12-24T19:00:00+02:00", stadium: "נשר", status: "open", homeScore: null, awayScore: null, odds: { home: 5.50, draw: 3.90, away: 1.55, over: 1.80, under: 1.95, bttsYes: 1.90, bttsNo: 1.85 }, intel: "ריינה מתארחת בנשר." },
@@ -1700,7 +1705,7 @@
       { id: "il_cup_8_7", league: "il_cup", round: 8, home: "מכבי חיפה", away: "הפועל רעננה", dateLabel: "שבת 26.12 • 17:30", kickoffIso: "2026-12-26T17:30:00+02:00", stadium: "סמי עופר", status: "open", homeScore: null, awayScore: null, odds: { home: 1.22, draw: 5.80, away: 11.00, over: 1.55, under: 2.35, bttsYes: 2.10, bttsNo: 1.68 }, intel: "מכבי חיפה פייבוריטית ברורה בסמי עופר." },
       { id: "il_cup_8_8", league: "il_cup", round: 8, home: "בית\"ר ירושלים", away: "מ.ס. אשדוד", dateLabel: "שבת 26.12 • 19:00", kickoffIso: "2026-12-26T19:00:00+02:00", stadium: "טדי", status: "open", homeScore: null, awayScore: null, odds: { home: 1.62, draw: 3.80, away: 4.90, over: 1.72, under: 2.05, bttsYes: 1.75, bttsNo: 2.00 }, intel: "בית\"ר מארחת את אשדוד בטדי." },
       { id: "il_cup_8_9", league: "il_cup", round: 8, home: "הפועל תל אביב", away: "מכבי תל אביב", dateLabel: "שבת 26.12 • 20:00", kickoffIso: "2026-12-26T20:00:00+02:00", stadium: "בלומפילד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 3.15, draw: 3.35, away: 2.15, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "הדרבי התל-אביבי הגדול בסיבוב ח' של גביע המדינה!" },
-​
+
       // FA Cup אנגליה (2026/27 — 3rd Round, Jan 8–11, 2027)
       { id: "fa_r3_1", league: "fa_cup", round: 3, home: "וולברהמפטון", away: "אברטון", dateLabel: "שישי 08.01 • 21:30", kickoffIso: "2027-01-08T21:30:00+02:00", stadium: "מוליניו", status: "open", homeScore: null, awayScore: null, odds: { home: 2.45, draw: 3.25, away: 2.85, over: 1.88, under: 1.88, bttsYes: 1.78, bttsNo: 1.98 }, intel: "סיבוב 3 בגביע ה-FA האנגלי." },
       { id: "fa_r3_2", league: "fa_cup", round: 3, home: "ברדפורד סיטי", away: "ארסנל", dateLabel: "שישי 08.01 • 21:45", kickoffIso: "2027-01-08T21:45:00+02:00", stadium: "ואלי פארייד", status: "open", homeScore: null, awayScore: null, odds: { home: 12.00, draw: 6.20, away: 1.20, over: 1.52, under: 2.40, bttsYes: 2.05, bttsNo: 1.72 }, intel: "ארסנל יוצאת לברדפורד בסיבוב ה-3." },
@@ -1764,7 +1769,7 @@
       { id: "fa_r3_31", league: "fa_cup", round: 3, home: "האל סיטי", away: "ברנטפורד", dateLabel: "ראשון 10.01 • 16:30", kickoffIso: "2027-01-10T16:30:00+02:00", stadium: "MKM", status: "open", homeScore: null, awayScore: null, odds: { home: 3.90, draw: 3.60, away: 1.85, over: 1.72, under: 2.00, bttsYes: 1.70, bttsNo: 2.02 }, intel: "ברנטפורד מתארחת בהאל." },
       { id: "fa_r3_32", league: "fa_cup", round: 3, home: "ניוקאסל", away: "בלקברן רוברס", dateLabel: "שני 11.01 • 21:30", kickoffIso: "2027-01-11T21:30:00+02:00", stadium: "סנט ג'יימס פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 1.25, draw: 5.50, away: 10.00, over: 1.55, under: 2.30, bttsYes: 1.95, bttsNo: 1.80 }, intel: "ניוקאסל מארחת את בלקברן." }
     ];
-​
+
     const QUICK_ROASTS = [
       "הימור של מי שלא ראה משחק העונה 💀",
       "שם כסף על באנקר ובסוף בוכה למנהל 😂",
@@ -1772,14 +1777,14 @@
       "אני פה לקחת לכם את הקופה 🔥",
       "איזה עקיצה, זה הולך להיגמר ב-0:0"
     ];
-​
+
     const AVATAR_EMOJIS = ["👑", "🦁", "🔥", "⚽", "🦅", "🦈", "🎯", "💎"];
-​
+
     let firebaseApp = null;
     let auth = null;
     let db = null;
     let firebaseReady = false;
-​
+
     async function loadFirebaseAsync() {
       try {
         const [appMod, authMod, storeMod] = await Promise.all([
@@ -1799,9 +1804,9 @@
         console.warn('Firebase offline/fallback mode');
       }
     }
-​
+
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('riskscore_v3_sync') : null;
-​
+
     function createInitialState() {
       return {
         leagueId: LEAGUE_ID,
@@ -1849,7 +1854,7 @@
         ]
       };
     }
-​
+
     let state = loadLocalState();
     let ui = {
       tab: 'dashboard', // 'dashboard' | 'standings' | 'league' | 'chat' | 'live' | 'profile' | 'admin'
@@ -1904,7 +1909,7 @@
       confirmDeleteLeague: false,
       roundReadyForWhatsapp: null
     };
-​
+
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(getStorageKey());
@@ -1917,7 +1922,7 @@
       } catch (e) {}
       return createInitialState();
     }
-​
+
     function saveLocalCache() {
       try {
         localStorage.setItem(getStorageKey(), JSON.stringify(state));
@@ -1926,7 +1931,7 @@
         try { bc.postMessage({ type: 'state_sync', state }); } catch (e) {}
       }
     }
-​
+
     function saveCloudPatch(patchObj) {
       saveLocalCache();
       if (firebaseReady && db && fbStoreMod && ui.currentUser && !ui.currentUser.isLocal) {
@@ -1936,7 +1941,7 @@
         });
       }
     }
-​
+
     function buildFullCloudMaps() {
       const membersMap = {};
       (state.members || []).forEach(m => { if (m && m.uid) membersMap[m.uid] = m; });
@@ -1954,7 +1959,7 @@
       (state.h2hChallenges || []).forEach(c => { if (c && c.id) h2hMap[c.id] = c; });
       return { leagueName: state.leagueName || 'ליגת החבר׳ה', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap, h2hMap, tournament: state.tournament || null };
     }
-​
+
     function hydrateCloudState(data) {
       const base = createInitialState();
       const mMap = data.membersMap && typeof data.membersMap === 'object' ? data.membersMap : null;
@@ -1964,7 +1969,7 @@
       const lMap = data.ledgerMap && typeof data.ledgerMap === 'object' ? data.ledgerMap : null;
       const mtMap = data.matchesMap && typeof data.matchesMap === 'object' ? data.matchesMap : null;
       const hMap = data.h2hMap && typeof data.h2hMap === 'object' ? data.h2hMap : null;
-​
+
       const members = mMap ? Object.values(mMap).filter(Boolean) : (Array.isArray(data.members) ? data.members : []);
       const bets = bMap ? Object.values(bMap).filter(Boolean) : (Array.isArray(data.bets) ? data.bets : []);
       const chatMessages = cMap ? Object.values(cMap).filter(Boolean) : (Array.isArray(data.chatMessages) ? data.chatMessages : []);
@@ -1972,19 +1977,19 @@
       const ledger = lMap ? Object.values(lMap).filter(Boolean) : (Array.isArray(data.ledger) ? data.ledger : []);
       const h2hChallenges = hMap ? Object.values(hMap).filter(Boolean) : (Array.isArray(data.h2hChallenges) ? data.h2hChallenges : []);
       h2hChallenges.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-​
+
       // Merge cloud match overrides over seeded matches so new rounds are always present
       const cloudMatches = mtMap ? mtMap : Object.fromEntries((Array.isArray(data.matches) ? data.matches : []).map(m => [m.id, m]));
       const matches = mergeAllMatches(cloudMatches);
-​
+
       chatMessages.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
       bailoutRequests.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       ledger.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-​
+
       const prevReady = ui.cloudHydrated;
       registerMyLeague(LEAGUE_ID, data.leagueName || state.leagueName || LEAGUE_ID);
       const myUid = ui.currentUser ? ui.currentUser.uid : null;
-​
+
       let enabledLeagues = Array.isArray(data.enabledLeagues) && data.enabledLeagues.length
         ? [...data.enabledLeagues]
         : [...(state.enabledLeagues || base.enabledLeagues)];
@@ -2006,12 +2011,12 @@
         h2hChallenges,
         tournament: data.tournament || null
       };
-​
+
       // Detect new chat messages & new pending join requests after initial hydration
       const curChatIds = new Set(state.chatMessages.map(c => c.id));
       const curPending = state.members.filter(m => m.status === 'pending');
       const curPendingUids = new Set(curPending.map(m => m.uid));
-​
+
       if (prevReady && myUid) {
         state.bets.forEach(b => {
           if (b.uid === myUid && b.settled && (b.payout || 0) > 0 && b.settledAt && !ui.notifiedWinIds.has(b.id)) {
@@ -2033,7 +2038,7 @@
           const mentionedMe = newMsgs.some(m => isChatMessageMentioningMe(m, myMember));
           const mode = ui.chatMuteMode || 'all';
           const shouldAlert = mode === 'all' || (mode === 'mentions' && mentionedMe);
-​
+
           if (ui.tab !== 'chat') {
             ui.unreadChatCount = (ui.unreadChatCount || 0) + newMsgs.length;
           }
@@ -2069,18 +2074,18 @@
       if (state.tournament && state.tournament.id) {
         ui.seenTournamentId = state.tournament.id;
       }
-​
+
       ui.seenChatIds = curChatIds;
       ui.seenPendingUids = curPendingUids;
       saveLocalCache();
       checkUpcomingMatchReminders();
       autoAdvanceTournamentIfReady();
     }
-​
+
     function saveState() {
       saveCloudPatch(buildFullCloudMaps());
     }
-​
+
     if (bc) {
       bc.onmessage = (ev) => {
         if (ev.data && ev.data.type === 'state_sync' && ev.data.state) {
@@ -2089,7 +2094,7 @@
         }
       };
     }
-​
+
     // Audio Synthesizer (no external files)
     let audioCtx = null;
     function playTone(type) {
@@ -2140,7 +2145,7 @@
         }
       } catch (e) {}
     }
-​
+
     // Unlock Web Audio on first user interaction so incoming alerts can play
     ['pointerdown', 'keydown'].forEach(evt => {
       window.addEventListener(evt, () => {
@@ -2152,7 +2157,7 @@
         } catch (e) {}
       }, { once: true, passive: true });
     });
-​
+
     function showToast(msg, tone = 'rose') {
       const root = document.getElementById('toast-root');
       if (!root) return;
@@ -2169,7 +2174,7 @@
         el.remove();
       }, 5000);
     }
-​
+
     function esc(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -2177,28 +2182,28 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
-​
+
     function fmtMoney(n) {
       const val = Math.round(Number(n) || 0);
       return `${val.toLocaleString('he-IL')} ₪`;
     }
-​
+
     function isSuperAdmin() {
       const em = (ui.currentUser && ui.currentUser.email || '').toLowerCase();
       return Boolean(em && em === ADMIN_EMAIL.toLowerCase());
     }
-​
+
     function isAdminUser() {
       const em = (ui.currentUser && ui.currentUser.email || '').toLowerCase();
       return Boolean(em && (em === ADMIN_EMAIL.toLowerCase() || (state.adminEmail && em === state.adminEmail.toLowerCase())));
     }
-​
+
     function getActiveMember() {
       if (!ui.currentUser) return null;
       const email = (ui.currentUser.email || '').toLowerCase();
       return state.members.find(m => m.uid === ui.currentUser.uid || (m.email && m.email.toLowerCase() === email)) || null;
     }
-​
+
     // Per-Match Kickoff Reveal & Lock Rule
     function isMatchStarted(match) {
       if (!match) return false;
@@ -2210,20 +2215,20 @@
       }
       return false;
     }
-​
+
     function getLeagueMeta(match) {
       const l = match.league || 'ipl';
       if (l === 'ucl') return { id: 'ucl', label: '🏆 ליגת האלופות', cls: 'bg-blue-500/15 text-blue-300 border-blue-500/35' };
       return { id: 'ipl', label: '🇮🇱 ליגת העל', cls: 'bg-emerald-500/150/15 text-emerald-300 border-emerald-500/35' };
     }
-​
+
     function fmtArrowProfit(val) {
       const n = Math.round(Number(val) || 0);
       if (n > 0) return `<span class="text-emerald-400 font-black tabular-nums inline-flex items-center gap-0.5">▲ +${n} ₪</span>`;
       if (n < 0) return `<span class="text-rose-400 font-black tabular-nums inline-flex items-center gap-0.5">▼ -${Math.abs(n)} ₪</span>`;
       return `<span class="text-muted font-black tabular-nums">0 ₪</span>`;
     }
-​
+
     function checkUpcomingMatchReminders() {
       if (!ui.currentUser) return;
       const enabled = getEnabledLeagues();
@@ -2255,7 +2260,7 @@
         try { localStorage.setItem('rs_reminded_45m_v1', JSON.stringify(reminded)); } catch (e) {}
       }
     }
-​
+
     function autoAdvanceTournamentIfReady() {
       const trn = state.tournament;
       if (!trn || trn.status !== 'active' || !isAdminUser()) return;
@@ -2268,7 +2273,7 @@
         settleTournamentStage(true);
       }
     }
-​
+
     function getJerusalemDateKey(input) {
       try {
         const d = input instanceof Date ? input : new Date(input);
@@ -2283,13 +2288,13 @@
         return '';
       }
     }
-​
+
     function getMatchKickoffTs(match) {
       if (!match || !match.kickoffIso) return Number.MAX_SAFE_INTEGER;
       const t = new Date(match.kickoffIso).getTime();
       return isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
     }
-​
+
     function getDynamicOdds(match) {
       const base = match.odds || { home: 2.2, draw: 3.2, away: 3.0, over: 1.85, under: 1.85, bttsYes: 1.80, bttsNo: 1.90 };
       const isLive = match.status === 'live' || (isMatchStarted(match) && match.status !== 'finished');
@@ -2297,11 +2302,11 @@
       const as = Number(match.awayScore ?? 0);
       const min = Math.min(90, Math.max(0, Number(match.minute ?? 0)));
       const timeFactor = isLive ? (min > 0 ? min / 90 : 0.45) : 0;
-​
+
       let o1 = base.home, oX = base.draw, o2 = base.away;
       let oOver = base.over, oUnder = base.under;
       let oBttsY = base.bttsYes, oBttsN = base.bttsNo;
-​
+
       // Apply injury / squad absence impact dynamically
       const inj = match.injuryImpact || {};
       const hLvl = Math.max(0, Math.min(3, Number(inj.homeLevel || 0)));
@@ -2316,7 +2321,7 @@
           oUnder = Math.max(1.15, +(oUnder * Math.max(0.84, 1 - (hLvl + aLvl) * 0.025)).toFixed(2));
         }
       }
-​
+
       if (isLive) {
         const diff = hs - as;
         if (diff > 0) {
@@ -2333,7 +2338,7 @@
           o1 = +(base.home * (1.05 + timeFactor * 0.35)).toFixed(2);
           o2 = +(base.away * (1.05 + timeFactor * 0.35)).toFixed(2);
         }
-​
+
         const total = hs + as;
         if (total >= 3) {
           oOver = 1.01; oUnder = 20.0;
@@ -2347,7 +2352,7 @@
           oOver = +(base.over * (1.12 + timeFactor * 0.75)).toFixed(2);
           oUnder = Math.max(1.12, +(base.under * Math.max(0.42, 0.92 - timeFactor * 0.42)).toFixed(2));
         }
-​
+
         if (hs > 0 && as > 0) {
           oBttsY = 1.01; oBttsN = 20.0;
         } else if (hs > 0 || as > 0) {
@@ -2358,22 +2363,22 @@
           oBttsN = Math.max(1.15, +(base.bttsNo * Math.max(0.45, 0.95 - timeFactor * 0.40)).toFixed(2));
         }
       }
-​
+
       // Derived probabilities for Double Chance (1X, X2, 12) and Handicap (-1 / +1)
       const p1 = 1 / o1, pX = 1 / oX, p2 = 1 / o2;
       const sumP = p1 + pX + p2;
       const n1 = p1 / sumP, nX = pX / sumP, n2 = p2 / sumP;
-​
+
       const dc1X = Math.max(1.01, +(0.95 / Math.max(0.05, n1 + nX)).toFixed(2));
       const dcX2 = Math.max(1.01, +(0.95 / Math.max(0.05, n2 + nX)).toFixed(2));
       const dc12 = Math.max(1.03, +(0.95 / Math.max(0.05, n1 + n2)).toFixed(2));
-​
+
       // Handicap (-1 means team needs to win by 2+ goals -> higher odds; +1 means team wins or draws -> lower odds)
       const hcpHomeMinus1 = Math.min(28.0, Math.max(1.45, +(o1 * 1.92 + 0.20).toFixed(2)));
       const hcpAwayMinus1 = Math.min(28.0, Math.max(1.45, +(o2 * 1.92 + 0.20).toFixed(2)));
       const hcpHomePlus1 = dc1X;
       const hcpAwayPlus1 = dcX2;
-​
+
       const open = match.openingOdds || base;
       const calcTrend = (cur, op) => (cur - op >= 0.03) ? 'up' : (op - cur >= 0.03) ? 'down' : null;
       const trends = {
@@ -2381,7 +2386,7 @@
         draw: calcTrend(oX, Number(open.draw || oX)),
         away: calcTrend(o2, Number(open.away || o2))
       };
-​
+
       return {
         home: o1, draw: oX, away: o2,
         over: oOver, under: oUnder,
@@ -2393,7 +2398,7 @@
         opening: { home: Number(open.home || o1), draw: Number(open.draw || oX), away: Number(open.away || o2) }
       };
     }
-​
+
     function renderBrandLogo(sizeClass = 'w-10 h-10') {
       return `<svg class="${sizeClass} shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="RiskScore Black Diamond">
         <defs>
@@ -2410,7 +2415,7 @@
         <path d="M32 21.5V26.5M36.8 30L42 28.2M35 35.5L38.2 40.5M29 35.5L25.8 40.5M27.2 30L22 28.2" stroke="#091326" stroke-width="1.8" stroke-linecap="round"/>
       </svg>`;
     }
-​
+
     function renderLeagueIcon(lgId, sizeClass = 'w-5 h-5') {
       const logos = {
         ipl: {
@@ -2470,7 +2475,7 @@
       }
       return `<svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9.5h9M7.5 14.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     }
-​
+
     function renderTeamLogo(teamName, sizeClass = 'w-8 h-8') {
       const url = TEAM_LOGOS[teamName] || '';
       const colors = TEAM_COLORS[teamName] || ['#eab308', '#18181b'];
@@ -2478,7 +2483,7 @@
       const fallbackSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 3 L35 9 V20 C35 29 28 35 20 38 C12 35 5 29 5 20 V9 Z" fill="${colors[1]}" stroke="${colors[0]}" stroke-width="2.5"/><text x="20" y="24" text-anchor="middle" fill="${colors[0]}" font-family="sans-serif" font-weight="900" font-size="12">${initials}</text></svg>`)}`;
       return `<img src="${url || fallbackSvg}" alt="${esc(teamName)}" class="${sizeClass} object-contain shrink-0 rounded-full bg-white/95 border border-[#D4AF37]/30 p-0.5 shadow-sm" onerror="this.onerror=null;this.src='${fallbackSvg}'" />`;
     }
-​
+
     function renderAvatar(member, sizeClass = 'w-8 h-8 text-base') {
       if (!member) return '';
       if (member.avatar && member.avatar.startsWith('data:image')) {
@@ -2486,7 +2491,7 @@
       }
       return `<div class="${sizeClass} rounded-full bg-zinc-800 border border-gold-500/40 flex items-center justify-center shrink-0 font-bold">${esc(member.avatar || '⚽')}</div>`;
     }
-​
+
     function getPlayerRank(member) {
       const pts = member.balance || 0;
       if (pts >= 3000) return 'אגדת ליגת העל';
@@ -2494,7 +2499,7 @@
       if (pts >= 800) return 'שחקן הרכב';
       return 'טירון ספסל';
     }
-​
+
     // Auth Handling
     function ensureUserRecord(userObj) {
       if (!userObj) return null;
@@ -2548,7 +2553,7 @@
       }
       return existing;
     }
-​
+
     function attachFirebaseAuth() {
       if (!firebaseReady || !auth || !fbAuthMod) return;
       if (fbAuthMod.isSignInWithEmailLink(auth, window.location.href)) {
@@ -2614,7 +2619,7 @@
         }
       });
     }
-​
+
     function initAuthListener() {
       try {
         const localSaved = localStorage.getItem(AUTH_LOCAL_KEY);
@@ -2641,7 +2646,7 @@
       render();
       loadFirebaseAsync();
     }
-​
+
     let unsubCloud = null;
     function subscribeCloudLeague() {
       if (!firebaseReady || !db || unsubCloud) return;
@@ -2679,7 +2684,7 @@
         ui.syncMode = 'local';
       }
     }
-​
+
     // Auth Actions
     async function handleGoogleLogin() {
       if (!firebaseReady || !auth) {
@@ -2699,7 +2704,7 @@
         }
       }
     }
-​
+
     async function handleEmailAuth(e) {
       e.preventDefault();
       const email = (document.getElementById('auth-email')?.value || '').trim().toLowerCase();
@@ -2723,12 +2728,12 @@
         }
         return;
       }
-​
+
       if (!pass || pass.length < 6) {
         showToast('סיסמה חייבת להיות לפחות 6 תווים', 'red');
         return;
       }
-​
+
       if (firebaseReady && auth) {
         try {
           if (ui.authMode === 'register') {
@@ -2757,7 +2762,7 @@
         }
       }
     }
-​
+
     function handleLocalPreviewLogin(asAdmin = false) {
       const emailInput = (document.getElementById('auth-email')?.value || '').trim().toLowerCase();
       const nameInput = (document.getElementById('auth-name')?.value || '').trim();
@@ -2776,7 +2781,7 @@
       playTone('click');
       render();
     }
-​
+
     function handleQuickResumeLogin() {
       try {
         localStorage.removeItem(EXPLICIT_LOGOUT_KEY);
@@ -2803,7 +2808,7 @@
         }
       } catch (e) {}
     }
-​
+
     function handleLogout() {
       try {
         localStorage.removeItem(AUTH_LOCAL_KEY);
@@ -2816,7 +2821,7 @@
       ui.tab = 'dashboard';
       render();
     }
-​
+
     // Betting & Bankroll Logic
     function openBetModal(matchId, comboMode = false) {
       const member = getActiveMember();
@@ -2835,13 +2840,13 @@
       ui.draftTrash = '';
       renderBetModal();
     }
-​
+
     function closeBetModal() {
       ui.selectedBetMatchId = null;
       const root = document.getElementById('modal-root');
       if (root) root.innerHTML = '';
     }
-​
+
     function poissonAtLeast(lambda, k) {
       if (lambda <= 0) return 0;
       let cdf = 0;
@@ -2852,7 +2857,7 @@
       }
       return Math.max(0.005, Math.min(0.985, 1 - cdf));
     }
-​
+
     function getTeamPlayers(teamName) {
       if (TEAM_SCORERS[teamName]) return TEAM_SCORERS[teamName];
       const norm = String(teamName || '').replace(/׳/g, "'").trim();
@@ -2862,7 +2867,7 @@
         { name: `קשר התקפי (${teamName})`, goals: 2, odds: 3.40, shotsAvg: 2.0, gaAvg: 0.36 }
       ];
     }
-​
+
     function getPlayerMatchFactors(match, teamName, oddsObj) {
       const pool = getStandingsList(match.league || 'ipl');
       const oppName = teamName === match.home ? match.away : match.home;
@@ -2879,18 +2884,18 @@
       const homeBoost = teamName === match.home ? 1.06 : 0.96;
       return { defFactor, domFactor, homeBoost };
     }
-​
+
     function getMarketOptions(match) {
       const o = getDynamicOdds(match);
       const homeScorers = getTeamPlayers(match.home);
       const awayScorers = getTeamPlayers(match.away);
-​
+
       // Smart Double Chance: hide trivial favorite+draw if odds < 1.07
       const dcOptions = [];
       if (o.dc1X >= 1.07) dcOptions.push({ pick: '1X', label: `${match.home} או תיקו (1X)`, odds: o.dc1X });
       if (o.dcX2 >= 1.07) dcOptions.push({ pick: 'X2', label: `${match.away} או תיקו (X2)`, odds: o.dcX2 });
       dcOptions.push({ pick: '12', label: `${match.home} או ${match.away} (12)`, odds: o.dc12 });
-​
+
       // Player Over Shots (2+, 3+, 4+, 5+) & Player Score or Assist
       const shotsOptions = [];
       const scoreAssistOptions = [];
@@ -2916,7 +2921,7 @@
               });
             }
           });
-​
+
           const baseGA = p.gaAvg || 0.42;
           const adjGA = baseGA * mult;
           const gaProb = Math.max(0.04, Math.min(0.88, 1 - Math.exp(-adjGA)));
@@ -2932,7 +2937,7 @@
       };
       buildPlayerProps(homeScorers, match.home);
       buildPlayerProps(awayScorers, match.away);
-​
+
       return {
         '1x2': [
           { pick: '1', label: `ניצחון ${match.home}`, odds: o.home },
@@ -2959,7 +2964,7 @@
         'scorer': [...homeScorers.map(s => ({ pick: s.name, label: `${s.name} (${match.home})`, odds: s.odds })), ...awayScorers.map(s => ({ pick: s.name, label: `${s.name} (${match.away})`, odds: s.odds }))]
       };
     }
-​
+
     function submitBet() {
       const member = getActiveMember();
       const match = state.matches.find(m => m.id === ui.selectedBetMatchId);
@@ -2975,26 +2980,26 @@
       const opts = getMarketOptions(match)[ui.draftMarket] || [];
       const chosen = opts.find(o => o.pick === ui.draftPick);
       if (!chosen) return;
-​
+
       const stake = Math.floor(Number(ui.draftStake) || 0);
       if (stake <= 0) {
         showToast('סכום ההימור חייב להיות גדול מ-0', 'red');
         return;
       }
-​
+
       // Check existing bet on same match & market
       const existingIdx = isMatchStarted(match) ? -1 : state.bets.findIndex(b => b.uid === member.uid && b.matchId === match.id && b.market === ui.draftMarket && !b.settled);
       const refund = existingIdx >= 0 ? (state.bets[existingIdx].stake || 0) : 0;
       const available = (member.balance || 0) + refund;
-​
+
       if (stake > available) {
         showToast('אין מספיק כסף בקופה — בצע קריאת שירות למנהל', 'red');
         return;
       }
-​
+
       member.balance = available - stake;
       member.totalStaked = (member.totalStaked || 0) - refund + stake;
-​
+
       const betObj = {
         id: existingIdx >= 0 ? state.bets[existingIdx].id : 'bet_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         uid: member.uid,
@@ -3012,13 +3017,13 @@
         won: null,
         payout: 0
       };
-​
+
       if (existingIdx >= 0) {
         state.bets[existingIdx] = betObj;
       } else {
         state.bets.push(betObj);
       }
-​
+
       const ledObj = {
         id: 'led_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         uid: member.uid,
@@ -3029,7 +3034,7 @@
         createdAt: new Date().toISOString()
       };
       state.ledger.unshift(ledObj);
-​
+
       saveCloudPatch({
         membersMap: { [member.uid]: member },
         betsMap: { [betObj.id]: betObj },
@@ -3041,7 +3046,7 @@
       sendPersonalNotification('🎯 הימור נשלח!', `${match.home} - ${match.away} • סכום: ${fmtMoney(stake)} (${chosen.label})`, 'bet_' + betObj.id);
       render();
     }
-​
+
     function cancelBet(betId) {
       const member = getActiveMember();
       if (!member) return;
@@ -3075,7 +3080,7 @@
       showToast(`הימור בוטל והוחזרו ${fmtMoney(bet.stake)} לקופה`, 'gold');
       render();
     }
-​
+
     function getCashOutValue(bet, match) {
       if (!bet || !match || bet.settled || match.status === 'finished' || !isMatchStarted(match)) return 0;
       const hs = Number(match.homeScore ?? 0);
@@ -3087,7 +3092,7 @@
       if (stake <= 0 || potential <= 0) return 0;
       const maxCashOut = Math.max(1, Math.floor(potential * 0.88));
       let raw = 0;
-​
+
       if (bet.market === '1x2') {
         if (bet.pick === '1' || bet.pick === '2') {
           const diff = bet.pick === '1' ? (hs - as) : (as - hs);
@@ -3141,11 +3146,11 @@
       } else {
         raw = stake * 0.78;
       }
-​
+
       const capped = Math.min(maxCashOut, Math.max(0, Math.round(raw)));
       return capped >= potential ? Math.max(1, Math.floor(potential - 1)) : capped;
     }
-​
+
     function cashOutBet(betId) {
       const member = getActiveMember();
       if (!member) return;
@@ -3167,7 +3172,7 @@
       bet.payout = val;
       member.balance = (member.balance || 0) + val;
       if (val >= bet.stake) member.totalWon = (member.totalWon || 0) + val;
-​
+
       const ledObj = {
         id: 'led_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         uid: member.uid,
@@ -3188,15 +3193,15 @@
       sendPersonalNotification('💸 יצאת באמצע המשחק!', `זכית ב-${fmtMoney(val)} על ${match.home} - ${match.away}`, 'cashout_' + bet.id);
       render();
     }
-​
-​
+
+
     // Head-to-Head (H2H) Challenges & Stake Negotiation
     function getDefaultOppositePick(pick) {
       if (pick === '1') return '2';
       if (pick === '2') return '1';
       return '2';
     }
-​
+
     function openH2HModal(matchId) {
       const member = getActiveMember();
       if (!member) return;
@@ -3270,7 +3275,7 @@
         </div>
       `;
     }
-​
+
     function submitH2HChallenge() {
       const member = getActiveMember();
       if (!member) return;
@@ -3324,7 +3329,7 @@
       showToast(`⚔️ האתגר נשלח ל-${opponent.name} על ${fmtMoney(stake)}!`, 'green');
       render();
     }
-​
+
     function setH2HOppPick(chId, pick) {
       const member = getActiveMember();
       if (!member) return;
@@ -3339,7 +3344,7 @@
       playTone('click');
       render();
     }
-​
+
     function counterH2HChallenge(chId) {
       const member = getActiveMember();
       if (!member) return;
@@ -3374,7 +3379,7 @@
       showToast(`💬 שלחת הצעה נגדית: ${fmtMoney(newStake)}`, 'green');
       render();
     }
-​
+
     function acceptH2HChallenge(chId) {
       const member = getActiveMember();
       if (!member) return;
@@ -3400,11 +3405,11 @@
       challenger.totalStaked = (challenger.totalStaked || 0) + ch.stake;
       opponent.balance = (opponent.balance || 0) - ch.stake;
       opponent.totalStaked = (opponent.totalStaked || 0) + ch.stake;
-​
+
       ch.status = 'accepted';
       ch.pot = ch.stake * 2;
       ch.acceptedAt = new Date().toISOString();
-​
+
       const nowIso = new Date().toISOString();
       const l1 = {
         id: 'led_' + Date.now() + '_h2h1_' + ch.id,
@@ -3434,7 +3439,7 @@
       showToast(`🤝 האתגר אושר! קופה נעולה על ${fmtMoney(ch.pot)}`, 'green');
       render();
     }
-​
+
     function declineH2HChallenge(chId) {
       const member = getActiveMember();
       if (!member) return;
@@ -3448,7 +3453,7 @@
       showToast('האתגר בוטל / נדחה', 'info');
       render();
     }
-​
+
     function settleH2HForMatch(match, patch) {
       if (!match || match.status !== 'finished') return 0;
       const hs = Number(match.homeScore);
@@ -3476,7 +3481,7 @@
         let winner = null;
         if (ch.challengerPick === outcome) winner = challenger;
         else if (ch.opponentPick === outcome) winner = opponent;
-​
+
         if (winner) {
           winner.balance = (winner.balance || 0) + pot;
           winner.totalWon = (winner.totalWon || 0) + pot;
@@ -3530,7 +3535,7 @@
       });
       return count;
     }
-​
+
     // Bailout Request ("קריאת שירות")
     function openBailoutModal() {
       const member = getActiveMember();
@@ -3553,7 +3558,7 @@
         </div>
       `;
     }
-​
+
     function submitBailout() {
       const member = getActiveMember();
       if (!member) return;
@@ -3585,7 +3590,7 @@
       showToast('קריאת השירות נשלחה למנהל!', 'green');
       render();
     }
-​
+
     // Admin Actions
     function requireLiveAdmin() {
       if (!isAdminUser()) return false;
@@ -3595,7 +3600,7 @@
       }
       return true;
     }
-​
+
     function approveMember(uid) {
       if (!requireLiveAdmin()) return;
       const m = state.members.find(x => x.uid === uid);
@@ -3622,7 +3627,7 @@
       showToast(`${m.name} אושר עם קופה של ${fmtMoney(amt)}`, 'green');
       render();
     }
-​
+
     function rejectMember(uid) {
       if (!requireLiveAdmin()) return;
       state.members = state.members.filter(x => x.uid !== uid);
@@ -3632,18 +3637,18 @@
       showToast('הבקשה נדחתה', 'gold');
       render();
     }
-​
+
     function askRemoveMember(uid) {
       if (!requireLiveAdmin()) return;
       ui.confirmRemoveUid = uid;
       render();
     }
-​
+
     function cancelRemoveMember() {
       ui.confirmRemoveUid = null;
       render();
     }
-​
+
     function confirmRemoveMember() {
       if (!requireLiveAdmin()) return;
       const uid = ui.confirmRemoveUid;
@@ -3657,7 +3662,7 @@
       showToast(`${m ? m.name : 'השחקן'} הוסר מהליגה`, 'gold');
       render();
     }
-​
+
     function adjustMemberBalance(uid, delta, customNote = '') {
       if (!requireLiveAdmin()) return;
       const m = state.members.find(x => x.uid === uid);
@@ -3677,7 +3682,7 @@
       showToast(`יתרת ${m.name} עודכנה ל-${fmtMoney(m.balance)}`, 'green');
       render();
     }
-​
+
     function setExactBalance(uid) {
       if (!requireLiveAdmin()) return;
       const input = document.getElementById(`exact-bal-${uid}`);
@@ -3700,7 +3705,7 @@
       showToast(`יתרת ${m.name} נקבעה ל-${fmtMoney(val)}`, 'green');
       render();
     }
-​
+
     function resolveBailout(bailId, approve) {
       if (!requireLiveAdmin()) return;
       const req = state.bailoutRequests.find(b => b.id === bailId);
@@ -3735,7 +3740,7 @@
       saveCloudPatch(patch);
       render();
     }
-​
+
     function toggleMatchLock(matchId) {
       if (!requireLiveAdmin()) return;
       const match = state.matches.find(m => m.id === matchId);
@@ -3745,7 +3750,7 @@
       showToast(match.manualLock ? 'המשחק ננעל וההימורים נחשפו!' : 'הנעילה הידנית הוסרה', 'gold');
       render();
     }
-​
+
     function updateLiveScore(matchId) {
       if (!requireLiveAdmin()) return;
       const match = state.matches.find(m => m.id === matchId);
@@ -3766,7 +3771,7 @@
       showToast(`תוצאה חיה עודכנה (${hs}:${as}) — ערכי ה-Cash Out התעדכנו!`, 'gold');
       render();
     }
-​
+
     function evaluateStandardBetWin(bet, hs, as) {
       if (bet.market === '1x2') {
         if (bet.pick === '1' && hs > as) return true;
@@ -3790,16 +3795,16 @@
       }
       return null;
     }
-​
-​
+
+
     const PARLAY_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
-​
+
     function getParlayCombinedOdds() {
       if (!ui.parlayLegs.length) return 1;
       const prod = ui.parlayLegs.reduce((acc, l) => acc * (Number(l.odds) || 1), 1);
       return Number(prod.toFixed(2));
     }
-​
+
     function addParlayLeg(matchId, market, pick) {
       const match = state.matches.find(m => m.id === matchId);
       if (!match || isMatchStarted(match) || match.status === 'finished') {
@@ -3842,7 +3847,7 @@
       closeBetModal();
       render();
     }
-​
+
     function quickAddCombo(matchId, pick) {
       const match = state.matches.find(m => m.id === matchId);
       if (!match || isMatchStarted(match) || match.status === 'finished') {
@@ -3879,19 +3884,19 @@
       showToast(`נוסף לקומבו: ${label} (${ui.parlayLegs.length} משחקים)`, 'green');
       render();
     }
-​
+
     function removeParlayLeg(matchId) {
       ui.parlayLegs = ui.parlayLegs.filter(l => l.matchId !== matchId);
       if (!ui.parlayLegs.length) ui.parlayOpen = false;
       render();
     }
-​
+
     function clearParlay() {
       ui.parlayLegs = [];
       ui.parlayOpen = false;
       render();
     }
-​
+
     function submitParlay() {
       const member = getActiveMember();
       if (!member) return;
@@ -3915,11 +3920,11 @@
         showToast('אין מספיק כסף בקופה — בצע קריאת שירות למנהל', 'red');
         return;
       }
-​
+
       const combinedOdds = getParlayCombinedOdds();
       member.balance = (member.balance || 0) - stake;
       member.totalStaked = (member.totalStaked || 0) + stake;
-​
+
       const parlayObj = {
         id: 'parlay_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         uid: member.uid,
@@ -3939,9 +3944,9 @@
         won: null,
         payout: 0
       };
-​
+
       state.bets.push(parlayObj);
-​
+
       const ledObj = {
         id: 'led_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         uid: member.uid,
@@ -3952,13 +3957,13 @@
         createdAt: new Date().toISOString()
       };
       state.ledger.unshift(ledObj);
-​
+
       saveCloudPatch({
         membersMap: { [member.uid]: member },
         betsMap: { [parlayObj.id]: parlayObj },
         ledgerMap: { [ledObj.id]: ledObj }
       });
-​
+
       ui.parlayLegs = [];
       ui.parlayOpen = false;
       playTone('click');
@@ -3966,7 +3971,7 @@
       sendPersonalNotification('🎯 טופס משולב נשלח!', `${parlayObj.legs.length} משחקים • סכום: ${fmtMoney(stake)} (יחס ${combinedOdds.toFixed(2)})`, 'parlay_' + parlayObj.id);
       render();
     }
-​
+
     function evaluateLiveBetStatus(bet) {
       if (!bet || bet.settled) return null;
       if (bet.isParlay && Array.isArray(bet.legs)) {
@@ -4000,28 +4005,28 @@
       const ok = Boolean(evaluateStandardBetWin(bet, hs, as));
       return ok ? { state: 'winning', projected: Math.round(bet.stake * bet.odds) } : { state: 'losing', projected: 0 };
     }
-​
+
     function autoSettleFinishedMatches() {
       const AUTO_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
       const patch = { matchesMap: {}, betsMap: {}, membersMap: {}, ledgerMap: {} };
       let settledCount = 0;
       let myWinCount = 0;
       const activeMember = getActiveMember();
-​
+
       state.matches.forEach(match => {
         if (match.status !== 'finished') return;
         if (match.homeScore === null || match.awayScore === null || match.homeScore === undefined || match.awayScore === undefined) return;
         const hs = Number(match.homeScore);
         const as = Number(match.awayScore);
         if (isNaN(hs) || isNaN(as)) return;
-​
+
         settledCount += settleH2HForMatch(match, patch);
         const openBets = state.bets.filter(b => b.matchId === match.id && !b.settled && AUTO_MARKETS.has(b.market));
         if (!openBets.length) return;
-​
+
         match.manualLock = true;
         patch.matchesMap[match.id] = match;
-​
+
         openBets.forEach(bet => {
           const won = Boolean(evaluateStandardBetWin(bet, hs, as));
           const member = state.members.find(m => m.uid === bet.uid);
@@ -4066,8 +4071,8 @@
           settledCount++;
         });
       });
-​
-​
+
+
       // Settle Parlay bets
       const openParlays = state.bets.filter(b => b.isParlay && !b.settled && Array.isArray(b.legs));
       openParlays.forEach(bet => {
@@ -4085,7 +4090,7 @@
           leg.won = Boolean(evaluateStandardBetWin({ market: leg.market, pick: leg.pick, matchId: leg.matchId }, hs, as));
           legUpdated = true;
         });
-​
+
         const anyLost = bet.legs.some(l => l.settled && l.won === false);
         const allWon = bet.legs.length > 0 && bet.legs.every(l => l.settled && l.won === true);
         if (anyLost || allWon) {
@@ -4129,7 +4134,7 @@
           patch.betsMap[bet.id] = bet;
         }
       });
-​
+
       if (settledCount > 0) {
         saveCloudPatch(patch);
         if (myWinCount > 0) {
@@ -4141,8 +4146,8 @@
         }
       }
     }
-​
-​
+
+
     function updateMatchInjuries(matchId) {
       if (!isAdminUser()) return;
       const match = state.matches.find(m => m.id === matchId);
@@ -4162,7 +4167,7 @@
       showToast(`🏥 היחסים עודכנו (${match.home}: ${dyn.home} | X: ${dyn.draw} | ${match.away}: ${dyn.away})`, 'green');
       render();
     }
-​
+
     function settleMatchResult(matchId) {
       if (!isAdminUser()) return;
       const match = state.matches.find(m => m.id === matchId);
@@ -4173,7 +4178,7 @@
       match.awayScore = as;
       match.status = 'finished';
       match.manualLock = true;
-​
+
       let anyHit = false;
       state.bets.filter(b => b.matchId === matchId && !b.settled).forEach(bet => {
         const member = state.members.find(m => m.uid === bet.uid);
@@ -4228,7 +4233,7 @@
           }
         }
       });
-​
+
       // Also settle Combo (Parlay) legs for this match
       state.bets.filter(b => b.isParlay && !b.settled && Array.isArray(b.legs)).forEach(pBet => {
         let updatedLeg = false;
@@ -4294,7 +4299,7 @@
           }
         }
       });
-​
+
       if (anyHit) {
         playTone('win');
         if (typeof confetti === 'function') {
@@ -4310,7 +4315,7 @@
       showToast(`תוצאה עודכנה (${hs}:${as}) והזכיות חולקו!`, 'green');
       render();
     }
-​
+
     // Chat & Social Actions
     function sendChatMessage(customText = null) {
       const member = getActiveMember();
@@ -4334,7 +4339,7 @@
       playTone('click');
       render();
     }
-​
+
     function toggleReaction(targetType, targetId, emoji) {
       const member = getActiveMember();
       if (!member) return;
@@ -4351,14 +4356,14 @@
       saveCloudPatch(patch);
       render();
     }
-​
+
     function shareStandingsWhatsApp() {
       const sorted = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
       const lines = sorted.map((m, i) => `${i + 1}. ${m.name} — ${fmtMoney(m.balance)}`);
       const text = `🏆 טבלת RiskScore ליגת העל (מחזור ${ui.selectedRound}):\n` + lines.join('\n');
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
-​
+
     function copyTextFallback(text, msg = 'הועתק ללוח!') {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast(msg, 'green')).catch(() => {
@@ -4368,7 +4373,7 @@
         fallbackCopy(text, msg);
       }
     }
-​
+
     function fallbackCopy(text, msg) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -4377,7 +4382,7 @@
       try { document.execCommand('copy'); showToast(msg, 'green'); } catch (e) {}
       ta.remove();
     }
-​
+
     function downloadStandaloneHtml() {
       const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -4389,7 +4394,7 @@
       URL.revokeObjectURL(url);
       showToast('קובץ index.html הורד — גרור אותו ל-Netlify Drop!', 'green');
     }
-​
+
     // Views
     function renderAuthScreen() {
       const feat = state.matches.find(m => m.featured && m.round === 15) || state.matches[0];
@@ -4402,7 +4407,7 @@
             </div>
             <button onclick="window.__openLeagueModal()" class="text-xs font-extrabold text-[#E5C158] bg-[#101E3A] border border-[#D4AF37]/40 px-3 py-1.5 rounded-full hover:bg-[#162747]">ליגה: ${esc(state.leagueName || LEAGUE_ID)} • החלף / צור</button>
           </div>
-​
+
           <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div class="lg:col-span-7 space-y-6">
               <div>
@@ -4419,9 +4424,9 @@
                   ליגת החיזוי הפרטית שלכם. הימורים על קופה וירטואלית, זכיות אוטומטיות בסיום, וחשיפת סימונים רק בשריקת הפתיחה של כל משחק.
                 </p>
               </div>
-​
-​
-​
+
+
+
               <div class="flex flex-wrap gap-6 pt-1 text-xs">
                 <div><div class="text-muted font-bold">חשיפת סימונים</div><div class="text-ink font-black text-sm mt-0.5">בשריקת הפתיחה</div></div>
                 <div class="w-px bg-[#E5DEC9]"></div>
@@ -4430,14 +4435,14 @@
                 <div><div class="text-muted font-bold">ליגות פעילות</div><div class="text-ink font-black text-sm mt-0.5">5 ליגות • ישראל ואירופה</div></div>
               </div>
             </div>
-​
+
             <div class="lg:col-span-5">
               <div class="card-surface rounded-2xl p-6 sm:p-7 shadow-md">
                 <div class="mb-5">
                   <h2 class="text-xl font-black text-ink">כניסה לליגה</h2>
                   <p class="text-xs text-muted font-semibold mt-0.5">התחבר עם האימייל שלך או חשבון Google</p>
                 </div>
-​
+
                 ${(() => {
                   try {
                     const raw = localStorage.getItem(APPROVED_USER_KEY);
@@ -4455,13 +4460,13 @@
                     `;
                   } catch (e) { return ''; }
                 })()}
-​
+
                 <div class="flex rounded-xl bg-cream p-1 mb-5 border border-[#213356] text-xs font-bold">
                   <button onclick="window.__setAuthMode('login')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'login' ? 'rose-btn' : 'text-muted hover:text-ink'}">התחברות</button>
                   <button onclick="window.__setAuthMode('register')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'register' ? 'rose-btn' : 'text-muted hover:text-ink'}">הרשמה</button>
                   <button onclick="window.__setAuthMode('magic')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'magic' ? 'rose-btn' : 'text-muted hover:text-ink'}">קישור למייל</button>
                 </div>
-​
+
                 <form onsubmit="window.__handleEmailAuth(event)" class="space-y-3.5">
                   ${ui.authMode === 'register' ? `
                     <div>
@@ -4483,16 +4488,16 @@
                     ${ui.authMode === 'magic' ? 'שלח קישור התחברות למייל' : ui.authMode === 'register' ? 'הרשמה ושליחת אימות' : 'התחבר'}
                   </button>
                 </form>
-​
+
                 <div class="my-4 flex items-center gap-3 text-xs text-muted font-bold">
                   <div class="flex-1 h-px bg-[#E5DEC9]"></div><span>או</span><div class="flex-1 h-px bg-[#E5DEC9]"></div>
                 </div>
-​
+
                 <button onclick="window.__handleGoogleLogin()" class="w-full py-2.5 rounded-xl bg-[#D4AF37] text-[#091326] font-extrabold text-sm flex items-center justify-center gap-2.5 hover:bg-neutral-800 transition">
                   <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/></svg>
                   <span>המשך עם Google</span>
                 </button>
-​
+
                 ${!firebaseReady ? `
                   <div class="mt-4 pt-3 border-t border-[#213356] flex items-center justify-between text-[11px] text-muted">
                     <button onclick="window.__localLogin(true)" class="hover:text-[#E5C158] transition font-semibold">תצוגה מקומית (מנהל)</button>
@@ -4502,7 +4507,7 @@
               </div>
             </div>
           </div>
-​
+
           <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-4 text-[11px] text-muted flex items-center justify-between">
             <span>RISKSCORE • ליגת החברים</span>
             <span>משחק וירטואלי בלבד</span>
@@ -4510,7 +4515,7 @@
         </div>
       `;
     }
-​
+
     function renderPendingScreen(member) {
       return `
         <div class="min-h-screen flex items-center justify-center p-4 bg-cream">
@@ -4526,7 +4531,7 @@
         </div>
       `;
     }
-​
+
     // Personal Mobile / Browser Notifications (only for the logged-in user)
     ui.notificationsOn = (() => {
       try {
@@ -4543,7 +4548,7 @@
         return (m === 'mentions' || m === 'none') ? m : 'all';
       } catch (e) { return 'all'; }
     })();
-​
+
     function isChatMessageMentioningMe(msg, myMember) {
       if (!msg || !myMember) return false;
       if (msg.replyTo) {
@@ -4557,7 +4562,7 @@
       if (firstWord && firstWord.length >= 2 && txt.includes('@' + firstWord)) return true;
       return false;
     }
-​
+
     function cycleChatMuteMode() {
       const order = ['all', 'mentions', 'none'];
       const next = order[(order.indexOf(ui.chatMuteMode) + 1) % order.length];
@@ -4571,7 +4576,7 @@
       showToast(msg, 'gold');
       render();
     }
-​
+
     function insertChatMention(name) {
       const inp = document.getElementById('chat-input');
       if (!inp) return;
@@ -4580,7 +4585,7 @@
       inp.value = `${inp.value || ''}${prefix}@${clean} `;
       inp.focus();
     }
-​
+
     function getNotificationEnv() {
       const ua = navigator.userAgent || '';
       const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -4589,7 +4594,7 @@
       const supported = typeof Notification !== 'undefined';
       return { isIOS, isInApp, isStandalone, supported };
     }
-​
+
     function sendPersonalNotification(title, body, tag) {
       let sentNative = false;
       try {
@@ -4607,7 +4612,7 @@
       }
       return sentNative;
     }
-​
+
     async function togglePersonalNotifications() {
       const env = getNotificationEnv();
       if (!env.supported) {
@@ -4647,19 +4652,19 @@
       showToast('התראות אישיות הופעלו! 🔔', 'emerald');
       render();
     }
-​
+
     ui.notificationGateSkipped = (() => {
       try { return localStorage.getItem('rs_notify_gate_seen') === '1'; } catch (e) { return false; }
     })();
     ui.forceNotifHelpModal = false;
-​
+
     function needsNotificationGate() {
       if (ui.forceNotifHelpModal) return true;
       if (ui.notificationGateSkipped) return false;
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') return false;
       return true;
     }
-​
+
     async function acceptNotificationGate() {
       if (typeof Notification === 'undefined') {
         skipNotificationGate();
@@ -4685,14 +4690,14 @@
         render();
       }
     }
-​
+
     function skipNotificationGate() {
       ui.notificationGateSkipped = true;
       ui.forceNotifHelpModal = false;
       try { localStorage.setItem('rs_notify_gate_seen', '1'); } catch (e) {}
       render();
     }
-​
+
     function renderNotificationGate(member) {
       const env = getNotificationEnv();
       const isDenied = env.supported && Notification.permission === 'denied';
@@ -4740,7 +4745,7 @@
         </div>
       `;
     }
-​
+
     function getNavItems(member) {
       const pendingApprovals = state.members.filter(m => m.status === 'pending').length;
       const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending').length;
@@ -4760,7 +4765,7 @@
         ...(isAdm ? [{ id: 'admin', icon: '⚙️', label: 'ניהול', badge: adminBadgeCount }] : [])
       ];
     }
-​
+
     function renderSidebarDrawer(member, navItems) {
       if (!ui.sidebarOpen) return '';
       return `
@@ -4777,7 +4782,7 @@
               </div>
               <button type="button" onclick="window.__closeSidebar()" class="w-8 h-8 rounded-lg bg-[#162747] border border-[#213356] text-muted hover:text-ink flex items-center justify-center text-sm font-black">✕</button>
             </div>
-​
+
             <div class="p-3.5 border-b border-[#213356] bg-[#101E3A]/60 shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -4793,7 +4798,7 @@
                 <div onclick="window.__setTab('portfolio')" class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#D4AF37] text-[#091326] text-xs font-black tabular-nums shrink-0">${fmtMoney(member.balance)}</div>
               </div>
             </div>
-​
+
             <nav class="flex-1 overflow-y-auto p-3 space-y-1">
               ${navItems.map(n => `
                 <button type="button" onclick="window.__setTab('${n.id}')" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-extrabold transition flex items-center justify-between gap-2 ${ui.tab === n.id ? 'text-[#E5C158] bg-[#162747] border border-[#D4AF37]/35 shadow-sm' : 'text-muted hover:text-ink hover:bg-[#162747]/60 border border-transparent'}">
@@ -4806,7 +4811,7 @@
                 </button>
               `).join('')}
             </nav>
-​
+
             <div class="p-3 border-t border-[#213356] grid grid-cols-2 gap-2 shrink-0">
               <button type="button" onclick="window.__closeSidebar();window.__openLeagueModal()" class="px-3 py-2 rounded-xl bg-[#162747] border border-[#213356] text-xs font-extrabold text-[#E5C158] hover:border-[#D4AF37]/50">🏆 החלף ליגה</button>
               <button type="button" onclick="window.__closeSidebar();window.__logout()" class="px-3 py-2 rounded-xl bg-[#162747] border border-[#213356] text-xs font-bold text-muted hover:text-ink">🚪 התנתק</button>
@@ -4815,12 +4820,12 @@
         </div>
       `;
     }
-​
+
     function renderHeader(member) {
       const navItems = getNavItems(member);
       const activeNav = navItems.find(n => n.id === ui.tab) || navItems[0];
       const totalAlerts = navItems.reduce((acc, n) => acc + (n.badge || 0), 0);
-​
+
       return `
         <header class="sticky top-0 z-40 bg-[#091326]/95 backdrop-blur border-b border-[#213356]">
           <div class="max-w-6xl mx-auto px-2.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
@@ -4845,7 +4850,7 @@
                 <span>${activeNav.label}</span>
               </button>
             </div>
-​
+
             <div class="flex items-center gap-1 sm:gap-2 shrink-0">
               <div onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="cursor-pointer px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-[#D4AF37] text-[#091326] flex items-center gap-1.5 hover:brightness-105 transition">
                 <span class="text-[11px] text-[#091326]/75 font-bold hidden sm:inline">יתרה:</span>
@@ -4865,8 +4870,8 @@
         ${renderSidebarDrawer(member, navItems)}
       `;
     }
-​
-​
+
+
     function renderParlayCards(member) {
       const myParlays = state.bets.filter(b => b.uid === member.uid && b.isParlay);
       if (!myParlays.length) return '';
@@ -4919,7 +4924,7 @@
         </section>
       `;
     }
-​
+
     function renderParlayBar(member) {
       if (!ui.parlayLegs.length) return '';
       const combinedOdds = getParlayCombinedOdds();
@@ -4937,7 +4942,7 @@
               <span class="text-xs font-extrabold text-muted">${ui.parlayOpen ? 'מזער ▼' : 'פתח ▲'}</span>
             </div>
             ${ui.parlayOpen ? `
-              <div class="p-4 space-y-3 bg-[#101E3A] max-h-[65vh] overflow-y-auto scrollbar-thin">
+              <div class="p-4 space-y-3 bg-[#101E3A] max-h-[65vh] max-h-[65dvh] overflow-y-auto scrollbar-thin">
                 <div class="rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 px-3 py-2 text-[11px] font-bold text-[#F2D27A] leading-snug">
                   חוק הקומבו: חייב לפגוע ב<strong>כל ${ui.parlayLegs.length} המשחקים</strong> כדי לזכות — פספוס אחד מפסיד את כל הטופס.
                 </div>
@@ -4976,18 +4981,18 @@
         </div>
       `;
     }
-​
+
     function renderLiveTab(member) {
       const liveMatches = state.matches.filter(m => m.status === 'live').sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
       const openUpcoming = state.matches.filter(m => m.status !== 'live' && m.status !== 'finished' && !isMatchStarted(m)).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b)).slice(0, 6);
       const finishedMatches = state.matches.filter(m => m.status === 'finished').sort((a, b) => getMatchKickoffTs(b) - getMatchKickoffTs(a)).slice(0, 4);
-​
+
       const myOpenBets = state.bets.filter(b => b.uid === member.uid && !b.settled);
       let inPlayStake = 0;
       let projectedReturn = 0;
       let maxPotential = 0;
       let leadingCount = 0;
-​
+
       myOpenBets.forEach(b => {
         inPlayStake += (b.stake || 0);
         maxPotential += Math.round((b.stake || 0) * (b.odds || 1));
@@ -4999,9 +5004,9 @@
           projectedReturn += (b.stake || 0);
         }
       });
-​
+
       const liveNet = projectedReturn - inPlayStake;
-​
+
       return `
         <div class="space-y-5">
           <section class="hero-surface card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -5017,7 +5022,7 @@
               רענן תוצאות חיות
             </button>
           </section>
-​
+
           <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="card-surface rounded-xl p-4">
               <div class="text-xs font-bold text-muted">משחקים חיים כרגע</div>
@@ -5036,7 +5041,7 @@
               <div class="text-2xl font-black text-ink tabular-nums mt-1">${fmtMoney(maxPotential)}</div>
             </div>
           </section>
-​
+
           ${ui.roundReadyForWhatsapp ? `
             <div class="card-surface rounded-xl p-3.5 border-r-4 border-r-emerald-500 flex flex-wrap items-center justify-between gap-3">
               <div class="text-xs sm:text-sm font-black text-ink">מחזור ${ui.roundReadyForWhatsapp} הסתיים! הטבלה המעודכנת מוכנה לשליחה לוואטסאפ שלך.</div>
@@ -5044,7 +5049,7 @@
             </div>
           ` : ''}
           ${renderParlayCards(member)}
-​
+
           <section class="space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-lg font-black text-ink">משחקים בשידור חי (${liveMatches.length})</h2>
@@ -5060,7 +5065,7 @@
               </div>
             `}
           </section>
-​
+
           ${openUpcoming.length ? `
             <section class="space-y-3">
               <h2 class="text-base font-black text-ink">משחקים קרובים פתוחים להימור</h2>
@@ -5069,7 +5074,7 @@
               </div>
             </section>
           ` : ''}
-​
+
           ${finishedMatches.length ? `
             <section class="space-y-3">
               <h2 class="text-base font-black text-muted">הסתיימו לאחרונה</h2>
@@ -5081,8 +5086,8 @@
         </div>
       `;
     }
-​
-​
+
+
     function renderH2HPanel(member) {
       const list = (state.h2hChallenges || []).filter(c => c.challengerUid === member.uid || c.opponentUid === member.uid);
       const activeList = list.filter(c => c.status === 'pending' || c.status === 'accepted');
@@ -5099,9 +5104,9 @@
           </section>
         `;
       }
-​
+
       const actionNeededCount = activeList.filter(c => c.status === 'pending' && c.lastProposerUid !== member.uid).length;
-​
+
       return `
         <section class="card-surface rounded-2xl p-4 border border-amber-400/25 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -5124,7 +5129,7 @@
               const availOppPicks = ['1', 'X', '2'].filter(p => p !== ch.challengerPick);
               const hist = Array.isArray(ch.negotiationHistory) ? ch.negotiationHistory : [];
               const winner = ch.winnerUid && ch.winnerUid !== 'draw_refund' ? state.members.find(m => m.uid === ch.winnerUid) : null;
-​
+
               return `
                 <div class="rounded-xl bg-[#0B162C] border ${isMyTurn ? 'border-amber-400/60' : 'border-[#213356]'} p-3.5 space-y-2.5">
                   <div class="flex items-center justify-between gap-2 text-xs">
@@ -5188,7 +5193,7 @@
         </section>
       `;
     }
-​
+
     function renderDashboard(member) {
       const availLeumitRounds = Array.from(new Set(state.matches.filter(m => m.league === 'leumit').map(m => m.round))).sort((a, b) => a - b);
       if (availLeumitRounds.length && !availLeumitRounds.includes(ui.selectedLeumitRound)) {
@@ -5218,13 +5223,13 @@
       if (ui.selectedLeague !== 'all' && !enabledLeagues.includes(ui.selectedLeague)) {
         ui.selectedLeague = enabledLeagues.length === 1 ? enabledLeagues[0] : 'all';
       }
-​
+
       const dayFilter = ui.selectedDayFilter || 'today';
       const nowMs = Date.now();
       const todayKey = getJerusalemDateKey(new Date(nowMs));
       const tomorrowKey = getJerusalemDateKey(new Date(nowMs + 86400000));
       const weekEndKey = getJerusalemDateKey(new Date(nowMs + 7 * 86400000));
-​
+
       const roundMatches = state.matches.filter(m => {
         const lg = m.league || 'ipl';
         if (!enabledLeagues.includes(lg)) return false;
@@ -5245,7 +5250,7 @@
         }
         return true;
       }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
-​
+
       const matchesByDay = (mode) => roundMatches.filter(m => {
         if (mode === 'all') return true;
         const dk = getJerusalemDateKey(m.kickoffIso);
@@ -5254,19 +5259,19 @@
         if (mode === 'week') return (dk >= todayKey && dk <= weekEndKey) || m.status === 'live';
         return true;
       });
-​
+
       const todayCount = matchesByDay('today').length;
       const tomorrowCount = matchesByDay('tomorrow').length;
       const weekCount = matchesByDay('week').length;
       const allDaysCount = roundMatches.length;
-​
+
       const dayMatches = matchesByDay(dayFilter);
       const filtered = dayMatches;
-​
+
       const approvedCount = state.members.filter(m => m.status === 'approved').length;
       const myRoundBets = state.bets.filter(b => b.uid === member.uid && dayMatches.some(m => m.id === b.matchId));
       const featured = dayMatches.find(m => m.featured) || dayMatches[0] || roundMatches.find(m => m.featured) || roundMatches[0];
-​
+
       return `
         <div class="space-y-5">
           <section class="hero-surface card-surface rounded-2xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
@@ -5307,7 +5312,7 @@
                 ` : ''}
               </div>
             </div>
-​
+
             ${featured ? `
               <div class="w-full lg:w-80 rounded-xl bg-cream border border-[#213356] p-4">
                 <div class="flex items-center justify-between text-[11px] font-bold text-[#E5C158] mb-3">
@@ -5333,7 +5338,7 @@
               </div>
             ` : ''}
           </section>
-​
+
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="card-surface rounded-xl p-3.5">
               <div class="text-xs text-muted font-bold">היתרה שלך</div>
@@ -5352,7 +5357,7 @@
               <div class="text-xl font-black text-emerald-300 tabular-nums mt-0.5">${member.streak || 0}</div>
             </div>
           </div>
-​
+
           <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin text-xs font-black">
             ${[
               ...(enabledLeagues.length > 1 ? [{ id: 'all', label: 'הכול (ווינר)' }] : []),
@@ -5375,7 +5380,7 @@
               </button>
             `).join('')}
           </div>
-​
+
           <div class="flex items-center gap-1.5 overflow-x-auto bg-[#101E3A]/80 border border-[#213356] rounded-xl p-2 text-xs font-black scrollbar-thin">
             <span class="text-muted px-1 whitespace-nowrap shrink-0">📅 יום:</span>
             ${[
@@ -5390,7 +5395,7 @@
               </button>
             `).join('')}
           </div>
-​
+
           <div class="flex flex-wrap items-center gap-1.5">
             ${(() => {
               const getRounds = (lg) => Array.from(new Set(state.matches.filter(m => (m.league || 'ipl') === lg).map(m => m.round))).sort((a, b) => a - b);
@@ -5451,9 +5456,9 @@
               ${espnSyncState.loading ? 'מסנכרן...' : `רענן לייב${espnSyncState.lastSyncAt ? ' • ' + espnSyncState.lastSyncAt : ''}`}
             </button>
           </div>
-​
+
           ${renderH2HPanel(member)}
-​
+
           <div class="space-y-3">
             ${filtered.length === 0 ? `
               <div class="card-surface rounded-xl p-8 text-center space-y-3">
@@ -5469,21 +5474,21 @@
         </div>
       `;
     }
-​
+
     function renderMatchCard(match, member) {
       const started = isMatchStarted(match);
       const matchBets = state.bets.filter(b => b.matchId === match.id);
       const myBets = matchBets.filter(b => b.uid === member.uid);
       const intelOpen = Boolean(ui.expandedIntel[match.id]);
-​
+
       const standingsPool = getStandingsList(match.league || 'ipl');
       const homeStanding = standingsPool.find(s => s.team === match.home);
       const awayStanding = standingsPool.find(s => s.team === match.away);
-​
+
       const uniqueBetters = Array.from(new Set(matchBets.map(b => b.uid)))
         .map(uid => state.members.find(m => m.uid === uid))
         .filter(Boolean);
-​
+
       const lg = match.league || 'ipl';
       const isLeumit = lg === 'leumit';
       const isUcl = lg === 'ucl';
@@ -5515,7 +5520,7 @@
                       : 'bg-[#162747] text-[#E5C158] border-[#D4AF37]/20';
       const lgLabel = isIlCup ? 'גביע המדינה' : isCdr ? 'גביע המלך' : isEflCup ? 'גביע הליגה' : isFaCup ? 'FA Cup' : isUel ? 'הליגה האירופית' : isLaliga ? 'לה ליגה' : isEpl ? 'פרמייר ליג' : isUcl ? 'ליגת האלופות' : isLeumit ? 'ליגה לאומית' : 'ליגת העל';
       const borderClr = isIlCup ? 'border-r-[#3B82F6]' : isCdr ? 'border-r-[#EF4444]' : isEflCup ? 'border-r-[#10B981]' : isFaCup ? 'border-r-[#A855F7]' : isUel ? 'border-r-[#F97316]' : isLaliga ? 'border-r-[#F43F5E]' : isEpl ? 'border-r-[#A78BFA]' : isUcl ? 'border-r-[#60A5FA]' : isLeumit ? 'border-r-[#14B8A6]' : 'border-r-[#D4AF37]';
-​
+
       return `
         <div class="card-surface rounded-xl p-4 transition hover:border-[#D4AF37]/60 border-r-4 ${borderClr}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -5545,7 +5550,7 @@
               </button>
             </div>
           </div>
-​
+
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0">
               <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:min-w-[140px]">
@@ -5570,7 +5575,7 @@
                 </div>
               </div>
             </div>
-​
+
             <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
               <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-black tabular-nums text-ink w-full sm:w-auto">
                 ${['1', 'X', '2'].map(pk => {
@@ -5608,7 +5613,7 @@
               ` : ''}
             </div>
           </div>
-​
+
           ${intelOpen ? `
             <div class="mt-4 pt-3 border-t border-[#213356] bg-[#0D1930]/80 rounded-xl p-3.5 text-xs space-y-2.5">
               <div class="font-bold text-ink">${esc(match.intel || 'נתוני עונת 2026/27')}</div>
@@ -5635,7 +5640,7 @@
               </div>
             </div>
           ` : ''}
-​
+
           ${myBets.length > 0 ? `
             <div class="mt-3 pt-3 border-t border-[#213356] space-y-1.5">
               <div class="text-[11px] font-black text-[#E5C158]">ההימורים שלך במשחק:</div>
@@ -5658,7 +5663,7 @@
               </div>
             </div>
           ` : ''}
-​
+
           ${!started ? (uniqueBetters.length > 0 ? `
             <div class="mt-3 pt-2.5 border-t border-[#213356] flex flex-wrap gap-1.5 text-xs font-bold">
               ${uniqueBetters.map(u => `<span class="px-2 py-0.5 rounded bg-cream border border-[#213356] text-ink">${esc(u.name)} הימר</span>`).join('')}
@@ -5698,7 +5703,7 @@
         </div>
       `;
     }
-​
+
     function renderBetModal() {
       const member = getActiveMember();
       const match = state.matches.find(m => m.id === ui.selectedBetMatchId);
@@ -5709,11 +5714,11 @@
       const existingBet = state.bets.find(b => b.uid === member.uid && b.matchId === match.id && b.market === ui.draftMarket);
       const maxAvailable = (member.balance || 0) + (existingBet ? existingBet.stake : 0);
       const potential = chosen ? Math.round((Number(ui.draftStake) || 0) * chosen.odds) : 0;
-​
+
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-[#030712]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div class="card-surface rounded-2xl max-w-lg w-full p-5 max-h-[92vh] overflow-y-auto scrollbar-thin shadow-xl">
+          <div class="card-surface rounded-2xl max-w-lg w-full p-5 max-h-[90vh] max-h-[90dvh] overflow-y-auto scrollbar-thin shadow-xl">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-lg font-black text-ink">${esc(match.home)} נגד ${esc(match.away)}</h3>
@@ -5721,7 +5726,7 @@
               </div>
               <button onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
             </div>
-​
+
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-extrabold">
               ${[
                 { id: '1x2', label: '1 / X / 2' },
@@ -5736,7 +5741,7 @@
                 <button onclick="window.__setDraftMarket('${m.id}')" class="py-2 px-1 rounded-lg border ${ui.draftMarket === m.id ? 'rose-btn border-[#C8185D]' : 'bg-cream border-[#213356] text-ink'}">${m.label}</button>
               `).join('')}
             </div>
-​
+
             ${ui.draftMarket === 'shots' ? (() => {
               const grouped = [];
               const seen = new Map();
@@ -5799,14 +5804,14 @@
                 `).join('')}
               </div>
             `}
-​
+
             ${!isMatchStarted(match) ? `
               <div class="flex rounded-xl bg-cream p-1 mb-3 border border-[#213356] text-xs font-bold">
                 <button type="button" onclick="window.__setBetModalComboMode(false)" class="flex-1 py-1.5 rounded-lg transition ${!ui.betModalComboMode ? 'rose-btn' : 'text-muted hover:text-ink'}">הימור רגיל</button>
                 <button type="button" onclick="window.__setBetModalComboMode(true)" class="flex-1 py-1.5 rounded-lg transition ${ui.betModalComboMode ? 'bg-[#D4AF37] text-[#091326] font-black' : 'text-muted hover:text-[#E5C158]'}">הוספה לקומבו</button>
               </div>
             ` : ''}
-​
+
             ${ui.betModalComboMode ? `
               <div class="mb-4 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 p-3 text-xs text-[#F2D27A] font-bold">
                 בחר שוק וסימון למעלה ולחץ <strong>+ הוסף לטופס קומבו</strong>. את סכום ההימור קובעים בטופס הקומבו עצמו (חובה לפגוע בכל המשחקים).
@@ -5822,18 +5827,18 @@
               </div>
               <input id="draft-stake-input" type="number" min="1" max="${maxAvailable}" value="${ui.draftStake}" oninput="window.__onStakeInput(this.value)" class="w-full rounded-lg bg-cream border border-[#213356] px-3 py-2 text-sm font-black text-ink tabular-nums focus:outline-none focus:border-[#C8185D]" />
             </div>
-​
+
             <div class="mb-4">
               <label class="block text-xs font-bold text-muted mb-1">עקיצה / טראש-טוק למשחק (ייחשף בשריקה)</label>
               <input id="draft-trash-input" type="text" value="${esc(ui.draftTrash)}" oninput="ui.draftTrash=this.value" placeholder="למשל: באנקר של החיים, מי ששם תיקו לא מבין כדורגל" class="w-full rounded-lg bg-cream border border-[#213356] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#C8185D]" />
             </div>
-​
+
             <div class="rounded-lg bg-cream border border-[#213356] p-3 flex items-center justify-between mb-4 text-sm">
               <span class="font-bold text-muted">זכייה צפויה:</span>
               <span id="draft-potential-val" class="font-black text-emerald-300 tabular-nums text-base">${fmtMoney(potential)}</span>
             </div>
             `}
-​
+
             ${ui.betModalComboMode ? `
               <button type="button" onclick="window.__addToParlay()" class="w-full py-3 rounded-xl text-sm font-black bg-gradient-to-l from-[#D4AF37] to-[#B88924] text-[#091326] shadow-md hover:opacity-95 transition">
                 + הוסף לטופס קומבו (${ui.parlayLegs.length} משחקים בטופס)
@@ -5854,8 +5859,8 @@
         </div>
       `;
     }
-​
-​
+
+
     // Badges, Round Recap, Member Profile & Live Ticker
     function getMemberStats(m) {
       const settledBets = state.bets.filter(b => b.uid === m.uid && b.settled);
@@ -5883,7 +5888,7 @@
       const h2hLosses = h2hSettled.filter(c => c.winnerUid && c.winnerUid !== 'draw_refund' && c.winnerUid !== m.uid).length;
       return { hitRate, avgWonOdds, bestStreak, parlays, wonParlays, overHits, h2hWins, h2hLosses };
     }
-​
+
     function getMemberBadges(m) {
       const st = getMemberStats(m);
       const badges = [];
@@ -5898,7 +5903,7 @@
       }
       return badges;
     }
-​
+
     function computeRoundRecap() {
       const settled = state.bets.filter(b => b.settled && !b.cashedOut);
       if (!settled.length) return null;
@@ -5921,7 +5926,7 @@
         worstLossMember: losses[0] ? state.members.find(m => m.uid === losses[0].uid) : null
       };
     }
-​
+
     function shareRoundRecapWhatsApp() {
       const recap = computeRoundRecap();
       if (!recap) { showToast('אין עדיין הימורים סגורים לסיכום', 'red'); return; }
@@ -5935,7 +5940,7 @@
       try { window.open(url, '_blank'); } catch (e) {}
       copyTextFallback(lines, 'סיכום המחזור הועתק לוואטסאפ!');
     }
-​
+
     function openMemberProfileModal(uid) {
       const m = state.members.find(x => x.uid === uid);
       if (!m) return;
@@ -5944,7 +5949,7 @@
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="card-surface rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-[#D4AF37]/35 max-h-[88vh] overflow-y-auto scrollbar-thin">
+          <div class="card-surface rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-[#D4AF37]/35 max-h-[88vh] max-h-[88dvh] overflow-y-auto scrollbar-thin">
             <div class="flex items-center justify-between mb-4">
               <div class="flex items-center gap-3">
                 ${renderAvatar(m, 'w-12 h-12 text-xl')}
@@ -6000,7 +6005,7 @@
         </div>
       `;
     }
-​
+
     function renderLiveTicker() {
       const liveMatches = state.matches.filter(m => m.status === 'live');
       if (!liveMatches.length) return '';
@@ -6024,7 +6029,7 @@
         </div>
       `;
     }
-​
+
     function buildPortfolioChartSvg(points, isPositive) {
       const w = 440;
       const h = 110;
@@ -6060,13 +6065,13 @@
         </svg>
       `;
     }
-​
+
     function renderPortfolioTab(member) {
       const myBets = (state.bets || []).filter(b => b.uid === member.uid);
       const openBets = myBets.filter(b => !b.settled).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       const settledBets = myBets.filter(b => b.settled).sort((a, b) => new Date(b.settledAt || b.createdAt || 0) - new Date(a.settledAt || a.createdAt || 0));
       const myLedger = (state.ledger || []).filter(l => l.uid === member.uid).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-​
+
       const openValue = openBets.reduce((acc, b) => {
         const m = state.matches.find(x => x.id === b.matchId);
         if (m && m.status === 'live' && typeof getCashOutValue === 'function') {
@@ -6075,24 +6080,24 @@
         }
         return acc + (b.stake || 0);
       }, 0);
-​
+
       const availableCash = Math.round(member.balance || 0);
       const totalPortfolio = Math.round(availableCash + openValue);
       const hide = Boolean(ui.portfolioHideBal);
       const maskVal = (val) => hide ? '•••• ₪' : fmtMoney(val);
-​
+
       // Range filter for Profit/Loss
       const nowMs = Date.now();
       const rangeDays = ui.portfolioRange === '1D' ? 1 : ui.portfolioRange === '1W' ? 7 : ui.portfolioRange === '1M' ? 30 : 36500;
       const cutoffMs = nowMs - rangeDays * 86400000;
-​
+
       const settledInRange = settledBets
         .filter(b => {
           const ts = new Date(b.settledAt || b.createdAt || 0).getTime();
           return isNaN(ts) || ts >= cutoffMs;
         })
         .sort((a, b) => new Date(a.settledAt || a.createdAt || 0) - new Date(b.settledAt || b.createdAt || 0));
-​
+
       let cumPnl = 0;
       const chartPoints = [0];
       settledInRange.forEach(b => {
@@ -6101,14 +6106,14 @@
         chartPoints.push(cumPnl);
       });
       const rangePnl = Math.round(cumPnl);
-​
+
       // 24h delta
       const dayCutoff = nowMs - 86400000;
       const dayPnl = settledBets
         .filter(b => new Date(b.settledAt || b.createdAt || 0).getTime() >= dayCutoff)
         .reduce((acc, b) => acc + ((b.payout || 0) - (b.stake || 0)), 0);
       const dayPct = totalPortfolio > 0 ? ((dayPnl / totalPortfolio) * 100).toFixed(2) : '0.00';
-​
+
       const q = (ui.portfolioSearch || '').trim().toLowerCase();
       const matchesQuery = (b) => {
         if (!q) return true;
@@ -6116,11 +6121,11 @@
         const title = b.isParlay ? 'טופס משולב קומבו' : (m ? `${m.home} ${m.away}` : '');
         return `${title} ${b.label || ''}`.toLowerCase().includes(q);
       };
-​
+
       const filteredOpen = openBets.filter(matchesQuery);
       const filteredHistory = settledBets.filter(matchesQuery);
       const filteredLedger = myLedger.filter(l => !q || `${l.note || ''} ${l.type || ''}`.toLowerCase().includes(q));
-​
+
       return `
         <div class="space-y-4">
           <!-- Top 2 Polymarket-Style Cards -->
@@ -6153,7 +6158,7 @@
                 </button>
               </div>
             </div>
-​
+
             <!-- Profit / Loss Chart Card -->
             <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-3">
               <div class="flex items-start justify-between gap-2">
@@ -6177,7 +6182,7 @@
               </div>
             </div>
           </div>
-​
+
           <!-- Bottom Positions / Open / History Table -->
           <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -6188,7 +6193,7 @@
               </div>
               <input type="text" value="${esc(ui.portfolioSearch || '')}" oninput="window.__onPortfolioSearch(this.value)" placeholder="חיפוש משחק או שוק..." class="w-full sm:w-64 rounded-xl bg-[#0B162C] border border-[#2A4270] px-3.5 py-2 text-xs font-bold text-ink" />
             </div>
-​
+
             ${ui.portfolioSubTab === 'ledger' ? `
               <div class="overflow-x-auto">
                 <table class="w-full text-right text-xs sm:text-sm">
@@ -6266,7 +6271,7 @@
         </div>
       `;
     }
-​
+
     function renderStandingsTab(member) {
       const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
       const recap = computeRoundRecap();
@@ -6297,7 +6302,7 @@
               </div>
             </section>
           ` : ''}
-​
+
           <div class="card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-2xl font-black text-ink">טבלת הקופה והחברים</h2>
@@ -6311,7 +6316,7 @@
               <button onclick="window.__shareWhatsApp()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">שלח טבלה לוואטסאפ שלי 📲</button>
             </div>
           </div>
-​
+
           <div class="card-surface rounded-xl overflow-x-auto">
             <table class="w-full text-right text-sm">
               <thead class="bg-cream text-muted text-xs font-black border-b border-[#213356]">
@@ -6351,13 +6356,13 @@
               </tbody>
             </table>
           </div>
-​
-​
+
+
         </div>
       `;
     }
-​
-​
+
+
     // Mid-Season Knockout Tournament Engine
     function addLedger(uid, amount, note, type) {
       const led = {
@@ -6372,14 +6377,14 @@
       state.ledger.unshift(led);
       return led;
     }
-​
+
     function getTournamentStageName(numPlayers) {
       if (numPlayers <= 2) return 'גמר';
       if (numPlayers <= 4) return 'חצי גמר';
       if (numPlayers <= 8) return 'רבע גמר';
       return 'שמינית גמר';
     }
-​
+
     function getStageMatches(stage) {
       if (!stage) return [];
       const ids = new Set(stage.matchIds || []);
@@ -6389,7 +6394,7 @@
       return state.matches.filter(m => (m.league || 'ipl') === stage.leagueId && Number(m.round) === Number(stage.round))
         .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
     }
-​
+
     function computeTournamentMatchProfit(pk, match) {
       if (!pk || !match) return { state: 'none', profit: 0, potential: 0, odd: 0 };
       const o = getDynamicOdds(match);
@@ -6405,7 +6410,7 @@
       }
       return { state: 'open', profit: 0, potential, odd };
     }
-​
+
     function computeTournamentPickScore(picksObj, stageMatches) {
       let hits = 0;
       let finishedCount = 0;
@@ -6428,7 +6433,7 @@
       });
       return { hits, profit, liveProfit, finishedCount };
     }
-​
+
     function createTournament() {
       if (!requireLiveAdmin()) return;
       const title = (document.getElementById('trn-title')?.value || '').trim() || 'טורניר אמצע העונה';
@@ -6439,14 +6444,14 @@
       const [leagueId, roundStr] = compRoundRaw.split(':');
       const round = Number(roundStr) || 15;
       const tiebreakerQuestion = (document.getElementById('trn-tb-q')?.value || '').trim() || 'כמה שערים יובקעו בסך הכל במשחקי הסיבוב?';
-​
+
       const stageMatches = state.matches.filter(m => (m.league || 'ipl') === leagueId && Number(m.round) === round)
         .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
       if (!stageMatches.length) {
         showToast('לא נמצאו משחקים במחזור שנבחר.', 'rose');
         return;
       }
-​
+
       state.tournament = {
         id: 'trn_' + Date.now(),
         title,
@@ -6475,7 +6480,7 @@
       sendPersonalNotification('🏆 טורניר חדש נפתח בליגה!', `${title} — היכנסו להירשם עכשיו!`, 'trn_' + state.tournament.id);
       render();
     }
-​
+
     function voteTournamentScoring(mode) {
       const member = ensureUserRecord(ui.currentUser);
       const trn = state.tournament;
@@ -6488,7 +6493,7 @@
       showToast(mode === 'profit' ? 'הצבעת: לפי כמות רווח 💰' : 'הצבעת: לפי מי מנצח 🎯', 'gold');
       render();
     }
-​
+
     function declineTournament() {
       const member = ensureUserRecord(ui.currentUser);
       const trn = state.tournament;
@@ -6502,7 +6507,7 @@
       showToast('סימנת שאתה לא נכנס הפעם.', 'gold');
       render();
     }
-​
+
     function joinTournament() {
       const member = ensureUserRecord(ui.currentUser);
       const trn = state.tournament;
@@ -6526,7 +6531,7 @@
       showToast(`נרשמת לטורניר! (${trn.entryFee} ₪ הועברו לקופה)`, 'emerald');
       render();
     }
-​
+
     function leaveTournament() {
       const member = ensureUserRecord(ui.currentUser);
       const trn = state.tournament;
@@ -6544,7 +6549,7 @@
       showToast('ההרשמה בוטלה ודמי הכניסה הוחזרו.', 'gold');
       render();
     }
-​
+
     function buildStagePairings(uids, stageIdx) {
       const pairings = [];
       let idx = 0;
@@ -6566,7 +6571,7 @@
       }
       return pairings;
     }
-​
+
     function startTournamentBracket() {
       if (!requireLiveAdmin()) return;
       const trn = state.tournament;
@@ -6602,7 +6607,7 @@
       showToast('העץ הוגרל! הטורניר יצא לדרך 🏆', 'gold');
       render();
     }
-​
+
     function setTournamentPick(matchId, pick) {
       const member = ensureUserRecord(ui.currentUser);
       const trn = state.tournament;
@@ -6625,7 +6630,7 @@
       playTone('click');
       render();
     }
-​
+
     function saveTournamentTiebreaker() {
       const member = ensureUserRecord(ui.currentUser);
       const trn = state.tournament;
@@ -6645,7 +6650,7 @@
       showToast('תשובת שובר השוויון נשמרה!', 'emerald');
       render();
     }
-​
+
     function settleTournamentStage(isAuto = false) {
       if (!requireLiveAdmin()) return;
       const trn = state.tournament;
@@ -6659,7 +6664,7 @@
         ? Number(adminTbRaw)
         : actualGoals;
       stage.tiebreakerAnswer = tbAnswer;
-​
+
       const winners = [];
       let runnerUpUid = null;
       (stage.pairings || []).forEach(pr => {
@@ -6688,7 +6693,7 @@
           runnerUpUid = w === pr.p1 ? pr.p2 : pr.p1;
         }
       });
-​
+
       if (winners.length <= 1) {
         const champUid = winners[0];
         trn.status = 'completed';
@@ -6725,7 +6730,7 @@
         render();
         return;
       }
-​
+
       // Advance to next stage
       const nextRaw = document.getElementById('trn-next-comp-round')?.value || `${stage.leagueId}:${Number(stage.round) + 1}`;
       const [nextLeague, nextRoundStr] = nextRaw.split(':');
@@ -6733,7 +6738,7 @@
       const nextMatches = state.matches.filter(m => (m.league || 'ipl') === nextLeague && Number(m.round) === nextRound)
         .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
       const nextTbQ = (document.getElementById('trn-next-tb-q')?.value || '').trim() || trn.tiebreakerQuestion;
-​
+
       trn.stages.push({
         name: getTournamentStageName(winners.length),
         leagueId: nextLeague,
@@ -6748,7 +6753,7 @@
       showToast(`שלב ${stage.name} הוכרע! עוברים ל${trn.stages[trn.currentStageIdx].name}.`, 'gold');
       render();
     }
-​
+
     function resetTournament() {
       if (!requireLiveAdmin()) return;
       state.tournament = null;
@@ -6756,7 +6761,7 @@
       showToast('הטורניר אופס.', 'gold');
       render();
     }
-​
+
     function renderTournamentTab(member) {
       const trn = state.tournament;
       const isAdm = isAdminUser();
@@ -6770,7 +6775,7 @@
           if (openCnt > 0) roundOptions.push({ val: `${lg}:${r}`, label: `${lgLabel} — מחזור/שלב ${r} (${openCnt} פתוחים)` });
         });
       });
-​
+
       const createFormHtml = isAdm ? `
         <div class="card-surface rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between gap-2">
@@ -6813,7 +6818,7 @@
           <button type="button" onclick="window.__createTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">פתח הרשמה לטורניר 🏆</button>
         </div>
       ` : '';
-​
+
       if (!trn) {
         return `
           <div class="space-y-4">
@@ -6826,11 +6831,11 @@
           </div>
         `;
       }
-​
+
       const approvedMembers = state.members.filter(m => m.status === 'approved');
       const isJoined = trn.participants.includes(member.uid);
       const payoutLabel = trn.payoutMode === 'split_70_30' ? 'מקום 1 (70%) • מקום 2 (30%)' : 'המנצח לוקח הכל (100%)';
-​
+
       // Registration Phase
       if (trn.status === 'registration') {
         return `
@@ -6847,7 +6852,7 @@
                 <div class="text-[11px] text-muted font-bold">${trn.participants.length}${trn.requireAllOptIn ? '/' + approvedMembers.length : ''} נרשמו</div>
               </div>
             </div>
-​
+
             <div class="card-surface rounded-2xl p-5 space-y-4">
               <div class="rounded-xl bg-[#0B162C] border border-[#2A4270] p-4 space-y-3">
                 <div class="text-sm font-black text-[#E5C158]">1. רוצה להיכנס לטורניר? (${trn.entryFee} ₪)</div>
@@ -6888,7 +6893,7 @@
           </div>
         `;
       }
-​
+
       // Active or Completed Phase
       const curStage = trn.stages[trn.currentStageIdx] || trn.stages[trn.stages.length - 1];
       const stageMatches = getStageMatches(curStage);
@@ -6898,10 +6903,10 @@
       const myPicks = myPair ? (myPair.p1 === member.uid ? (myPair.p1Picks || {}) : (myPair.p2Picks || {})) : {};
       const oppPicks = myPair ? (myPair.p1 === member.uid ? (myPair.p2Picks || {}) : (myPair.p1Picks || {})) : {};
       const myTbVal = myPair ? (myPair.p1 === member.uid ? myPair.p1Tiebreaker : myPair.p2Tiebreaker) : null;
-​
+
       const champUser = trn.winnerUid ? state.members.find(m => m.uid === trn.winnerUid) : null;
       const runUpUser = trn.runnerUpUid ? state.members.find(m => m.uid === trn.runnerUpUid) : null;
-​
+
       return `
         <div class="space-y-4">
           <div class="hero-surface card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -6919,7 +6924,7 @@
               </div>
             ` : ''}
           </div>
-​
+
           <!-- Bracket Overview -->
           <div class="card-surface rounded-2xl p-4 space-y-3">
             <h3 class="text-sm font-black text-[#E5C158]">עץ הנוקאאוט</h3>
@@ -6957,7 +6962,7 @@
               }).join('')}
             </div>
           </div>
-​
+
           ${trn.status === 'active' && myPair && !myPair.settled ? `
             <div class="card-surface rounded-2xl p-3.5 sm:p-4 space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -6978,7 +6983,7 @@
                   })()}
                 </div>
               </div>
-​
+
               <div class="space-y-2">
                 ${stageMatches.map(m => {
                   const started = isMatchStarted(m);
@@ -7018,7 +7023,7 @@
                   `;
                 }).join('')}
               </div>
-​
+
               <div class="rounded-xl bg-[#101E3A] border border-[#D4AF37]/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="text-xs font-bold text-ink">
                   <span class="text-[#E5C158] font-black">שאלת שובר שוויון:</span> ${esc(curStage.tiebreakerQuestion || trn.tiebreakerQuestion)}
@@ -7030,7 +7035,7 @@
               </div>
             </div>
           ` : ''}
-​
+
           ${isAdm ? `
             <div class="card-surface rounded-2xl p-4 space-y-3">
               <h3 class="text-sm font-black text-[#E5C158]">ניהול טורניר (מנהל)</h3>
@@ -7067,7 +7072,7 @@
         </div>
       `;
     }
-​
+
     function renderLeagueTableTab() {
       const enabledLeagues = getEnabledLeagues();
       let lv = ui.leagueTableView || enabledLeagues[0];
@@ -7267,13 +7272,13 @@
         </div>
       `;
     }
-​
+
     function renderChatTab(member) {
       const replyTarget = ui.replyToMsgId ? state.chatMessages.find(m => m.id === ui.replyToMsgId) : null;
       const replyUser = replyTarget ? state.members.find(u => u.uid === replyTarget.uid) : null;
-​
+
       return `
-        <div class="card-surface rounded-2xl flex flex-col h-[72vh]">
+        <div class="card-surface rounded-2xl flex flex-col h-[72vh] h-[72dvh] min-h-[400px]">
           <div class="p-4 border-b border-[#213356] flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-lg font-black text-ink">צ׳אט הטראש-טוק של הליגה</h2>
@@ -7283,7 +7288,7 @@
               ${ui.chatMuteMode === 'all' ? '🔔 התראות: הכל' : ui.chatMuteMode === 'mentions' ? '📣 מושתק (חוץ מתיוג @)' : '🔇 מושתק לגמרי'}
             </button>
           </div>
-​
+
           <div class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin bg-[#0D1930]/60">
             ${state.chatMessages.map(msg => {
               const u = state.members.find(x => x.uid === msg.uid);
@@ -7317,7 +7322,7 @@
               `;
             }).join('')}
           </div>
-​
+
           <div class="p-3 border-t border-[#213356] bg-[#101E3A] rounded-b-2xl space-y-2">
             ${replyTarget ? `
               <div class="flex items-center justify-between bg-cream rounded px-3 py-1.5 text-xs text-ink border border-[#213356]">
@@ -7344,7 +7349,7 @@
         </div>
       `;
     }
-​
+
     function renderAdminTab() {
       if (!isAdminUser()) return '';
       const pendingMembers = state.members.filter(m => m.status === 'pending');
@@ -7358,9 +7363,9 @@
         if (lg === 'uel') return m.round === ui.selectedUelRound;
         return m.round === ui.selectedRound;
       }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
-​
+
       const firestoreRules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
-​
+
       return `
         <div class="space-y-5">
           <div class="card-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -7370,14 +7375,14 @@
             </div>
             <button onclick="window.__downloadHtml()" class="px-4 py-2 rounded-lg bg-cream border border-[#213356] text-ink text-xs font-black hover:border-[#C8185D]">הורד index.html מוכן</button>
           </div>
-​
+
           ${ui.syncMode !== 'cloud' ? `
             <div class="rounded-xl bg-rose-500/15 border border-rose-500/45 p-3 text-xs text-rose-100 font-bold flex items-center justify-between gap-3">
               <span>אתה כרגע במצב מקומי — אישורים ושינויים לא יגיעו לחברים! התנתק והתחבר עם Google כדי לעבור לסנכרון חי.</span>
               <button onclick="window.__logout()" class="px-3 py-1.5 rounded-lg rose-btn font-black shrink-0">התנתק עכשיו</button>
             </div>
           ` : ''}
-​
+
           <div class="flex flex-wrap gap-2 text-xs font-extrabold">
             ${[
               { id: 'approvals', label: `ממתינים לאישור (${pendingMembers.length})` },
@@ -7389,7 +7394,7 @@
               <button onclick="window.__setAdminSubTab('${t.id}')" class="px-3.5 py-2 rounded-lg ${ui.adminSubTab === t.id ? 'rose-btn' : 'bg-[#101E3A] text-ink border border-[#213356]'}">${t.label}</button>
             `).join('')}
           </div>
-​
+
           ${ui.adminSubTab === 'approvals' ? `
             <div class="card-surface rounded-xl p-4 space-y-3">
               <h3 class="text-sm font-black text-ink">חברים הממתינים לאישור (מתחילים מ-0 אלא אם קבעת אחרת)</h3>
@@ -7408,7 +7413,7 @@
               `).join('')}
             </div>
           ` : ''}
-​
+
           ${ui.adminSubTab === 'bailouts' ? `
             <div class="card-surface rounded-xl p-4 space-y-3">
               <h3 class="text-sm font-black text-ink">בקשות טעינה — שחקנים שירדו ל-0 ₪</h3>
@@ -7430,7 +7435,7 @@
               }).join('')}
             </div>
           ` : ''}
-​
+
           ${ui.adminSubTab === 'bankroll' ? `
             <div class="card-surface rounded-xl p-4 space-y-3">
               <h3 class="text-sm font-black text-ink">ניהול קופות השחקנים</h3>
@@ -7472,7 +7477,7 @@
               `;
             })() : ''}
           ` : ''}
-​
+
           ${ui.adminSubTab === 'matches' ? `
             <div class="card-surface rounded-xl p-4 space-y-3">
               <h3 class="text-sm font-black text-ink">שליטה במשחקים (נעילה ידנית והזנת תוצאות אמת)</h3>
@@ -7525,7 +7530,7 @@
               `).join('')}
             </div>
           ` : ''}
-​
+
           ${ui.adminSubTab === 'sync' ? `
             <div class="card-surface rounded-xl p-4 space-y-3">
               <h3 class="text-sm font-black text-ink">קישור הזמנה וחוקי אבטחת Firestore</h3>
@@ -7541,7 +7546,7 @@
         </div>
       `;
     }
-​
+
     async function deleteCurrentLeague() {
       if (!isSuperAdmin()) {
         showToast('רק מנהל יכול למחוק ליגה', 'red');
@@ -7572,7 +7577,7 @@
       showToast(`הליגה ${deletedId} נמחקה`, 'green');
       render();
     }
-​
+
     function switchToLeague(newId) {
       const clean = String(newId || '').trim();
       if (!clean) {
@@ -7598,7 +7603,7 @@
       showToast(`עברת לליגה ${LEAGUE_ID}`, 'green');
       render();
     }
-​
+
     function createNewLeague(nameInput, enabledLeaguesInput) {
       if (!isSuperAdmin()) {
         showToast('רק מנהל המערכת יכול ליצור ליגות חדשות', 'red');
@@ -7617,7 +7622,7 @@
       try { localStorage.setItem(ACTIVE_LEAGUE_KEY, LEAGUE_ID); } catch (e) {}
       if (unsubCloud) { try { unsubCloud(); } catch (e) {} unsubCloud = null; }
       ui.cloudHydrated = false;
-​
+
       const fresh = createInitialState();
       fresh.leagueId = code;
       fresh.leagueName = name;
@@ -7655,7 +7660,7 @@
       ui.leagueModalOpen = false;
       render();
     }
-​
+
     function renderLeagueModal() {
       if (!ui.leagueModalOpen) return '';
       const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
@@ -7666,7 +7671,7 @@
               <h3 class="text-lg font-black text-ink">ליגות פרטיות — יצירה והצטרפות</h3>
               <button onclick="window.__closeLeagueModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
             </div>
-​
+
             <div class="space-y-1.5">
               <div class="text-xs font-black text-ink">הליגות שלי — מעבר מהיר</div>
               <div class="max-h-36 overflow-y-auto scrollbar-thin space-y-1.5">
@@ -7684,7 +7689,7 @@
                 }).join('')}
               </div>
             </div>
-​
+
             <div class="bet-tray rounded-xl p-3 space-y-1.5">
               <div class="text-xs font-bold text-muted">הליגה הפעילה כרגע: <strong class="text-[#E5C158]">${esc(state.leagueName || 'ליגת החבר׳ה')}</strong></div>
               <div class="flex items-center gap-2">
@@ -7703,7 +7708,7 @@
                 ) : ''}
               </div>
             </div>
-​
+
             ${isSuperAdmin() ? `
               <div class="border-t border-[#213356] pt-3 space-y-2.5">
                 <div class="text-xs font-black text-[#E5C158]">צור ליגה חדשה</div>
@@ -7734,7 +7739,7 @@
                 <button onclick="window.__submitCreateLeague()" class="rose-btn w-full py-2.5 rounded-xl text-xs font-black">צור ליגה וקבל קישור הזמנה</button>
               </div>
             ` : ''}
-​
+
             <div class="border-t border-[#213356] pt-3 space-y-2">
               <div class="text-xs font-black text-ink">הצטרף לליגה קיימת</div>
               <div class="flex items-center gap-2">
@@ -7746,7 +7751,7 @@
         </div>
       `;
     }
-​
+
     function normalizeWhatsAppPhone(raw) {
       let digits = String(raw || '').replace(/\D+/g, '');
       if (!digits) return '';
@@ -7754,7 +7759,7 @@
       else if (digits.startsWith('0')) digits = '972' + digits.slice(1);
       return digits;
     }
-​
+
     function buildStandingsWhatsAppText() {
       const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
       const lines = [
@@ -7770,7 +7775,7 @@
       lines.push(`🔗 כניסה לליגה: ${window.location.href.split('?')[0]}?join=${LEAGUE_ID}`);
       return lines.join('\n');
     }
-​
+
     function sendStandingsToWhatsApp() {
       const text = buildStandingsWhatsAppText();
       const phone = normalizeWhatsAppPhone(state.whatsappPhone);
@@ -7785,7 +7790,7 @@
       }
       window.open(url, '_blank');
     }
-​
+
     function saveWhatsAppPhone(val) {
       state.whatsappPhone = String(val || '').trim();
       saveLocalCache();
@@ -7793,8 +7798,8 @@
       showToast('מספר הוואטסאפ נשמר בליגה!', 'green');
       render();
     }
-​
-​
+
+
     function checkAndGrantSafetyAllowance(member) {
       if (!member || member.status !== 'approved') return false;
       if (ui.syncMode === 'cloud' && !ui.cloudHydrated) return false;
@@ -7828,7 +7833,7 @@
       showToast('🎁 קיבלת מענק התאוששות אוטומטי של 100 ₪ כדי לחזור למשחק!', 'green');
       return true;
     }
-​
+
     function renderRulesTab() {
       return `
         <div class="space-y-4 max-w-4xl mx-auto">
@@ -7836,7 +7841,7 @@
             <h2 class="text-2xl font-black text-ink">כללים וחוקי הליגה</h2>
             <p class="text-xs text-muted font-bold mt-1">כל מה שצריך לדעת על ההימורים, הקומבו, החשיפה והקופה ב-RiskScore.</p>
           </div>
-​
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="card-surface rounded-2xl p-5 space-y-2">
               <div class="text-sm font-black text-[#E5C158]">🔒 סודיות וחשיפת הימורים</div>
@@ -7844,21 +7849,21 @@
                 הסימונים של כל החברים מוסתרים לחלוטין עד שריקת הפתיחה של כל משחק בנפרד — אפס העתקות, משחק נטו. לפני המשחק רואים רק מי מהחברים כבר שלח הימור, ובשריקה הכול נחשף לכולם.
               </p>
             </div>
-​
+
             <div class="card-surface rounded-2xl p-5 space-y-2">
               <div class="text-sm font-black text-[#E5C158]">🎯 חוקי טופס קומבו (משולב)</div>
               <p class="text-xs text-muted leading-relaxed font-semibold">
                 ניתן לשלב בין 2 ל-10 משחקים בטופס קומבו אחד (לחיצה מהירה על יחסי 1/X/2 או דרך כפתור <strong>+ קומבו</strong>). היחסים מוכפלים זה בזה, אבל חובה לפגוע ב<strong>כל המשחקים בטופס</strong> כדי לזכות — פספוס של משחק אחד מפסיד את כל הטופס.
               </p>
             </div>
-​
+
             <div class="card-surface rounded-2xl p-5 space-y-2">
               <div class="text-sm font-black text-[#E5C158]">⚽ שווקי הימור וניקוד</div>
               <p class="text-xs text-muted leading-relaxed font-semibold">
                 בכל משחק פתוח אפשר להמר על תוצאת המשחק (1X2), אובר/אנדר 2.5 שערים, שתי הקבוצות יבקיעו (BTTS), הזדמנות כפולה (1X / X2 / 12), הנדיקאפ וכובשי שערים. בסיום המשחק הזכיות נכנסות אוטומטית לקופה.
               </p>
             </div>
-​
+
             <div class="card-surface rounded-2xl p-5 space-y-2">
               <div class="text-sm font-black text-[#E5C158]">💰 קופה, Cash Out וטעינה</div>
               <p class="text-xs text-muted leading-relaxed font-semibold">
@@ -7869,21 +7874,21 @@
         </div>
       `;
     }
-​
+
     function render() {
       const app = document.getElementById('app');
       if (!app) return;
-​
+
       if (ui.authLoading) {
         app.innerHTML = `<div class="min-h-screen flex items-center justify-center text-[#E5C158] font-black text-lg bg-cream">טוען את RiskScore...</div>`;
         return;
       }
-​
+
       if (!ui.currentUser) {
         app.innerHTML = renderAuthScreen() + renderLeagueModal();
         return;
       }
-​
+
       const member = ensureUserRecord(ui.currentUser);
       if (!member) {
         app.innerHTML = `<div class="min-h-screen flex items-center justify-center text-[#E5C158] font-black text-lg bg-cream">טוען נתוני ליגה...</div>`;
@@ -7898,7 +7903,7 @@
         return;
       }
       checkAndGrantSafetyAllowance(member);
-​
+
       let content = '';
       if (ui.tab === 'dashboard') content = renderDashboard(member);
       else if (ui.tab === 'live') content = renderLiveTab(member);
@@ -7910,10 +7915,10 @@
       else if (ui.tab === 'rules') content = renderRulesTab();
       else if (ui.tab === 'admin') content = renderAdminTab();
       else content = renderDashboard(member);
-​
+
       const totalBadges = (ui.unreadChatCount || 0) + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
       document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore — הודעה חדשה` : 'RiskScore — זירת הניחושים של החברים 2026/27';
-​
+
       app.innerHTML = `
         ${renderHeader(member)}
         <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 pb-20">
@@ -7923,7 +7928,7 @@
         ${renderLeagueModal()}
       `;
     }
-​
+
     // Global Window Bindings for Event Handlers
     window.__setAuthMode = (m) => { ui.authMode = m; render(); };
     window.__handleEmailAuth = handleEmailAuth;
@@ -8034,7 +8039,7 @@
     window.__askDeleteLeague = () => { ui.confirmDeleteLeague = true; render(); };
     window.__cancelDeleteLeague = () => { ui.confirmDeleteLeague = false; render(); };
     window.__deleteCurrentLeague = () => deleteCurrentLeague();
-​
+
     // Auto-refresh live ESPN scores & dynamic odds every 60 seconds
     setInterval(() => {
       if (ui.currentUser) {
@@ -8051,10 +8056,11 @@
       const r = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
       copyTextFallback(r, 'חוקי האבטחה הועתקו!');
     };
-​
+
     window.__syncLive = () => syncLiveEspnData(true);
     initAuthListener();
     syncLiveEspnData(false);
     setInterval(() => syncLiveEspnData(false), 300000);
   </script>
 </body>
+</html>
