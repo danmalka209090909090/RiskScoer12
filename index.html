@@ -2723,10 +2723,15 @@
     function saveCloudPatch(patchObj) {
       saveLocalCache();
       if (firebaseReady && db && fbStoreMod && ui.currentUser && !ui.currentUser.isLocal) {
-        fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), patchObj, { merge: true }).catch((err) => {
-          console.warn('Firestore write failed:', err);
-          showToast('שגיאת סנכרון ענן: ' + (err?.code || err?.message || ''), 'red');
-        });
+        ui.pendingCloudWrites = (ui.pendingCloudWrites || 0) + 1;
+        fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), patchObj, { merge: true })
+          .catch((err) => {
+            console.warn('Firestore write failed:', err);
+            showToast('שגיאת סנכרון ענן: ' + (err?.code || err?.message || ''), 'red');
+          })
+          .finally(() => {
+            ui.pendingCloudWrites = Math.max(0, (ui.pendingCloudWrites || 1) - 1);
+          });
       }
     }
 
@@ -3469,6 +3474,9 @@
       try {
         const ref = fbStoreMod.doc(db, 'leagues', LEAGUE_ID);
         unsubCloud = fbStoreMod.onSnapshot(ref, (snap) => {
+          if ((ui.pendingCloudWrites || 0) > 0 && snap.metadata && !snap.metadata.hasPendingWrites) {
+            return;
+          }
           if (snap.exists()) {
             const data = snap.data();
             if (data) {
@@ -6546,6 +6554,7 @@
               <div>
                 <h3 class="text-lg font-black text-ink">${esc(match.home)} נגד ${esc(match.away)}</h3>
                 <div class="text-xs text-muted font-bold">יתרה זמינה: <span class="text-[#E5C158] tabular-nums font-black">${fmtMoney(maxAvailable)}</span></div>
+                ${existingBet ? `<div class="text-[11px] font-bold text-amber-300 mt-0.5">כבר יש הימור פתוח בשוק זה (${fmtMoney(existingBet.stake)}) — שליחה תחליף אותו</div>` : ''}
               </div>
               <button onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
             </div>
