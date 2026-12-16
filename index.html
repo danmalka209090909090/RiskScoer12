@@ -8401,27 +8401,12 @@
                       <button onclick="window.__settleMatch('${m.id}')" class="px-3.5 py-1.5 rounded-lg rose-btn text-xs font-black">סיים וחלק זכיות</button>
                     </div>
                   </div>
-                  <div class="pt-2.5 border-t border-[#213356]/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
-                    <label class="flex items-center justify-between gap-2 text-muted font-bold bg-[#101E3A]/60 rounded-lg px-2.5 py-1.5 border border-[#213356]">
-                      <span class="truncate">🏥 ${esc(m.home)}:</span>
-                      <select id="inj-h-${m.id}" class="rounded bg-[#0B162C] border border-[#213356] px-1.5 py-1 text-ink font-bold">
-                        <option value="0" ${Number((m.injuryImpact||{}).homeLevel||0)===0?'selected':''}>סגל מלא (0)</option>
-                        <option value="1" ${Number((m.injuryImpact||{}).homeLevel||0)===1?'selected':''}>חיסור קל (1)</option>
-                        <option value="2" ${Number((m.injuryImpact||{}).homeLevel||0)===2?'selected':''}>כוכב פצוע (2)</option>
-                        <option value="3" ${Number((m.injuryImpact||{}).homeLevel||0)===3?'selected':''}>מכת פציעות (3)</option>
-                      </select>
-                    </label>
-                    <label class="flex items-center justify-between gap-2 text-muted font-bold bg-[#101E3A]/60 rounded-lg px-2.5 py-1.5 border border-[#213356]">
-                      <span class="truncate">🏥 ${esc(m.away)}:</span>
-                      <select id="inj-a-${m.id}" class="rounded bg-[#0B162C] border border-[#213356] px-1.5 py-1 text-ink font-bold">
-                        <option value="0" ${Number((m.injuryImpact||{}).awayLevel||0)===0?'selected':''}>סגל מלא (0)</option>
-                        <option value="1" ${Number((m.injuryImpact||{}).awayLevel||0)===1?'selected':''}>חיסור קל (1)</option>
-                        <option value="2" ${Number((m.injuryImpact||{}).awayLevel||0)===2?'selected':''}>כוכב פצוע (2)</option>
-                        <option value="3" ${Number((m.injuryImpact||{}).awayLevel||0)===3?'selected':''}>מכת פציעות (3)</option>
-                      </select>
-                    </label>
-                    <input id="inj-note-${m.id}" type="text" value="${esc(((m.injuryImpact||{}).homeNote || (m.injuryImpact||{}).awayNote || ''))}" placeholder="הערת פציעות (למשל: חלוץ פצוע)" class="rounded-lg bg-[#101E3A] border border-[#213356] px-2.5 py-1.5 text-ink font-bold" />
-                    <button type="button" onclick="window.__updateMatchInjuries('${m.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black hover:bg-amber-500/30">עדכן פציעות ויחס</button>
+                  <div class="pt-2 border-t border-[#213356]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted font-bold">
+                    <span>🤖 פציעות וחיסורים (אוטומטי מ-ESPN): ${
+                      ((m.injuryImpact && (m.injuryImpact.homeLevel > 0 || m.injuryImpact.awayLevel > 0)))
+                        ? `<span class="text-amber-300">${esc(m.injuryImpact.homeNote || '')}${m.injuryImpact.homeNote && m.injuryImpact.awayNote ? ' • ' : ''}${esc(m.injuryImpact.awayNote || '')}</span>`
+                        : '<span class="text-emerald-300">סגל מלא / ללא חיסורים חריגים</span>'
+                    }</span>
                   </div>
                 </div>
               `).join('')}
