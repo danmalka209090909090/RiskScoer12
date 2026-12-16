@@ -320,6 +320,16 @@
       'maccabi tel-aviv': 'מכבי תל אביב',
       'hapoel beer sheva': 'הפועל באר שבע',
       "hapoel be'er sheva": 'הפועל באר שבע',
+      "hapoel be'er": 'הפועל באר שבע',
+      'hapoel beer': 'הפועל באר שבע',
+      "hapoel be'er-sheva": 'הפועל באר שבע',
+      'maccabi petah tikva': 'מכבי פתח תקווה',
+      'maccabi petach tikva': 'מכבי פתח תקווה',
+      'hapoel ramat gan': 'הפועל רמת גן',
+      'hapoel ramat-gan': 'הפועל רמת גן',
+      'hapoel ramat gan givatayim': 'הפועל רמת גן',
+      'kiryat shmona': 'עירוני קריית שמונה',
+      'hapoel petach tikva': 'הפועל פתח תקווה',
       'hapoel tel aviv': 'הפועל תל אביב',
       'hapoel tel-aviv': 'הפועל תל אביב',
       'beitar jerusalem': 'בית"ר ירושלים',
@@ -396,7 +406,7 @@
       'red bull salzburg': 'זלצבורג',
       'fc salzburg': 'זלצבורג',
       'salzburg': 'זלצבורג',
-      'shakhtar donetsk': 'שחטאר דונצק',
+      'shakhtar donetsk': 'שחטאר דונייצק',
       'bologna': 'בולוניה',
       'red star belgrade': 'הכוכב האדום בלגרד',
       'fk crvena zvezda': 'הכוכב האדום בלגרד',
@@ -484,10 +494,21 @@
     }
 
     function parseEspnStandings(json, leagueId) {
-      const entries = (json && json.children && json.children[0] && json.children[0].standings && json.children[0].standings.entries)
-        || (json && json.standings && json.standings.entries)
-        || [];
+      const children = (json && Array.isArray(json.children)) ? json.children : [];
+      let entries = [];
+      if (children.length) {
+        children.forEach(ch => {
+          const ce = ch && ch.standings && Array.isArray(ch.standings.entries) ? ch.standings.entries : [];
+          entries = entries.concat(ce);
+        });
+      } else if (json && json.standings && Array.isArray(json.standings.entries)) {
+        entries = json.standings.entries;
+      }
       if (!entries.length) return null;
+      const minTeams = leagueId === 'ucl' ? 36 : 14;
+      if (entries.length < minTeams) return null;
+      const espnSeason = Number((json && json.season && json.season.year) || (children[0] && children[0].standings && children[0].standings.season) || 0);
+      if (espnSeason && espnSeason < 2026) return null;
       const getStat = (stats, names) => {
         if (!Array.isArray(stats)) return 0;
         for (const nm of names) {
@@ -524,6 +545,9 @@
           form: (fb && fb.form) ? fb.form : ['נ', 'ת', 'נ', 'ה', 'נ'].slice(0, Math.min(5, Math.max(1, p)))
         };
       });
+      const fallbackPoolMaxP = Math.max(...fallbackPool.map(x => Number(x.p) || 0), 0);
+      const parsedMaxP = Math.max(...parsed.map(x => Number(x.p) || 0), 0);
+      if (leagueId === 'ipl' && parsedMaxP > fallbackPoolMaxP + 10) return null;
       parsed.sort((a, b) => a.pos - b.pos);
       return parsed;
     }
@@ -620,7 +644,7 @@
           uclScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${uclRange}`,
           uclStand: `https://site.api.espn.com/apis/v2/sports/soccer/uefa.champions/standings`,
           iplScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/isr.1/scoreboard?dates=${iplRange}`,
-          iplStand: `https://site.api.espn.com/apis/v2/sports/soccer/isr.1/standings`
+          iplStand: `https://site.api.espn.com/apis/v2/sports/soccer/isr.1/standings?season=2026`
         };
         const [uclScRes, uclStRes, iplScRes, iplStRes] = await Promise.allSettled([
           fetch(urls.uclScores).then(r => r.ok ? r.json() : null),
@@ -2398,13 +2422,6 @@
                   <div class="flex flex-col items-center text-center flex-1">
                     ${renderTeamLogo(featured.home, 'w-11 h-11 mb-1')}
                     <span class="text-xs font-black text-white">${esc(featured.home)}</span>
-                  </div>
-                  <span class="text-sm font-black text-gold-500">VS</span>
-                  <div class="flex flex-col items-center text-center flex-1">
-                    ${renderTeamLogo(featured.away, 'w-11 h-11 mb-1')}
-                    <span class="text-xs font-black text-white">${esc(featured.away)}</span>
-                  </div>
-                </div>
                   </div>
                   <span class="text-sm font-black text-gold-500">VS</span>
                   <div class="flex flex-col items-center text-center flex-1">
