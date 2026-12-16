@@ -276,6 +276,21 @@
       "לידס יונייטד": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/5dqfOKpjjW6EwTAx_FysKQ_500x500.png",
       "סנדרלנד": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/CQFeTfHrtxqgr3VKWtTwfA_500x500.png",
       "איפסוויץ' טאון": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/56vquJBk5U16Dng7txLXCw_500x500.png",
+      "ברדפורד סיטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/WTGe-Mn_8KX1wr0gix6eXQ_500x500.png",
+      "פליטווד טאון": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/MXVEanZM0TgubzEN1QZabw_500x500.png",
+      "וולברהמפטון": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/-WjHLbBIQO9xE2e2MW3OPQ_500x500.png",
+      "בריסטול סיטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/TdB6iSSRKPZ3diEBygOi_A_500x500.png",
+      "מידלסברו": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/tSAATe0_UkCtEX0hgEdyTg_500x500.png",
+      "סטוק סיטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/T9sIbS6mr9BuRKY6y4FFLA_500x500.png",
+      "נוריץ' סיטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/rdYUHHFDGi3FoPorBG8o1w_500x500.png",
+      "בלקפול": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/26dWWcdpCiRwnKoCLpX_JA_500x500.png",
+      "דפורטיבו אה קורוניה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/24AIbS9gqrkm2oS_PKqKEw_500x500.png",
+      "מיורקה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/Ss21P4CUmigjrEtcoapjVg_500x500.png",
+      "ראיו מחדאונדה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/gkccagFw0CnECpQwJjUuvw_500x500.png",
+      "ריאל אבילה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/FYELki3Pv4VanZvZ2KyMrA_500x500.png",
+      "אנדורה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/IxBOdVGywq_1EIS83YhVmg_500x500.png",
+      "הפועל עכו": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/6nZJUgWrqGxwAZYj3GtjmQ_500x500.png",
+      "עירוני נשר": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/1kO15tQ1UX4mpc4FXgAOVA_500x500.png" ,
       "קובנטרי סיטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/KHpmY4tIwqiutl8Cfl0MAw_500x500.png",
       // UEFA Champions League 2026/27 (All 36 Clubs)
       "ריאל מדריד": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/Th4fAVAZeCJWRcKoLW7koA_500x500.png",
@@ -721,7 +736,7 @@
       'hapoel petach tikva': 'הפועל פתח תקווה',
       'hapoel tel aviv': 'הפועל תל אביב',
       'hapoel tel-aviv': 'הפועל תל אביב',
-      'beitar jerusalem': 'בית"ר ירושלים',
+      'beitar jerusalem': 'בית\"ר ירושלים',
       'maccabi haifa': 'מכבי חיפה',
       'maccabi netanya': 'מכבי נתניה',
       'bnei sakhnin': 'בני סכנין',
@@ -881,11 +896,12 @@
       { pos: 35, team: "הפועל באר שבע", p: 6, w: 0, d: 1, l: 5, gf: 3, ga: 15, pts: 1 }
     ];
     const LIVE_STANDINGS = { ipl: null, ucl: null, epl: null, laliga: null, uel: null };
-    const LIVE_ESPN_MATCHES = { ipl: [], ucl: [], epl: [], laliga: [], uel: [] };
+    const LIVE_ESPN_MATCHES = { ipl: [], ucl: [], epl: [], laliga: [], uel: [], il_cup: [], cdr: [], efl_cup: [], fa_cup: [] };
     let espnSyncState = { loading: false, lastSyncAt: null, error: null, iplCount: 0, uclCount: 0, autoRoundPicked: false };
 
+    const ALL_COMPETITION_IDS = ['ipl', 'ucl', 'epl', 'laliga', 'uel', 'il_cup', 'cdr', 'efl_cup', 'fa_cup'];
     function getEnabledLeagues() {
-      return (Array.isArray(state.enabledLeagues) && state.enabledLeagues.length) ? state.enabledLeagues : ['ipl', 'ucl', 'epl', 'laliga', 'uel'];
+      return (Array.isArray(state.enabledLeagues) && state.enabledLeagues.length) ? state.enabledLeagues : ALL_COMPETITION_IDS;
     }
 
     function getStandingsList(leagueId) {
@@ -1084,7 +1100,11 @@
       const eplPool = (LIVE_ESPN_MATCHES.epl && LIVE_ESPN_MATCHES.epl.length) ? LIVE_ESPN_MATCHES.epl : INITIAL_MATCHES.filter(m => m.league === 'epl');
       const laligaPool = (LIVE_ESPN_MATCHES.laliga && LIVE_ESPN_MATCHES.laliga.length) ? LIVE_ESPN_MATCHES.laliga : INITIAL_MATCHES.filter(m => m.league === 'laliga');
       const uelPool = (LIVE_ESPN_MATCHES.uel && LIVE_ESPN_MATCHES.uel.length) ? LIVE_ESPN_MATCHES.uel : INITIAL_MATCHES.filter(m => m.league === 'uel');
-      const combined = [...iplPool, ...uclPool, ...eplPool, ...laligaPool, ...uelPool];
+      const ilCupPool = (LIVE_ESPN_MATCHES.il_cup && LIVE_ESPN_MATCHES.il_cup.length) ? LIVE_ESPN_MATCHES.il_cup : INITIAL_MATCHES.filter(m => m.league === 'il_cup');
+      const cdrPool = (LIVE_ESPN_MATCHES.cdr && LIVE_ESPN_MATCHES.cdr.length) ? LIVE_ESPN_MATCHES.cdr : INITIAL_MATCHES.filter(m => m.league === 'cdr');
+      const eflPool = (LIVE_ESPN_MATCHES.efl_cup && LIVE_ESPN_MATCHES.efl_cup.length) ? LIVE_ESPN_MATCHES.efl_cup : INITIAL_MATCHES.filter(m => m.league === 'efl_cup');
+      const faPool = (LIVE_ESPN_MATCHES.fa_cup && LIVE_ESPN_MATCHES.fa_cup.length) ? LIVE_ESPN_MATCHES.fa_cup : INITIAL_MATCHES.filter(m => m.league === 'fa_cup');
+      const combined = [...iplPool, ...uclPool, ...eplPool, ...laligaPool, ...uelPool, ...ilCupPool, ...cdrPool, ...eflPool, ...faPool];
       // Preserve any match that already has user bets even if not in current window
       const betMatchIds = new Set((state.bets || []).map(b => b.matchId));
       (state.matches || []).forEach(m => {
@@ -1124,9 +1144,12 @@
           laligaScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard?dates=${laligaRange}`,
           laligaStand: `https://site.api.espn.com/apis/v2/sports/soccer/esp.1/standings?season=2026`,
           uelScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard?dates=${uclRange}`,
-          uelStand: `https://site.api.espn.com/apis/v2/sports/soccer/uefa.europa/standings`
+          uelStand: `https://site.api.espn.com/apis/v2/sports/soccer/uefa.europa/standings`,
+          cdrScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/esp.copa_del_rey/scoreboard?dates=${eplRange}`,
+          eflScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.league_cup/scoreboard?dates=${eplRange}`,
+          faScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.fa/scoreboard?dates=${uclRange}`
         };
-        const [uclScRes, uclStRes, iplScRes, iplStRes, eplScRes, eplStRes, laligaScRes, laligaStRes, uelScRes, uelStRes] = await Promise.allSettled([
+        const [uclScRes, uclStRes, iplScRes, iplStRes, eplScRes, eplStRes, laligaScRes, laligaStRes, uelScRes, uelStRes, cdrScRes, eflScRes, faScRes] = await Promise.allSettled([
           fetch(urls.uclScores).then(r => r.ok ? r.json() : null),
           fetch(urls.uclStand).then(r => r.ok ? r.json() : null),
           fetch(urls.iplScores).then(r => r.ok ? r.json() : null),
@@ -1136,7 +1159,10 @@
           fetch(urls.laligaScores).then(r => r.ok ? r.json() : null),
           fetch(urls.laligaStand).then(r => r.ok ? r.json() : null),
           fetch(urls.uelScores).then(r => r.ok ? r.json() : null),
-          fetch(urls.uelStand).then(r => r.ok ? r.json() : null)
+          fetch(urls.uelStand).then(r => r.ok ? r.json() : null),
+          fetch(urls.cdrScores).then(r => r.ok ? r.json() : null),
+          fetch(urls.eflScores).then(r => r.ok ? r.json() : null),
+          fetch(urls.faScores).then(r => r.ok ? r.json() : null)
         ]);
         if (uclStRes.status === 'fulfilled' && uclStRes.value) {
           const parsed = parseEspnStandings(uclStRes.value, 'ucl');
@@ -1197,6 +1223,18 @@
             LIVE_ESPN_MATCHES.uel = parsed;
             espnSyncState.uelCount = parsed.length;
           }
+        }
+        if (cdrScRes.status === 'fulfilled' && cdrScRes.value) {
+          const parsed = parseEspnScoreboard(cdrScRes.value, 'cdr');
+          if (parsed.length) { LIVE_ESPN_MATCHES.cdr = parsed; }
+        }
+        if (eflScRes.status === 'fulfilled' && eflScRes.value) {
+          const parsed = parseEspnScoreboard(eflScRes.value, 'efl_cup');
+          if (parsed.length) { LIVE_ESPN_MATCHES.efl_cup = parsed; }
+        }
+        if (faScRes.status === 'fulfilled' && faScRes.value) {
+          const parsed = parseEspnScoreboard(faScRes.value, 'fa_cup');
+          if (parsed.length) { LIVE_ESPN_MATCHES.fa_cup = parsed; }
         }
         const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
         state.matches = mergeAllMatches(prevMap);
@@ -1351,7 +1389,42 @@
       { id: "ucl_r8_15", league: "ucl", round: 8, home: "סלובן ברטיסלאבה", away: "אינטר מילאנו", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "טהלנה פולה", status: "open", homeScore: null, awayScore: null, odds: { home: 11.00, draw: 6.00, away: 1.22, over: 1.55, under: 2.35, bttsYes: 2.10, bttsNo: 1.68 }, intel: "אינטר צפויה לאסוף 3 נקודות קלות." },
       { id: "ucl_r8_16", league: "ucl", round: 8, home: "פ.ס.וו. איינדהובן", away: "שטוטגרט", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "פיליפס", status: "open", homeScore: null, awayScore: null, odds: { home: 2.30, draw: 3.45, away: 2.90, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "קרב הדוק על כרטיס לפלייאוף." },
       { id: "ucl_r8_17", league: "ucl", round: 8, home: "ליברפול", away: "לאנס", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "אנפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.25, draw: 5.80, away: 10.00, over: 1.52, under: 2.40, bttsYes: 1.95, bttsNo: 1.80 }, intel: "ליברפול רוצה לסגור טופ-8 באנפילד." },
-      { id: "ucl_r8_18", league: "ucl", round: 8, home: "מנצ'סטר סיטי", away: "ספורטינג ליסבון", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "אתיחאד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.52, draw: 4.30, away: 5.50, over: 1.60, under: 2.25, bttsYes: 1.68, bttsNo: 2.10 }, intel: "משחק נעילה חם באתיחאד בין סיטי לספורטינג!" }
+      { id: "ucl_r8_18", league: "ucl", round: 8, home: "מנצ'סטר סיטי", away: "ספורטינג ליסבון", dateLabel: "רביעי 27.01 • 22:00", kickoffIso: "2027-01-27T22:00:00+02:00", stadium: "אתיחאד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.52, draw: 4.30, away: 5.50, over: 1.60, under: 2.25, bttsYes: 1.68, bttsNo: 2.10 }, intel: "משחק נעילה חם באתיחאד בין סיטי לספורטינג!" },
+
+      // גביע הליגה אנגליה (EFL Cup 2026/27 — Quarter-Finals, Dec 15–17, 2026)
+      { id: "efl_qf_1", league: "efl_cup", round: 4, home: "מנצ'סטר סיטי", away: "ברדפורד סיטי", dateLabel: "15.12 • 22:00", kickoffIso: "2026-12-15T22:00:00+02:00", stadium: "אתיחאד", status: "finished", homeScore: 5, awayScore: 0, odds: { home: 1.08, draw: 9.50, away: 22.00, over: 1.38, under: 2.85, bttsYes: 2.35, bttsNo: 1.55 }, intel: "רבע גמר גביע הליגה — סיטי הביסה 5:0." },
+      { id: "efl_qf_2", league: "efl_cup", round: 4, home: "קריסטל פאלאס", away: "סנדרלנד", dateLabel: "רביעי 16.12 • 21:30", kickoffIso: "2026-12-16T21:30:00+02:00", stadium: "סלהרסט פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 1.80, draw: 3.60, away: 4.20, over: 1.80, under: 1.95, bttsYes: 1.78, bttsNo: 1.98 }, intel: "רבע גמר גביע הליגה האנגלי בסלהרסט פארק." },
+      { id: "efl_qf_3", league: "efl_cup", round: 4, home: "ליברפול", away: "בורנמות'", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "אנפילד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.42, draw: 4.60, away: 6.80, over: 1.55, under: 2.35, bttsYes: 1.70, bttsNo: 2.08 }, intel: "רבע גמר גביע הליגה — ליברפול מארחת את בורנמות' באנפילד." },
+      { id: "efl_qf_4", league: "efl_cup", round: 4, home: "פליטווד טאון", away: "אברטון", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "הייבורי", status: "open", homeScore: null, awayScore: null, odds: { home: 7.50, draw: 4.50, away: 1.38, over: 1.72, under: 2.05, bttsYes: 1.95, bttsNo: 1.80 }, intel: "רבע גמר גביע הליגה — אברטון יוצאת לפליטווד." },
+
+      // גביע המלך הספרדי (Copa del Rey 2026/27 — Round of 32, Dec 16–17, 2026)
+      { id: "cdr_r32_1", league: "cdr", round: 32, home: "ז'ירונה", away: "דפורטיבו אלאבס", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מונטיליבי", status: "open", homeScore: null, awayScore: null, odds: { home: 1.85, draw: 3.50, away: 4.10, over: 1.82, under: 1.92, bttsYes: 1.78, bttsNo: 1.98 }, intel: "32 האחרונות בגביע המלך הספרדי." },
+      { id: "cdr_r32_2", league: "cdr", round: 32, home: "ראוס רדיס", away: "ריאל סוסיאדד", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מוניסיפל", status: "open", homeScore: null, awayScore: null, odds: { home: 9.00, draw: 5.00, away: 1.30, over: 1.68, under: 2.10, bttsYes: 2.05, bttsNo: 1.72 }, intel: "סוסיאדד פותחת את הקמפיין בגביע המלך." },
+      { id: "cdr_r32_3", league: "cdr", round: 32, home: "ארוסה", away: "אתלטיקו מדריד", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "אה לומבה", status: "open", homeScore: null, awayScore: null, odds: { home: 14.00, draw: 6.50, away: 1.15, over: 1.50, under: 2.45, bttsYes: 2.25, bttsNo: 1.58 }, intel: "אתלטיקו מדריד מתארחת בגביע המלך." },
+      { id: "cdr_r32_4", league: "cdr", round: 32, home: "סנט אנדרו", away: "ולנסיה", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "נרסיס סאלה", status: "open", homeScore: null, awayScore: null, odds: { home: 6.50, draw: 4.20, away: 1.45, over: 1.75, under: 2.00, bttsYes: 1.90, bttsNo: 1.85 }, intel: "ולנסיה במשחק חוץ בקטאלוניה." },
+      { id: "cdr_r32_5", league: "cdr", round: 32, home: "אתלטיק בילבאו", away: "גרנדה", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "סן ממס", status: "open", homeScore: null, awayScore: null, odds: { home: 1.38, draw: 4.50, away: 7.50, over: 1.72, under: 2.05, bttsYes: 1.92, bttsNo: 1.82 }, intel: "מחזיקת הגביע המסורתית מארחת בסן ממס." },
+      { id: "cdr_r32_6", league: "cdr", round: 32, home: "ריאל אבילה", away: "ריאל מדריד", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "אדולפו סוארס", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 18.00, draw: 8.00, away: 1.10, over: 1.42, under: 2.70, bttsYes: 2.35, bttsNo: 1.55 }, intel: "ריאל מדריד נכנסת לגביע המלך הספרדי." },
+
+      // גביע המדינה בישראל (סיבוב ח' — Dec 24–26, 2026)
+      { id: "il_cup_8_1", league: "il_cup", round: 8, home: "הפועל עכו", away: "מכבי אחי נצרת", dateLabel: "חמישי 24.12 • 19:00", kickoffIso: "2026-12-24T19:00:00+02:00", stadium: "עכו", status: "open", homeScore: null, awayScore: null, odds: { home: 1.75, draw: 3.40, away: 4.40, over: 1.90, under: 1.85, bttsYes: 1.85, bttsNo: 1.90 }, intel: "סיבוב ח' בגביע המדינה." },
+      { id: "il_cup_8_2", league: "il_cup", round: 8, home: "עירוני נשר", away: "מכבי בני ריינה", dateLabel: "חמישי 24.12 • 19:00", kickoffIso: "2026-12-24T19:00:00+02:00", stadium: "נשר", status: "open", homeScore: null, awayScore: null, odds: { home: 5.50, draw: 3.90, away: 1.55, over: 1.80, under: 1.95, bttsYes: 1.90, bttsNo: 1.85 }, intel: "ריינה מתארחת בנשר." },
+      { id: "il_cup_8_3", league: "il_cup", round: 8, home: "מכבי קריית מלאכי", away: "עירוני טבריה", dateLabel: "חמישי 24.12 • 19:00", kickoffIso: "2026-12-24T19:00:00+02:00", stadium: "קריית מלאכי", status: "open", homeScore: null, awayScore: null, odds: { home: 6.20, draw: 4.10, away: 1.48, over: 1.75, under: 2.00, bttsYes: 1.95, bttsNo: 1.80 }, intel: "טבריה מליגת העל יוצאת לקריית מלאכי." },
+      { id: "il_cup_8_4", league: "il_cup", round: 8, home: "מכבי נתניה", away: "הפועל כפר סבא", dateLabel: "שישי 25.12 • 14:00", kickoffIso: "2026-12-25T14:00:00+02:00", stadium: "מרים", status: "open", homeScore: null, awayScore: null, odds: { home: 1.38, draw: 4.50, away: 7.20, over: 1.68, under: 2.10, bttsYes: 1.92, bttsNo: 1.82 }, intel: "נתניה מארחת את כפר סבא מהלאומית." },
+      { id: "il_cup_8_5", league: "il_cup", round: 8, home: "הפועל ירושלים", away: "הפועל חיפה", dateLabel: "שישי 25.12 • 14:00", kickoffIso: "2026-12-25T14:00:00+02:00", stadium: "טדי", status: "open", homeScore: null, awayScore: null, odds: { home: 2.35, draw: 3.15, away: 2.95, over: 1.95, under: 1.80, bttsYes: 1.82, bttsNo: 1.92 }, intel: "מפגש על טהרת ליגת העל בטדי." },
+      { id: "il_cup_8_6", league: "il_cup", round: 8, home: "בני סכנין", away: "הפועל באר שבע", dateLabel: "שבת 26.12 • 15:00", kickoffIso: "2026-12-26T15:00:00+02:00", stadium: "דוחא", status: "open", homeScore: null, awayScore: null, odds: { home: 4.40, draw: 3.55, away: 1.75, over: 1.85, under: 1.90, bttsYes: 1.82, bttsNo: 1.92 }, intel: "באר שבע מתארחת בדוחא בשבת." },
+      { id: "il_cup_8_7", league: "il_cup", round: 8, home: "מכבי חיפה", away: "הפועל רעננה", dateLabel: "שבת 26.12 • 17:30", kickoffIso: "2026-12-26T17:30:00+02:00", stadium: "סמי עופר", status: "open", homeScore: null, awayScore: null, odds: { home: 1.22, draw: 5.80, away: 11.00, over: 1.55, under: 2.35, bttsYes: 2.10, bttsNo: 1.68 }, intel: "מכבי חיפה פייבוריטית ברורה בסמי עופר." },
+      { id: "il_cup_8_8", league: "il_cup", round: 8, home: "בית\"ר ירושלים", away: "מ.ס. אשדוד", dateLabel: "שבת 26.12 • 19:00", kickoffIso: "2026-12-26T19:00:00+02:00", stadium: "טדי", status: "open", homeScore: null, awayScore: null, odds: { home: 1.62, draw: 3.80, away: 4.90, over: 1.72, under: 2.05, bttsYes: 1.75, bttsNo: 2.00 }, intel: "בית\"ר מארחת את אשדוד בטדי." },
+      { id: "il_cup_8_9", league: "il_cup", round: 8, home: "הפועל תל אביב", away: "מכבי תל אביב", dateLabel: "שבת 26.12 • 20:00", kickoffIso: "2026-12-26T20:00:00+02:00", stadium: "בלומפילד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 3.15, draw: 3.35, away: 2.15, over: 1.72, under: 2.05, bttsYes: 1.65, bttsNo: 2.15 }, intel: "הדרבי התל-אביבי הגדול בסיבוב ח' של גביע המדינה!" },
+
+      // FA Cup אנגליה (2026/27 — 3rd Round, Jan 8–11, 2027)
+      { id: "fa_r3_1", league: "fa_cup", round: 3, home: "וולברהמפטון", away: "אברטון", dateLabel: "שישי 08.01 • 21:30", kickoffIso: "2027-01-08T21:30:00+02:00", stadium: "מוליניו", status: "open", homeScore: null, awayScore: null, odds: { home: 2.45, draw: 3.25, away: 2.85, over: 1.88, under: 1.88, bttsYes: 1.78, bttsNo: 1.98 }, intel: "סיבוב 3 בגביע ה-FA האנגלי." },
+      { id: "fa_r3_2", league: "fa_cup", round: 3, home: "ברדפורד סיטי", away: "ארסנל", dateLabel: "שישי 08.01 • 21:45", kickoffIso: "2027-01-08T21:45:00+02:00", stadium: "ואלי פארייד", status: "open", homeScore: null, awayScore: null, odds: { home: 12.00, draw: 6.20, away: 1.20, over: 1.52, under: 2.40, bttsYes: 2.05, bttsNo: 1.72 }, intel: "ארסנל יוצאת לברדפורד בסיבוב ה-3." },
+      { id: "fa_r3_3", league: "fa_cup", round: 3, home: "ברייטון", away: "פולהאם", dateLabel: "שבת 09.01 • 17:00", kickoffIso: "2027-01-09T17:00:00+02:00", stadium: "אמקס", status: "open", homeScore: null, awayScore: null, odds: { home: 1.65, draw: 3.85, away: 4.80, over: 1.68, under: 2.12, bttsYes: 1.68, bttsNo: 2.10 }, intel: "מפגש פרמייר ליג טהור בגביע." },
+      { id: "fa_r3_4", league: "fa_cup", round: 3, home: "ליברפול", away: "נוטינגהאם פורסט", dateLabel: "שבת 09.01 • 19:15", kickoffIso: "2027-01-09T19:15:00+02:00", stadium: "אנפילד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.38, draw: 4.80, away: 7.50, over: 1.58, under: 2.30, bttsYes: 1.80, bttsNo: 1.95 }, intel: "ליברפול מארחת את פורסט באנפילד." },
+      { id: "fa_r3_5", league: "fa_cup", round: 3, home: "קריסטל פאלאס", away: "לידס יונייטד", dateLabel: "שבת 09.01 • 19:45", kickoffIso: "2027-01-09T19:45:00+02:00", stadium: "סלהרסט פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 2.55, draw: 3.30, away: 2.65, over: 1.82, under: 1.92, bttsYes: 1.72, bttsNo: 2.05 }, intel: "קרב שקול בלונדון." },
+      { id: "fa_r3_6", league: "fa_cup", round: 3, home: "מנצ'סטר סיטי", away: "אקסטר סיטי", dateLabel: "שבת 09.01 • 22:00", kickoffIso: "2027-01-09T22:00:00+02:00", stadium: "אתיחאד", status: "open", homeScore: null, awayScore: null, odds: { home: 1.08, draw: 10.00, away: 20.00, over: 1.35, under: 3.00, bttsYes: 2.30, bttsNo: 1.55 }, intel: "סיטי פייבוריטית מוחלטת בבית." },
+      { id: "fa_r3_7", league: "fa_cup", round: 3, home: "טוטנהאם", away: "מנספילד טאון", dateLabel: "ראשון 10.01 • 15:30", kickoffIso: "2027-01-10T15:30:00+02:00", stadium: "טוטנהאם הוטספר", status: "open", homeScore: null, awayScore: null, odds: { home: 1.15, draw: 7.50, away: 14.00, over: 1.45, under: 2.60, bttsYes: 2.10, bttsNo: 1.68 }, intel: "טוטנהאם מארחת את מנספילד." },
+      { id: "fa_r3_8", league: "fa_cup", round: 3, home: "מנצ'סטר יונייטד", away: "צ'לסי", dateLabel: "ראשון 10.01 • 18:30", kickoffIso: "2027-01-10T18:30:00+02:00", stadium: "אולד טראפורד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 3.10, draw: 3.45, away: 2.20, over: 1.62, under: 2.20, bttsYes: 1.60, bttsNo: 2.25 }, intel: "המשחק המרכזי של סיבוב 3 ב-FA Cup באולד טראפורד!" }
     ];
 
     const QUICK_ROASTS = [
@@ -1395,7 +1468,7 @@
       return {
         leagueId: LEAGUE_ID,
         leagueName: 'ליגת החבר׳ה',
-        enabledLeagues: ['ipl', 'ucl', 'epl', 'laliga', 'uel'],
+        enabledLeagues: ['ipl', 'ucl', 'epl', 'laliga', 'uel', 'il_cup', 'cdr', 'efl_cup', 'fa_cup'],
         adminEmail: ADMIN_EMAIL,
         whatsappPhone: '',
         lastWhatsappRound: null,
@@ -1447,6 +1520,10 @@
       selectedEplRound: 16,
       selectedLaligaRound: 17,
       selectedUelRound: 7,
+      selectedIlCupRound: 8,
+      selectedCdrRound: 32,
+      selectedEflCupRound: 4,
+      selectedFaCupRound: 3,
       selectedLeague: 'all', // 'all' | 'ipl' | 'ucl'
       leagueTableView: 'ipl', // 'ipl' | 'ucl'
       expandedIntel: {},
@@ -1561,9 +1638,14 @@
       registerMyLeague(LEAGUE_ID, data.leagueName || state.leagueName || LEAGUE_ID);
       const myUid = ui.currentUser ? ui.currentUser.uid : null;
 
-      const enabledLeagues = Array.isArray(data.enabledLeagues) && data.enabledLeagues.length
-        ? data.enabledLeagues
-        : (state.enabledLeagues || base.enabledLeagues);
+      let enabledLeagues = Array.isArray(data.enabledLeagues) && data.enabledLeagues.length
+        ? [...data.enabledLeagues]
+        : [...(state.enabledLeagues || base.enabledLeagues)];
+      if (LEAGUE_ID === DEFAULT_LEAGUE_ID) {
+        ['il_cup', 'cdr', 'efl_cup', 'fa_cup'].forEach(cId => {
+          if (!enabledLeagues.includes(cId)) enabledLeagues.push(cId);
+        });
+      }
       state = {
         ...base,
         leagueName: data.leagueName || state.leagueName || base.leagueName,
@@ -1900,6 +1982,26 @@
           src: 'https://commons.wikimedia.org/wiki/Special:FilePath/UEFA_Europa_League_logo_(2024_version).svg?width=120',
           alt: 'הליגה האירופית',
           fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        },
+        il_cup: {
+          src: 'https://he.wikipedia.org/wiki/Special:FilePath/Logo_winner_ligat.png?width=120',
+          alt: 'גביע המדינה',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 01-10 0V4zM12 14v5M8 19h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
+        },
+        cdr: {
+          src: 'https://commons.wikimedia.org/wiki/Special:FilePath/LaLiga_logo_2023.svg?width=100',
+          alt: 'גביע המלך',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M5 17l-1.5-8 4.5 3 4-5.5 4 5.5 4.5-3L19 17H5z" stroke="currentColor" stroke-width="1.8"/></svg>`
+        },
+        efl_cup: {
+          src: 'https://a.espncdn.com/i/leaguelogos/soccer/500/23.png',
+          alt: 'גביע הליגה',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 01-10 0V4zM12 14v5M8 19h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
+        },
+        fa_cup: {
+          src: 'https://a.espncdn.com/i/leaguelogos/soccer/500/23.png',
+          alt: 'FA Cup',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 01-10 0V4zM12 14v5M8 19h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
         }
       };
       if (logos[lgId]) {
@@ -4356,6 +4458,14 @@
       if (availUelRounds.length && !availUelRounds.includes(ui.selectedUelRound)) {
         ui.selectedUelRound = availUelRounds[0];
       }
+      const availIlCupRounds = Array.from(new Set(state.matches.filter(m => m.league === 'il_cup').map(m => m.round))).sort((a, b) => a - b);
+      if (availIlCupRounds.length && !availIlCupRounds.includes(ui.selectedIlCupRound)) ui.selectedIlCupRound = availIlCupRounds[0];
+      const availCdrRounds = Array.from(new Set(state.matches.filter(m => m.league === 'cdr').map(m => m.round))).sort((a, b) => a - b);
+      if (availCdrRounds.length && !availCdrRounds.includes(ui.selectedCdrRound)) ui.selectedCdrRound = availCdrRounds[0];
+      const availEflCupRounds = Array.from(new Set(state.matches.filter(m => m.league === 'efl_cup').map(m => m.round))).sort((a, b) => a - b);
+      if (availEflCupRounds.length && !availEflCupRounds.includes(ui.selectedEflCupRound)) ui.selectedEflCupRound = availEflCupRounds[0];
+      const availFaCupRounds = Array.from(new Set(state.matches.filter(m => m.league === 'fa_cup').map(m => m.round))).sort((a, b) => a - b);
+      if (availFaCupRounds.length && !availFaCupRounds.includes(ui.selectedFaCupRound)) ui.selectedFaCupRound = availFaCupRounds[0];
       const enabledLeagues = getEnabledLeagues();
       if (ui.selectedLeague !== 'all' && !enabledLeagues.includes(ui.selectedLeague)) {
         ui.selectedLeague = enabledLeagues.length === 1 ? enabledLeagues[0] : 'all';
@@ -4369,6 +4479,10 @@
         if (lg === 'epl' && ui.selectedEplRound && m.round !== ui.selectedEplRound) return false;
         if (lg === 'laliga' && ui.selectedLaligaRound && m.round !== ui.selectedLaligaRound) return false;
         if (lg === 'uel' && ui.selectedUelRound && m.round !== ui.selectedUelRound) return false;
+        if (lg === 'il_cup' && ui.selectedIlCupRound && m.round !== ui.selectedIlCupRound) return false;
+        if (lg === 'cdr' && ui.selectedCdrRound && m.round !== ui.selectedCdrRound) return false;
+        if (lg === 'efl_cup' && ui.selectedEflCupRound && m.round !== ui.selectedEflCupRound) return false;
+        if (lg === 'fa_cup' && ui.selectedFaCupRound && m.round !== ui.selectedFaCupRound) return false;
         return true;
       }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
       const filtered = roundMatches.filter(m => {
@@ -4398,7 +4512,15 @@
                         ? `מחזור ${ui.selectedLaligaRound} • לה ליגה 2026/27`
                         : ui.selectedLeague === 'uel'
                           ? `מחזור ${ui.selectedUelRound} • הליגה האירופית 2026/27`
-                          : `מחזור ${ui.selectedRound} • ליגת Winner 2026/27`}</span>
+                          : ui.selectedLeague === 'il_cup'
+                            ? `סיבוב ${ui.selectedIlCupRound} • גביע המדינה בישראל 2026/27`
+                            : ui.selectedLeague === 'cdr'
+                              ? `גביע המלך הספרדי 2026/27`
+                              : ui.selectedLeague === 'efl_cup'
+                                ? `גביע הליגה אנגליה 2026/27`
+                                : ui.selectedLeague === 'fa_cup'
+                                  ? `FA Cup אנגליה 2026/27`
+                                  : `מחזור ${ui.selectedRound} • ליגת Winner 2026/27`}</span>
               </div>
               <h1 class="font-display text-3xl sm:text-4xl font-black text-ink leading-tight mb-2">
                 סמן חכם. <span class="text-[#E5C158]">שמור על הקופה.</span>
@@ -4467,7 +4589,11 @@
                 { id: 'ucl', label: 'ליגת האלופות' },
                 { id: 'epl', label: 'פרמייר ליג' },
                 { id: 'laliga', label: 'לה ליגה' },
-                { id: 'uel', label: 'הליגה האירופית' }
+                { id: 'uel', label: 'הליגה האירופית' },
+                { id: 'il_cup', label: 'גביע המדינה' },
+                { id: 'cdr', label: 'גביע המלך' },
+                { id: 'efl_cup', label: 'גביע הליגה' },
+                { id: 'fa_cup', label: 'FA Cup' }
               ].filter(lg => enabledLeagues.includes(lg.id))
             ].map(lg => `
               <button onclick="window.__setLeague('${lg.id}')" class="px-3.5 py-2 rounded-xl whitespace-nowrap transition inline-flex items-center gap-2 ${ui.selectedLeague === lg.id ? 'rose-btn shadow-md' : 'bg-[#101E3A] text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">
@@ -4494,7 +4620,11 @@
                     enabledLeagues.includes('ucl') ? `אלופות מחזור ${ui.selectedUclRound}` : '',
                     enabledLeagues.includes('epl') ? `פרמייר ליג מחזור ${ui.selectedEplRound}` : '',
                     enabledLeagues.includes('laliga') ? `לה ליגה מחזור ${ui.selectedLaligaRound}` : '',
-                    enabledLeagues.includes('uel') ? `אירופית מחזור ${ui.selectedUelRound}` : ''
+                    enabledLeagues.includes('uel') ? `אירופית מחזור ${ui.selectedUelRound}` : '',
+                    enabledLeagues.includes('il_cup') ? 'גביע המדינה' : '',
+                    enabledLeagues.includes('cdr') ? 'גביע המלך' : '',
+                    enabledLeagues.includes('efl_cup') ? 'גביע הליגה' : '',
+                    enabledLeagues.includes('fa_cup') ? 'FA Cup' : ''
                   ].filter(Boolean).join(' • ');
                   return `
                     <span class="px-3 py-2 rounded-lg text-xs font-extrabold bg-[#101E3A] border border-[#213356] text-muted">
@@ -4534,6 +4664,34 @@
                   return getRounds('uel').map(r => `
                     <button onclick="window.__setUelRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black transition ${ui.selectedUelRound === r ? 'bg-[#D4AF37] text-[#091326]' : 'bg-[#101E3A] text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">
                       מחזור ${r}${roundTag('uel', r)}
+                    </button>
+                  `).join('');
+                }
+                if (ui.selectedLeague === 'il_cup') {
+                  return getRounds('il_cup').map(r => `
+                    <button onclick="window.__setIlCupRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black transition ${ui.selectedIlCupRound === r ? 'bg-[#D4AF37] text-[#091326]' : 'bg-[#101E3A] text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">
+                      סיבוב ${r}${roundTag('il_cup', r)}
+                    </button>
+                  `).join('');
+                }
+                if (ui.selectedLeague === 'cdr') {
+                  return getRounds('cdr').map(r => `
+                    <button onclick="window.__setCdrRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black transition ${ui.selectedCdrRound === r ? 'bg-[#D4AF37] text-[#091326]' : 'bg-[#101E3A] text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">
+                      שלב ${r}${roundTag('cdr', r)}
+                    </button>
+                  `).join('');
+                }
+                if (ui.selectedLeague === 'efl_cup') {
+                  return getRounds('efl_cup').map(r => `
+                    <button onclick="window.__setEflCupRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black transition ${ui.selectedEflCupRound === r ? 'bg-[#D4AF37] text-[#091326]' : 'bg-[#101E3A] text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">
+                      רבע גמר${roundTag('efl_cup', r)}
+                    </button>
+                  `).join('');
+                }
+                if (ui.selectedLeague === 'fa_cup') {
+                  return getRounds('fa_cup').map(r => `
+                    <button onclick="window.__setFaCupRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black transition ${ui.selectedFaCupRound === r ? 'bg-[#D4AF37] text-[#091326]' : 'bg-[#101E3A] text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">
+                      סיבוב ${r}${roundTag('fa_cup', r)}
                     </button>
                   `).join('');
                 }
@@ -4586,19 +4744,32 @@
       const isEpl = lg === 'epl';
       const isLaliga = lg === 'laliga';
       const isUel = lg === 'uel';
-      const lgBadgeCls = isUel
-        ? 'bg-[#3B210B] text-[#FDBA74] border-[#F97316]/35'
-        : isLaliga
-          ? 'bg-[#3B1522] text-[#FDA4AF] border-[#F43F5E]/35'
-          : isEpl
-            ? 'bg-[#241647] text-[#C4B5FD] border-[#8B5CF6]/35'
-            : isUcl
-              ? 'bg-[#162747] text-[#E2E8F0] border-[#263A61]'
-              : 'bg-[#162747] text-[#E5C158] border-[#D4AF37]/20';
-      const lgLabel = isUel ? 'הליגה האירופית' : isLaliga ? 'לה ליגה' : isEpl ? 'פרמייר ליג' : isUcl ? 'ליגת האלופות' : 'ליגת העל';
+      const isIlCup = lg === 'il_cup';
+      const isCdr = lg === 'cdr';
+      const isEflCup = lg === 'efl_cup';
+      const isFaCup = lg === 'fa_cup';
+      const lgBadgeCls = isIlCup
+        ? 'bg-[#0F2A4A] text-[#93C5FD] border-[#3B82F6]/40'
+        : isCdr
+          ? 'bg-[#45121B] text-[#FCA5A5] border-[#EF4444]/40'
+          : isEflCup
+            ? 'bg-[#0F332B] text-[#6EE7B7] border-[#10B981]/40'
+            : isFaCup
+              ? 'bg-[#2E103B] text-[#E9D5FF] border-[#A855F7]/40'
+              : isUel
+                ? 'bg-[#3B210B] text-[#FDBA74] border-[#F97316]/35'
+                : isLaliga
+                  ? 'bg-[#3B1522] text-[#FDA4AF] border-[#F43F5E]/35'
+                  : isEpl
+                    ? 'bg-[#241647] text-[#C4B5FD] border-[#8B5CF6]/35'
+                    : isUcl
+                      ? 'bg-[#162747] text-[#E2E8F0] border-[#263A61]'
+                      : 'bg-[#162747] text-[#E5C158] border-[#D4AF37]/20';
+      const lgLabel = isIlCup ? 'גביע המדינה' : isCdr ? 'גביע המלך' : isEflCup ? 'גביע הליגה' : isFaCup ? 'FA Cup' : isUel ? 'הליגה האירופית' : isLaliga ? 'לה ליגה' : isEpl ? 'פרמייר ליג' : isUcl ? 'ליגת האלופות' : 'ליגת העל';
+      const borderClr = isIlCup ? 'border-r-[#3B82F6]' : isCdr ? 'border-r-[#EF4444]' : isEflCup ? 'border-r-[#10B981]' : isFaCup ? 'border-r-[#A855F7]' : isUel ? 'border-r-[#F97316]' : isLaliga ? 'border-r-[#F43F5E]' : isEpl ? 'border-r-[#A78BFA]' : isUcl ? 'border-r-[#60A5FA]' : 'border-r-[#D4AF37]';
 
       return `
-        <div class="card-surface rounded-xl p-4 transition hover:border-[#D4AF37]/60 border-r-4 ${isUel ? 'border-r-[#F97316]' : isLaliga ? 'border-r-[#F43F5E]' : isEpl ? 'border-r-[#A78BFA]' : isUcl ? 'border-r-[#60A5FA]' : 'border-r-[#D4AF37]'}">
+        <div class="card-surface rounded-xl p-4 transition hover:border-[#D4AF37]/60 border-r-4 ${borderClr}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted">
               <span class="px-2 py-0.5 rounded border text-[11px] font-black ${lgBadgeCls}">${lgLabel}</span>
@@ -5734,7 +5905,11 @@
                       { id: 'ucl', label: 'ליגת האלופות' },
                       { id: 'epl', label: 'פרמייר ליג' },
                       { id: 'laliga', label: 'לה ליגה' },
-                      { id: 'uel', label: 'הליגה האירופית' }
+                      { id: 'uel', label: 'הליגה האירופית' },
+                      { id: 'il_cup', label: 'גביע המדינה' },
+                      { id: 'cdr', label: 'גביע המלך' },
+                      { id: 'efl_cup', label: 'גביע הליגה' },
+                      { id: 'fa_cup', label: 'FA Cup' }
                     ].map(opt => `
                       <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#0B162C] border border-[#213356] hover:border-[#D4AF37]/50 cursor-pointer select-none">
                         <input type="checkbox" value="${opt.id}" checked class="new-league-cb accent-[#D4AF37] w-4 h-4 rounded" />
@@ -5944,6 +6119,10 @@
     window.__setEplRound = (r) => { ui.selectedEplRound = r; render(); };
     window.__setLaligaRound = (r) => { ui.selectedLaligaRound = r; render(); };
     window.__setUelRound = (r) => { ui.selectedUelRound = r; render(); };
+    window.__setIlCupRound = (r) => { ui.selectedIlCupRound = r; render(); };
+    window.__setCdrRound = (r) => { ui.selectedCdrRound = r; render(); };
+    window.__setEflCupRound = (r) => { ui.selectedEflCupRound = r; render(); };
+    window.__setFaCupRound = (r) => { ui.selectedFaCupRound = r; render(); };
     window.__setLeague = (l) => { ui.selectedLeague = l; render(); };
     window.__setLeagueTable = (l) => { ui.leagueTableView = l; render(); };
     window.__setMatchFilter = (f) => { ui.matchFilter = f; render(); };
