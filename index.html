@@ -2871,7 +2871,7 @@
         showToast(`עודכן שלב במשולב: ${leg.matchLabel}`, 'green');
       } else {
         ui.parlayLegs.push(leg);
-        showToast(`נוסף לטופס קומבי (${ui.parlayLegs.length} משחקים)`, 'green');
+        showToast(`נוסף לטופס קומבו (${ui.parlayLegs.length} משחקים)`, 'green');
       }
       ui.parlayOpen = true;
       playTone('click');
@@ -2882,7 +2882,7 @@
     function quickAddCombo(matchId, pick) {
       const match = state.matches.find(m => m.id === matchId);
       if (!match || isMatchStarted(match) || match.status === 'finished') {
-        showToast('המשחק כבר התחיל — לא ניתן להוסיף לקומבי', 'red');
+        showToast('המשחק כבר התחיל — לא ניתן להוסיף לקומבו', 'red');
         return;
       }
       const dyn = getDynamicOdds(match);
@@ -2897,7 +2897,7 @@
         return;
       }
       if (existingIdx < 0 && ui.parlayLegs.length >= 10) {
-        showToast('מקסימום 10 משחקים בטופס קומבי', 'red');
+        showToast('מקסימום 10 משחקים בטופס קומבו', 'red');
         return;
       }
       const leg = {
@@ -2912,7 +2912,7 @@
       else ui.parlayLegs.push(leg);
       ui.parlayOpen = true;
       playTone('click');
-      showToast(`נוסף לקומבי: ${label} (${ui.parlayLegs.length} משחקים)`, 'green');
+      showToast(`נוסף לקומבו: ${label} (${ui.parlayLegs.length} משחקים)`, 'green');
       render();
     }
 
@@ -3289,7 +3289,7 @@
                 uid: member.uid,
                 type: 'payout',
                 amount: payout,
-                note: `זכייה בקומבי (${pBet.legs.length} משחקים • יחס ${Number(pBet.odds).toFixed(2)})`,
+                note: `זכייה בקומבו (${pBet.legs.length} משחקים • יחס ${Number(pBet.odds).toFixed(2)})`,
                 actor: 'מערכת',
                 createdAt: new Date().toISOString()
               });
@@ -3666,7 +3666,7 @@
             <div class="px-4 py-3 bg-[#0B162C] flex items-center justify-between cursor-pointer" onclick="window.__toggleParlayOpen()">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-[#D4AF37] text-[#091326] text-xs font-black tabular-nums">${ui.parlayLegs.length}</span>
-                <span class="text-sm font-black text-ink">טופס קומבי (משולב)</span>
+                <span class="text-sm font-black text-ink">טופס קומבו (משולב)</span>
                 <span class="text-xs font-black text-[#E5C158] tabular-nums">• יחס ${combinedOdds.toFixed(2)}</span>
               </div>
               <span class="text-xs font-extrabold text-muted">${ui.parlayOpen ? 'מזער ▼' : 'פתח ▲'}</span>
@@ -3674,7 +3674,7 @@
             ${ui.parlayOpen ? `
               <div class="p-4 space-y-3 bg-[#101E3A] max-h-[65vh] overflow-y-auto scrollbar-thin">
                 <div class="rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 px-3 py-2 text-[11px] font-bold text-[#F2D27A] leading-snug">
-                  חוק הקומבי: חייב לפגוע ב<strong>כל ${ui.parlayLegs.length} המשחקים</strong> כדי לזכות — פספוס אחד מפסיד את כל הטופס.
+                  חוק הקומבו: חייב לפגוע ב<strong>כל ${ui.parlayLegs.length} המשחקים</strong> כדי לזכות — פספוס אחד מפסיד את כל הטופס.
                 </div>
                 <div class="space-y-1.5">
                   ${ui.parlayLegs.map(leg => `
@@ -3701,7 +3701,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <button onclick="window.__submitParlay()" class="rose-btn flex-1 py-2.5 rounded-xl text-sm font-black" ${ui.parlayLegs.length < 2 ? 'disabled style="opacity:0.5"' : ''}>
-                    ${ui.parlayLegs.length < 2 ? 'בחר עוד משחק אחד לפחות' : `שלח קומבי (${ui.parlayLegs.length} משחקים)`}
+                    ${ui.parlayLegs.length < 2 ? 'בחר עוד משחק אחד לפחות' : `שלח קומבו (${ui.parlayLegs.length} משחקים)`}
                   </button>
                   <button onclick="window.__clearParlay()" class="px-3 py-2.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-bold text-muted hover:text-rose-300">נקה</button>
                 </div>
@@ -4120,15 +4120,15 @@
                   const inCombo = ui.parlayLegs.some(l => l.matchId === match.id && l.market === '1x2' && l.pick === pk);
                   const canCombo = !started && match.status !== 'finished';
                   return canCombo
-                    ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="לחץ להוספה לקומבי" class="px-2.5 py-1.5 rounded-lg border transition ${inCombo ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37] shadow-sm' : 'bg-cream border-[#213356] hover:border-[#D4AF37]/60 text-ink'}">${pk}: ${val.toFixed(2)}</button>`
+                    ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="לחץ להוספה לקומבו" class="px-2.5 py-1.5 rounded-lg border transition ${inCombo ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37] shadow-sm' : 'bg-cream border-[#213356] hover:border-[#D4AF37]/60 text-ink'}">${pk}: ${val.toFixed(2)}</button>`
                     : `<div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356]">${pk}: ${val.toFixed(2)}</div>`;
                 }).join('')}
               </div>
               ${match.status !== 'finished' ? `
                 <div class="flex items-center gap-1.5">
                   ${!started ? `
-                    <button type="button" onclick="window.__openBetModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] font-black text-xs whitespace-nowrap" title="בחר שוק מתקדם לקומבי">
-                      ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבי' : '+ קומבי'}
+                    <button type="button" onclick="window.__openBetModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] font-black text-xs whitespace-nowrap" title="בחר שוק מתקדם לקומבו">
+                      ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבו' : '+ קומבו'}
                     </button>
                   ` : ''}
                   <button onclick="window.__openBetModal('${match.id}')" class="px-4 py-2 rounded-xl ${started ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'rose-btn'} font-black text-xs sm:text-sm whitespace-nowrap">
