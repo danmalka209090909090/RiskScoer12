@@ -5474,13 +5474,24 @@
     function computeTournamentPickScore(picksObj, stageMatches) {
       let hits = 0;
       let finishedCount = 0;
+      let profit = 0;
       (stageMatches || []).forEach(m => {
         if (m.status !== 'finished' || m.homeScore === null || m.awayScore === null) return;
+        const pk = picksObj && picksObj[m.id];
         finishedCount++;
         const actual = m.homeScore > m.awayScore ? '1' : (m.homeScore < m.awayScore ? '2' : 'X');
-        if (picksObj && picksObj[m.id] === actual) hits++;
+        if (pk) {
+          const o = getDynamicOdds(m);
+          const odd = pk === '1' ? o.home : (pk === '2' ? o.away : o.draw);
+          if (pk === actual) {
+            hits++;
+            profit += Math.round(100 * (odd - 1));
+          } else {
+            profit -= 100;
+          }
+        }
       });
-      return { hits, finishedCount };
+      return { hits, profit, finishedCount };
     }
 
     function createTournament() {
@@ -5512,6 +5523,9 @@
         tiebreakerQuestion,
         tiebreakerAnswer: null,
         status: 'registration',
+        scoringMode: 'hits', // 'hits' (לפי מי מנצח) | 'profit' (לפי כמות רווח)
+        scoringVotes: {}, // { [uid]: 'hits' | 'profit' }
+        declinedUids: [],
         participants: [],
         pot: 0,
         currentStageIdx: 0,
@@ -5522,6 +5536,33 @@
       };
       saveCloudPatch({ tournament: state.tournament });
       showToast('הרשמה לטורניר האמצע נפתחה!', 'gold');
+      render();
+    }
+
+    function voteTournamentScoring(mode) {
+      const member = ensureUserRecord(ui.currentUser);
+      const trn = state.tournament;
+      if (!member || !trn || trn.status !== 'registration') return;
+      if (mode !== 'hits' && mode !== 'profit') return;
+      if (!trn.scoringVotes) trn.scoringVotes = {};
+      trn.scoringVotes[member.uid] = mode;
+      saveCloudPatch({ tournament: trn });
+      playTone('click');
+      showToast(mode === 'profit' ? 'הצבעת: לפי כמות רווח 💰' : 'הצבעת: לפי מי מנצח 🎯', 'gold');
+      render();
+    }
+
+    function declineTournament() {
+      const member = ensureUserRecord(ui.currentUser);
+      const trn = state.tournament;
+      if (!member || !trn || trn.status !== 'registration') return;
+      if (trn.participants.includes(member.uid)) {
+        leaveTournament();
+      }
+      if (!Array.isArray(trn.declinedUids)) trn.declinedUids = [];
+      if (!trn.declinedUids.includes(member.uid)) trn.declinedUids.push(member.uid);
+      saveCloudPatch({ tournament: trn });
+      showToast('סימנת שאתה לא נכנס הפעם.', 'gold');
       render();
     }
 
@@ -5536,6 +5577,7 @@
       }
       member.balance = (member.balance || 0) - trn.entryFee;
       trn.participants.push(member.uid);
+      if (Array.isArray(trn.declinedUids)) trn.declinedUids = trn.declinedUids.filter(u => u !== member.uid);
       trn.pot = (trn.pot || 0) + trn.entryFee;
       const led = addLedger(member.uid, -trn.entryFee, `כניסה לטורניר: ${trn.title}`, 'tournament_entry');
       saveCloudPatch({
@@ -5601,6 +5643,10 @@
         showToast('נדרשים לפחות 2 משתתפים כדי להתחיל טורניר.', 'rose');
         return;
       }
+      const votes = Object.values(trn.scoringVotes || {});
+      const profitVotes = votes.filter(v => v === 'profit').length;
+      const hitsVotes = votes.filter(v => v === 'hits').length;
+      trn.scoringMode = profitVotes > hitsVotes ? 'profit' : 'hits';
       const shuffled = [...trn.participants].sort(() => Math.random() - 0.5);
       const stageMatches = state.matches.filter(m => (m.league || 'ipl') === trn.leagueId && Number(m.round) === Number(trn.round))
         .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
@@ -5686,8 +5732,10 @@
           winners.push(pr.p1);
           return;
         }
-        const s1 = computeTournamentPickScore(pr.p1Picks, stageMatches).hits;
-        const s2 = computeTournamentPickScore(pr.p2Picks, stageMatches).hits;
+        const res1 = computeTournamentPickScore(pr.p1Picks, stageMatches);
+        const res2 = computeTournamentPickScore(pr.p2Picks, stageMatches);
+        const s1 = trn.scoringMode === 'profit' ? res1.profit : res1.hits;
+        const s2 = trn.scoringMode === 'profit' ? res2.profit : res2.hits;
         let w = null;
         if (s1 > s2) w = pr.p1;
         else if (s2 > s1) w = pr.p2;
@@ -5864,13 +5912,29 @@
             </div>
 
             <div class="card-surface rounded-2xl p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="text-sm font-black text-ink">משתתפים שנרשמו:</div>
-                ${isJoined
-                  ? `<button type="button" onclick="window.__leaveTournament()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-black hover:bg-rose-500/25">בטל הצטרפות והחזר ${trn.entryFee} ₪</button>`
-                  : `<button type="button" onclick="window.__joinTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">אני בפנים! הצטרף (${trn.entryFee} ₪)</button>`
-                }
+              <div class="rounded-xl bg-[#0B162C] border border-[#2A4270] p-4 space-y-3">
+                <div class="text-sm font-black text-[#E5C158]">1. רוצה להיכנס לטורניר? (${trn.entryFee} ₪)</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${isJoined
+                    ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-black">✅ אתה בפנים</span>
+                       <button type="button" onclick="window.__leaveTournament()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-black hover:bg-rose-500/25">צא והחזר ${trn.entryFee} ₪</button>`
+                    : `<button type="button" onclick="window.__joinTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">כן, אני בפנים! (${trn.entryFee} ₪)</button>
+                       <button type="button" onclick="window.__declineTournament()" class="px-4 py-2.5 rounded-xl bg-[#101E3A] border border-[#2A4270] text-muted text-xs font-black hover:text-rose-300">${(trn.declinedUids || []).includes(member.uid) ? 'סימנת לא הפעם ✓' : 'לא הפעם'}</button>`
+                  }
+                </div>
+                <div class="pt-3 border-t border-[#213356] space-y-2">
+                  <div class="text-sm font-black text-[#E5C158]">2. איזו שיטת ניקוד עדיפה לדעתך?</div>
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+                    <button type="button" onclick="window.__voteTournamentScoring('hits')" class="px-4 py-2 rounded-xl border transition ${(trn.scoringVotes && trn.scoringVotes[member.uid]) === 'hits' ? 'gold-btn border-[#D4AF37]' : 'bg-[#101E3A] text-ink border-[#2A4270] hover:border-[#D4AF37]/50'}">
+                      🎯 לפי מי מנצח (כמות פגיעות) • ${Object.values(trn.scoringVotes || {}).filter(v => v === 'hits').length} קולות
+                    </button>
+                    <button type="button" onclick="window.__voteTournamentScoring('profit')" class="px-4 py-2 rounded-xl border transition ${(trn.scoringVotes && trn.scoringVotes[member.uid]) === 'profit' ? 'gold-btn border-[#D4AF37]' : 'bg-[#101E3A] text-ink border-[#2A4270] hover:border-[#D4AF37]/50'}">
+                      💰 לפי כמות רווח (סכום יחסים) • ${Object.values(trn.scoringVotes || {}).filter(v => v === 'profit').length} קולות
+                    </button>
+                  </div>
+                </div>
               </div>
+              <div class="text-sm font-black text-ink">משתתפים שנרשמו:</div>
               <div class="flex flex-wrap gap-2">
                 ${trn.participants.length ? trn.participants.map(uid => {
                   const u = state.members.find(m => m.uid === uid);
@@ -5934,8 +5998,10 @@
                     ${(st.pairings || []).map(pr => {
                       const u1 = state.members.find(m => m.uid === pr.p1);
                       const u2 = pr.p2 ? state.members.find(m => m.uid === pr.p2) : null;
-                      const h1 = computeTournamentPickScore(pr.p1Picks, stMatches).hits;
-                      const h2 = pr.p2 ? computeTournamentPickScore(pr.p2Picks, stMatches).hits : 0;
+                      const r1 = computeTournamentPickScore(pr.p1Picks, stMatches);
+                      const r2 = pr.p2 ? computeTournamentPickScore(pr.p2Picks, stMatches) : { hits: 0, profit: 0 };
+                      const h1 = trn.scoringMode === 'profit' ? `${r1.profit >= 0 ? '+' : ''}${r1.profit}₪` : r1.hits;
+                      const h2 = trn.scoringMode === 'profit' ? `${r2.profit >= 0 ? '+' : ''}${r2.profit}₪` : r2.hits;
                       return `
                         <div class="rounded-lg bg-[#101E3A] border ${pr.p1 === member.uid || pr.p2 === member.uid ? 'border-[#D4AF37]/60' : 'border-[#213356]'} p-2.5 text-xs space-y-1">
                           <div class="flex items-center justify-between ${pr.winnerUid === pr.p1 ? 'text-emerald-300 font-black' : 'text-ink font-bold'}">
@@ -5963,7 +6029,10 @@
                   <p class="text-xs text-muted font-bold">בחר מנצחת בכל משחק במחזור. סימוני היריב נחשפים בשריקת הפתיחה.</p>
                 </div>
                 <div class="px-3 py-1.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-black text-[#E5C158] tabular-nums">
-                  פגיעות: אתה ${computeTournamentPickScore(myPicks, stageMatches).hits} : ${computeTournamentPickScore(oppPicks, stageMatches).hits} יריב
+                  ${trn.scoringMode === 'profit'
+                    ? `רווח נטו: אתה ${computeTournamentPickScore(myPicks, stageMatches).profit >= 0 ? '+' : ''}${computeTournamentPickScore(myPicks, stageMatches).profit} ₪ | יריב ${computeTournamentPickScore(oppPicks, stageMatches).profit >= 0 ? '+' : ''}${computeTournamentPickScore(oppPicks, stageMatches).profit} ₪`
+                    : `פגיעות: אתה ${computeTournamentPickScore(myPicks, stageMatches).hits} : ${computeTournamentPickScore(oppPicks, stageMatches).hits} יריב`
+                  }
                 </div>
               </div>
 
@@ -6890,6 +6959,8 @@
     window.__setLeagueTable = (l) => { ui.leagueTableView = l; render(); };
     window.__createTournament = createTournament;
     window.__joinTournament = joinTournament;
+    window.__declineTournament = declineTournament;
+    window.__voteTournamentScoring = voteTournamentScoring;
     window.__leaveTournament = leaveTournament;
     window.__startTournamentBracket = startTournamentBracket;
     window.__setTournamentPick = setTournamentPick;
