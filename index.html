@@ -295,8 +295,176 @@
       { pos: 36, team: "סלובן ברטיסלאבה", p: 6, w: 0, d: 0, l: 6, gf: 1, ga: 22, gd: "-21", pts: 0, form: ["ה", "ה", "ה", "ה", "ה"] }
     ];
 
-    // Top scorers & player prop baselines (shotsAvg = shots/game, gaAvg = goals+assists/game)
+       // Top scorers & player prop baselines (updated Dec 2026 — 2026/27 season)
     const TEAM_SCORERS = {
+      // Israeli Premier League (2026/27)
+      "מכבי תל אביב": [
+        { name: "דור פרץ", goals: 12, odds: 2.30, shotsAvg: 3.3, gaAvg: 0.80 },
+        { name: "אסטר סוקלר", goals: 7, odds: 2.50, shotsAvg: 2.9, gaAvg: 0.62 },
+        { name: "אלעד מדמון", goals: 4, odds: 3.05, shotsAvg: 2.4, gaAvg: 0.50 },
+        { name: "אושר דוידה", goals: 3, odds: 3.35, shotsAvg: 2.2, gaAvg: 0.46 }
+      ],
+      "מכבי חיפה": [
+        { name: "אנדריה נובאקוביץ'", goals: 5, odds: 2.60, shotsAvg: 3.0, gaAvg: 0.58 },
+        { name: "ברוניניו", goals: 4, odds: 2.75, shotsAvg: 2.8, gaAvg: 0.60 },
+        { name: "איתן אזולאי", goals: 3, odds: 3.30, shotsAvg: 2.1, gaAvg: 0.44 },
+        { name: "פדרו בראזאו", goals: 2, odds: 3.45, shotsAvg: 2.2, gaAvg: 0.45 }
+      ],
+      "הפועל תל אביב": [
+        { name: "רועי אלקוקין", goals: 4, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.52 },
+        { name: "דניאל דאפה", goals: 4, odds: 2.85, shotsAvg: 2.6, gaAvg: 0.52 },
+        { name: "דגלאס אווסו", goals: 3, odds: 3.20, shotsAvg: 2.2, gaAvg: 0.44 },
+        { name: "עומרי אלטמן", goals: 3, odds: 3.25, shotsAvg: 2.1, gaAvg: 0.42 }
+      ],
+      "הפועל באר שבע": [
+        { name: "איגור זלאטנוביץ'", goals: 5, odds: 2.40, shotsAvg: 3.1, gaAvg: 0.60 },
+        { name: "אדריאן אוגריסה", goals: 2, odds: 3.20, shotsAvg: 2.3, gaAvg: 0.42 },
+        { name: "אמיר גנאח", goals: 2, odds: 3.40, shotsAvg: 2.0, gaAvg: 0.40 },
+        { name: "חמודי כנעאן", goals: 2, odds: 3.35, shotsAvg: 2.1, gaAvg: 0.42 }
+      ],
+      "בית\"ר ירושלים": [
+        { name: "יוג'ין אנסה", goals: 5, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.54 },
+        { name: "עומר אצילי", goals: 3, odds: 2.95, shotsAvg: 2.9, gaAvg: 0.55 },
+        { name: "תומר יוספי", goals: 2, odds: 3.15, shotsAvg: 2.5, gaAvg: 0.52 },
+        { name: "ירדן שועה", goals: 1, odds: 3.20, shotsAvg: 2.4, gaAvg: 0.48 }
+      ],
+      "מכבי נתניה": [
+        { name: "מתאוס דאבו", goals: 5, odds: 2.50, shotsAvg: 3.0, gaAvg: 0.58 },
+        { name: "עוז בילו", goals: 4, odds: 2.80, shotsAvg: 2.5, gaAvg: 0.50 },
+        { name: "מאור לוי", goals: 3, odds: 3.55, shotsAvg: 1.9, gaAvg: 0.38 }
+      ],
+      "בני סכנין": [
+        { name: "אחמד אבראהים", goals: 2, odds: 3.45, shotsAvg: 2.1, gaAvg: 0.38 },
+        { name: "אנטוניו ספר", goals: 1, odds: 3.65, shotsAvg: 2.0, gaAvg: 0.36 }
+      ],
+      "הפועל חיפה": [
+        { name: "אלון תורג'מן", goals: 6, odds: 2.70, shotsAvg: 2.8, gaAvg: 0.52 },
+        { name: "וויליאם אגאדה", goals: 2, odds: 3.30, shotsAvg: 2.2, gaAvg: 0.38 },
+        { name: "לירן רוטמן", goals: 2, odds: 3.40, shotsAvg: 2.0, gaAvg: 0.36 }
+      ],
+      "מכבי פתח תקווה": [
+        { name: "חוסה קורטס", goals: 4, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.46 },
+        { name: "לירן חזן", goals: 3, odds: 3.20, shotsAvg: 2.1, gaAvg: 0.40 },
+        { name: "גיא חדידה", goals: 3, odds: 3.25, shotsAvg: 2.0, gaAvg: 0.38 }
+      ],
+      "הפועל ירושלים": [
+        { name: "נדים וראסנה", goals: 5, odds: 2.80, shotsAvg: 2.6, gaAvg: 0.48 },
+        { name: "אנדרו אידוקו", goals: 4, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.45 },
+        { name: "ויטאלי דמשקן", goals: 3, odds: 3.15, shotsAvg: 2.2, gaAvg: 0.40 }
+      ],
+      "הפועל רמת גן": [
+        { name: "לואן קמפוס", goals: 3, odds: 3.30, shotsAvg: 2.2, gaAvg: 0.38 },
+        { name: "מקסים פלקושצ'נקו", goals: 1, odds: 3.90, shotsAvg: 1.8, gaAvg: 0.32 }
+      ],
+      "עירוני קריית שמונה": [
+        { name: "אמאדו סאניה", goals: 3, odds: 3.20, shotsAvg: 2.3, gaAvg: 0.40 },
+        { name: "אריאל שרצקי", goals: 2, odds: 3.60, shotsAvg: 1.9, gaAvg: 0.34 }
+      ],
+      "הפועל פתח תקווה": [
+        { name: "אריק בילה", goals: 2, odds: 3.20, shotsAvg: 2.4, gaAvg: 0.40 },
+        { name: "רועי לוי", goals: 2, odds: 3.60, shotsAvg: 1.9, gaAvg: 0.35 }
+      ],
+      "עירוני טבריה": [
+        { name: "קייס גאנם", goals: 4, odds: 2.65, shotsAvg: 2.8, gaAvg: 0.50 },
+        { name: "מנסור באג'י", goals: 2, odds: 3.80, shotsAvg: 1.8, gaAvg: 0.32 }
+      ],
+      // UEFA Champions League (2026/27 — verified Dec 2026)
+      "ריאל מדריד": [
+        { name: "קיליאן אמבפה", goals: 8, odds: 1.75, shotsAvg: 4.4, gaAvg: 0.95 },
+        { name: "ויניסיוס ג'וניור", goals: 5, odds: 2.05, shotsAvg: 3.6, gaAvg: 0.82 },
+        { name: "ג'וד בלינגהאם", goals: 3, odds: 2.60, shotsAvg: 2.6, gaAvg: 0.62 },
+        { name: "רודריגו גויס", goals: 3, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.58 },
+        { name: "ארדה גולר", goals: 2, odds: 3.10, shotsAvg: 2.4, gaAvg: 0.52 }
+      ],
+      "ברצלונה": [
+        { name: "לאמין ימאל", goals: 6, odds: 2.05, shotsAvg: 3.6, gaAvg: 0.84 },
+        { name: "ראפיניה", goals: 6, odds: 2.05, shotsAvg: 3.4, gaAvg: 0.80 },
+        { name: "גבריאל ז'סוס", goals: 5, odds: 2.15, shotsAvg: 3.2, gaAvg: 0.72 },
+        { name: "אנתוני גורדון", goals: 3, odds: 2.60, shotsAvg: 2.8, gaAvg: 0.58 },
+        { name: "דני אולמו", goals: 3, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.56 },
+        { name: "קארים אדיימי", goals: 2, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.50 }
+      ],
+      "מנצ'סטר סיטי": [
+        { name: "ארלינג האלאנד", goals: 8, odds: 1.65, shotsAvg: 4.6, gaAvg: 0.98 },
+        { name: "עומאר מרמוש", goals: 4, odds: 2.35, shotsAvg: 3.1, gaAvg: 0.66 },
+        { name: "פיל פודן", goals: 3, odds: 2.55, shotsAvg: 3.0, gaAvg: 0.64 },
+        { name: "ריאן שרקי", goals: 3, odds: 2.70, shotsAvg: 2.7, gaAvg: 0.60 },
+        { name: "אנטואן סמניו", goals: 3, odds: 2.80, shotsAvg: 2.8, gaAvg: 0.56 },
+        { name: "ז'רמי דוקו", goals: 2, odds: 3.10, shotsAvg: 2.5, gaAvg: 0.52 }
+      ],
+      "ארסנל": [
+        { name: "ויקטור יוקרס", goals: 6, odds: 1.95, shotsAvg: 3.8, gaAvg: 0.82 },
+        { name: "בוקאיו סאקה", goals: 4, odds: 2.35, shotsAvg: 3.1, gaAvg: 0.72 },
+        { name: "קאי האברץ", goals: 4, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.60 },
+        { name: "אברצ'י אזה", goals: 3, odds: 2.90, shotsAvg: 2.6, gaAvg: 0.54 },
+        { name: "מרטין אודגור", goals: 2, odds: 3.30, shotsAvg: 2.3, gaAvg: 0.56 }
+      ],
+      "ליברפול": [
+        { name: "אלכסנדר איסאק", goals: 7, odds: 1.85, shotsAvg: 3.9, gaAvg: 0.86 },
+        { name: "פלוריאן וירץ", goals: 4, odds: 2.35, shotsAvg: 3.0, gaAvg: 0.72 },
+        { name: "הוגו אקיטיקה", goals: 4, odds: 2.40, shotsAvg: 3.0, gaAvg: 0.64 },
+        { name: "קודי גאקפו", goals: 3, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.58 },
+        { name: "בראדלי ברקולה", goals: 2, odds: 2.95, shotsAvg: 2.6, gaAvg: 0.54 },
+        { name: "דומיניק סובוסלאי", goals: 2, odds: 3.40, shotsAvg: 2.3, gaAvg: 0.45 }
+      ],
+      "באיירן מינכן": [
+        { name: "הארי קיין", goals: 7, odds: 1.70, shotsAvg: 4.3, gaAvg: 0.94 },
+        { name: "ג'מאל מוסיאלה", goals: 4, odds: 2.40, shotsAvg: 3.0, gaAvg: 0.68 },
+        { name: "מייקל אוליסה", goals: 4, odds: 2.55, shotsAvg: 2.8, gaAvg: 0.64 },
+        { name: "לואיס דיאס", goals: 3, odds: 2.70, shotsAvg: 2.7, gaAvg: 0.58 },
+        { name: "סרג' גנאברי", goals: 2, odds: 3.10, shotsAvg: 2.4, gaAvg: 0.50 }
+      ],
+      "פריז סן-ז'רמן": [
+        { name: "עוסמאן דמבלה", goals: 5, odds: 2.25, shotsAvg: 3.4, gaAvg: 0.74 },
+        { name: "חוויצ'ה קווארצחליה", goals: 4, odds: 2.40, shotsAvg: 3.2, gaAvg: 0.68 },
+        { name: "פראן טורס", goals: 4, odds: 2.45, shotsAvg: 2.9, gaAvg: 0.62 },
+        { name: "דזירה דואה", goals: 3, odds: 2.85, shotsAvg: 2.6, gaAvg: 0.56 },
+        { name: "ויטיניה", goals: 2, odds: 3.80, shotsAvg: 2.0, gaAvg: 0.42 }
+      ],
+      "אינטר": [
+        { name: "לאוטרו מרטינס", goals: 5, odds: 2.15, shotsAvg: 3.4, gaAvg: 0.74 },
+        { name: "מרכוס תוראם", goals: 4, odds: 2.35, shotsAvg: 2.9, gaAvg: 0.66 },
+        { name: "הקאן צ'להאנולו", goals: 2, odds: 3.50, shotsAvg: 2.1, gaAvg: 0.46 },
+        { name: "ניקולו בארלה", goals: 2, odds: 3.70, shotsAvg: 2.0, gaAvg: 0.44 }
+      ],
+      "אינטר מילאנו": [
+        { name: "לאוטרו מרטינס", goals: 5, odds: 2.15, shotsAvg: 3.4, gaAvg: 0.74 },
+        { name: "מרכוס תוראם", goals: 4, odds: 2.35, shotsAvg: 2.9, gaAvg: 0.66 },
+        { name: "הקאן צ'להאנולו", goals: 2, odds: 3.50, shotsAvg: 2.1, gaAvg: 0.46 },
+        { name: "ניקולו בארלה", goals: 2, odds: 3.70, shotsAvg: 2.0, gaAvg: 0.44 }
+      ],
+      "דורטמונד": [
+        { name: "סרו גיראסי", goals: 6, odds: 2.05, shotsAvg: 3.4, gaAvg: 0.76 },
+        { name: "מקסימיליאן באייר", goals: 3, odds: 2.70, shotsAvg: 2.6, gaAvg: 0.54 },
+        { name: "פאביו סילבה", goals: 3, odds: 2.80, shotsAvg: 2.5, gaAvg: 0.52 },
+        { name: "אית'ן ואנרי", goals: 2, odds: 3.15, shotsAvg: 2.3, gaAvg: 0.48 }
+      ],
+      "בורוסיה דורטמונד": [
+        { name: "סרו גיראסי", goals: 6, odds: 2.05, shotsAvg: 3.4, gaAvg: 0.76 },
+        { name: "מקסימיליאן באייר", goals: 3, odds: 2.70, shotsAvg: 2.6, gaAvg: 0.54 },
+        { name: "פאביו סילבה", goals: 3, odds: 2.80, shotsAvg: 2.5, gaAvg: 0.52 },
+        { name: "אית'ן ואנרי", goals: 2, odds: 3.15, shotsAvg: 2.3, gaAvg: 0.48 }
+      ],
+      "אתלטיקו מדריד": [
+        { name: "חוליאן אלברס", goals: 5, odds: 2.25, shotsAvg: 3.2, gaAvg: 0.72 },
+        { name: "אלכסנדר סרלוט", goals: 4, odds: 2.40, shotsAvg: 3.0, gaAvg: 0.62 },
+        { name: "ג'ונתן דייוויד", goals: 4, odds: 2.45, shotsAvg: 2.9, gaAvg: 0.62 },
+        { name: "אדמולה לוקמן", goals: 3, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.56 }
+      ],
+      "נאפולי": [
+        { name: "רסמוס הוילון", goals: 5, odds: 2.20, shotsAvg: 3.1, gaAvg: 0.68 },
+        { name: "דוד נרס", goals: 3, odds: 2.75, shotsAvg: 2.6, gaAvg: 0.56 },
+        { name: "קווין דה בראונה", goals: 2, odds: 3.10, shotsAvg: 2.4, gaAvg: 0.58 },
+        { name: "סקוט מקטומיניי", goals: 2, odds: 3.40, shotsAvg: 2.1, gaAvg: 0.44 }
+      ],
+      "אסטון וילה": [
+        { name: "ניקולס ג'קסון", goals: 5, odds: 2.30, shotsAvg: 3.2, gaAvg: 0.68 },
+        { name: "תמי אברהם", goals: 3, odds: 2.75, shotsAvg: 2.7, gaAvg: 0.54 },
+        { name: "אלחנדרו גרנאצ'ו", goals: 3, odds: 2.85, shotsAvg: 2.6, gaAvg: 0.52 },
+        { name: "ג'ון מקגין", goals: 2, odds: 3.70, shotsAvg: 1.9, gaAvg: 0.38 }
+      ]
+    };
+
       // Israeli Premier League (2026/27)
       "מכבי תל אביב": [
         { name: "דור פרץ", goals: 12, odds: 2.35, shotsAvg: 3.3, gaAvg: 0.78 },
