@@ -6972,41 +6972,192 @@
       return badges;
     }
 
-    function computeRoundRecap() {
-      const settled = state.bets.filter(b => b.settled && !b.cashedOut);
-      if (!settled.length) return null;
+    function computeRoundRecap(targetRound = null) {
+      const settledAll = state.bets.filter(b => b.settled || b.cashedOut);
+      if (!settledAll.length) return null;
+
+      // Pick targetRound or the latest round that has settled/cashed-out bets
+      const roundsWithBets = Array.from(new Set(settledAll.map(b => Number(b.round || 0)).filter(Boolean))).sort((a, b) => b - a);
+      const roundNum = targetRound || (roundsWithBets.includes(Number(ui.selectedRound)) ? Number(ui.selectedRound) : (roundsWithBets[0] || Number(ui.selectedRound || 1)));
+      const roundBets = settledAll.filter(b => Number(b.round || 0) === roundNum);
+      const pool = roundBets.length ? roundBets : settledAll;
+
       const netByUid = {};
-      settled.forEach(b => {
-        netByUid[b.uid] = (netByUid[b.uid] || 0) + ((b.won ? (b.payout || 0) : 0) - (b.stake || 0));
+      pool.forEach(b => {
+        const outAmt = b.cashedOut ? (b.payout || 0) : (b.won ? (b.payout || 0) : 0);
+        netByUid[b.uid] = (netByUid[b.uid] || 0) + (outAmt - (b.stake || 0));
       });
       let champUid = null, champNet = -Infinity;
       Object.entries(netByUid).forEach(([uid, net]) => {
         if (net > champNet) { champNet = net; champUid = uid; }
       });
-      const wins = settled.filter(b => b.won && (b.payout || 0) > 0).sort((a, b) => (b.payout || 0) - (a.payout || 0));
-      const losses = settled.filter(b => !b.won).sort((a, b) => (b.stake || 0) - (a.stake || 0));
+
+      const wins = pool.filter(b => !b.cashedOut && b.won && (b.payout || 0) > 0).sort((a, b) => (b.payout || 0) - (a.payout || 0));
+      const losses = pool.filter(b => !b.cashedOut && !b.won).sort((a, b) => (b.stake || 0) - (a.stake || 0));
+      const bankerLosses = losses.filter(b => Number(b.odds || 99) <= 1.95);
+      const bankerCrash = bankerLosses[0] || losses[0] || null;
+
+      const cashOuts = pool.filter(b => b.cashedOut).sort((a, b) => ((b.payout || 0) - (b.stake || 0)) - ((a.payout || 0) - (a.stake || 0)));
+      const smartCashOut = cashOuts[0] || null;
+
+      const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
+
       return {
+        roundNum,
+        totalBets: pool.length,
         champ: champUid ? state.members.find(m => m.uid === champUid) : null,
         champNet,
         biggestWin: wins[0] || null,
         biggestWinMember: wins[0] ? state.members.find(m => m.uid === wins[0].uid) : null,
         worstLoss: losses[0] || null,
-        worstLossMember: losses[0] ? state.members.find(m => m.uid === losses[0].uid) : null
+        worstLossMember: losses[0] ? state.members.find(m => m.uid === losses[0].uid) : null,
+        bankerCrash,
+        bankerCrashMember: bankerCrash ? state.members.find(m => m.uid === bankerCrash.uid) : null,
+        smartCashOut,
+        smartCashOutMember: smartCashOut ? state.members.find(m => m.uid === smartCashOut.uid) : null,
+        smartCashOutProfit: smartCashOut ? ((smartCashOut.payout || 0) - (smartCashOut.stake || 0)) : 0,
+        topStandings: approved.slice(0, 5),
+        netByUid,
+        pool
       };
     }
 
     function shareRoundRecapWhatsApp() {
       const recap = computeRoundRecap();
-      if (!recap) { showToast('אין עדיין הימורים סגורים לסיכום', 'red'); return; }
+      if (!recap) { showToast('אין עדיין הימורים סגורים לסיכום מחזור', 'red'); return; }
+      const topLines = (recap.topStandings || []).slice(0, 3).map((m, i) => `${i + 1}. ${m.name} — ${fmtMoney(m.balance)}`);
       const lines = [
-        `🏆 *סיכום מחזור — RiskScore (${state.leagueName || 'הליגה שלנו'})*`,
-        recap.champ ? `👑 *אלוף המחזור:* ${recap.champ.name} (${recap.champNet >= 0 ? '+' : ''}${fmtMoney(recap.champNet)})` : '',
-        recap.biggestWin && recap.biggestWinMember ? `💰 *הזכייה הכי גדולה:* ${recap.biggestWinMember.name} לקח ${fmtMoney(recap.biggestWin.payout)}` : '',
-        recap.worstLoss && recap.worstLossMember ? `💀 *הנפילה הכי כואבת:* ${recap.worstLossMember.name} הפסיד ${fmtMoney(recap.worstLoss.stake)}` : ''
+        `🏆 *סגירת חשבונות מחזור ${recap.roundNum} — RiskScore (${state.leagueName || 'הליגה שלנו'})*`,
+        recap.champ ? `👑 *מלך המחזור (הכי עלה):* ${recap.champ.name} (${recap.champNet >= 0 ? '+' : ''}${fmtMoney(recap.champNet)})` : '',
+        recap.bankerCrash && recap.bankerCrashMember ? `💀 *התרסקות על באנקר:* ${recap.bankerCrashMember.name} הפסיד ${fmtMoney(recap.bankerCrash.stake)} (${recap.bankerCrash.label || ''})` : '',
+        recap.smartCashOut && recap.smartCashOutMember ? `🧠 *ה-Cash Out הכי חכם:* ${recap.smartCashOutMember.name} יצא עם ${fmtMoney(recap.smartCashOut.payout)} (${recap.smartCashOutProfit >= 0 ? '+' : ''}${fmtMoney(recap.smartCashOutProfit)})` : '',
+        recap.biggestWin && recap.biggestWinMember ? `💰 *מכת המחזור:* ${recap.biggestWinMember.name} לקח ${fmtMoney(recap.biggestWin.payout)}` : '',
+        topLines.length ? `\n📊 *צמרת הקופות:*\n${topLines.join('\n')}` : ''
       ].filter(Boolean).join('\n');
       const url = 'https://wa.me/?text=' + encodeURIComponent(lines);
       try { window.open(url, '_blank'); } catch (e) {}
-      copyTextFallback(lines, 'סיכום המחזור הועתק לוואטסאפ!');
+      copyTextFallback(lines, 'סגירת החשבונות הועתקה לוואטסאפ!');
+    }
+
+    function openRoundWrapped() {
+      const recap = computeRoundRecap();
+      if (!recap) {
+        showToast('אין עדיין הימורים סגורים למחזור כדי ליצור Wrapped', 'red');
+        return;
+      }
+      ui.wrappedSlide = 0;
+      renderRoundWrappedModal();
+    }
+
+    function setWrappedSlide(idx) {
+      ui.wrappedSlide = Math.max(0, Math.min(3, Number(idx) || 0));
+      renderRoundWrappedModal();
+    }
+
+    function renderRoundWrappedModal() {
+      const recap = computeRoundRecap();
+      const member = getActiveMember();
+      if (!recap) return;
+      const slide = ui.wrappedSlide || 0;
+      const myBets = member ? recap.pool.filter(b => b.uid === member.uid) : [];
+      const myWins = myBets.filter(b => b.won || (b.cashedOut && (b.payout || 0) >= (b.stake || 0))).length;
+      const myNet = member ? (recap.netByUid[member.uid] || 0) : 0;
+
+      const slideThemes = [
+        'from-[#1B3158] via-[#0F1E3A] to-[#2B200B] border-[#D4AF37]/60',
+        'from-[#3B0D1C] via-[#1B0D1A] to-[#0B162C] border-rose-500/50',
+        'from-[#0B2E26] via-[#0D1E2E] to-[#0B162C] border-emerald-400/50',
+        'from-[#261447] via-[#121936] to-[#0B162C] border-[#E5C158]/60'
+      ];
+
+      let bodyHtml = '';
+      if (slide === 0) {
+        bodyHtml = `
+          <div class="text-center space-y-4 py-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F2D27A] text-xs font-black">SPOTIFY WRAPPED • מחזור ${recap.roundNum}</div>
+            <div class="text-5xl">👑</div>
+            <div class="text-xs font-bold text-muted">מלך המחזור (הכי עלה בקופה)</div>
+            <div class="text-3xl font-black text-[#F2D27A]">${recap.champ ? esc(recap.champ.name) : 'טרם נקבע'}</div>
+            <div class="text-2xl font-black tabular-nums ${recap.champNet >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${recap.champNet >= 0 ? '+' : ''}${fmtMoney(recap.champNet)}</div>
+            <div class="text-xs text-muted font-semibold">מתוך ${recap.totalBets} הימורים שנסגרו במחזור ${recap.roundNum}</div>
+          </div>
+        `;
+      } else if (slide === 1) {
+        bodyHtml = `
+          <div class="text-center space-y-4 py-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-black">התרסקות המחזור 💀</div>
+            <div class="text-5xl">💥</div>
+            <div class="text-xs font-bold text-muted">הנפילה הכי כואבת על באנקר</div>
+            ${recap.bankerCrash && recap.bankerCrashMember ? `
+              <div class="text-3xl font-black text-rose-300">${esc(recap.bankerCrashMember.name)}</div>
+              <div class="text-2xl font-black tabular-nums text-white">-${fmtMoney(recap.bankerCrash.stake)}</div>
+              <div class="text-xs text-rose-200/90 font-semibold">${esc(recap.bankerCrash.label || '')} (יחס ${recap.bankerCrash.odds})</div>
+            ` : `<div class="text-lg font-black text-emerald-300">אף אחד לא התרסק במחזור הזה!</div>`}
+          </div>
+        `;
+      } else if (slide === 2) {
+        bodyHtml = `
+          <div class="text-center space-y-4 py-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-black">המהלך החכם של המחזור 🧠</div>
+            <div class="text-5xl">💸</div>
+            <div class="text-xs font-bold text-muted">ה-Cash Out הכי חכם</div>
+            ${recap.smartCashOut && recap.smartCashOutMember ? `
+              <div class="text-3xl font-black text-emerald-300">${esc(recap.smartCashOutMember.name)}</div>
+              <div class="text-2xl font-black tabular-nums text-[#F2D27A]">יצא עם ${fmtMoney(recap.smartCashOut.payout)}</div>
+              <div class="text-xs text-emerald-200/90 font-semibold">רווח נקי ביציאה: ${recap.smartCashOutProfit >= 0 ? '+' : ''}${fmtMoney(recap.smartCashOutProfit)}</div>
+            ` : `
+              <div class="text-lg font-black text-ink">כולם הלכו עד הסוף בלי Cash Out במחזור ${recap.roundNum}</div>
+              ${recap.biggestWin && recap.biggestWinMember ? `<div class="text-xs text-[#E5C158] font-bold">הזכייה הגדולה: ${esc(recap.biggestWinMember.name)} (${fmtMoney(recap.biggestWin.payout)})</div>` : ''}
+            `}
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="text-center space-y-4 py-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#F2D27A] text-xs font-black">הסיכום האישי שלך • מחזור ${recap.roundNum}</div>
+            <div class="text-4xl">💎</div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-[#0B162C]/80 border border-[#2A4270] p-3">
+                <div class="text-[11px] text-muted font-bold">טפסים</div>
+                <div class="text-lg font-black text-ink tabular-nums">${myBets.length}</div>
+              </div>
+              <div class="rounded-xl bg-[#0B162C]/80 border border-[#2A4270] p-3">
+                <div class="text-[11px] text-muted font-bold">פגיעות</div>
+                <div class="text-lg font-black text-emerald-300 tabular-nums">${myWins}</div>
+              </div>
+              <div class="rounded-xl bg-[#0B162C]/80 border border-[#2A4270] p-3">
+                <div class="text-[11px] text-muted font-bold">מאזן מחזור</div>
+                <div class="text-lg font-black tabular-nums ${myNet >= 0 ? 'text-[#E5C158]' : 'text-rose-300'}">${myNet >= 0 ? '+' : ''}${fmtMoney(myNet)}</div>
+              </div>
+            </div>
+            <button type="button" onclick="window.__shareRoundRecap()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg">📲 שלח סגירת חשבונות לוואטסאפ</button>
+          </div>
+        `;
+      }
+
+      const root = document.getElementById('modal-root');
+      if (!root) return;
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-[#030712]/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="w-full max-w-md rounded-3xl bg-gradient-to-br ${slideThemes[slide]} border-2 p-5 shadow-2xl space-y-4">
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[0, 1, 2, 3].map(i => `<button type="button" onclick="window.__setWrappedSlide(${i})" class="h-1.5 rounded-full transition ${i <= slide ? 'bg-[#E5C158]' : 'bg-white/20'}"></button>`).join('')}
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-[#E5C158] tracking-wider">RISKSCORE WRAPPED</span>
+              <button type="button" onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold leading-none">&times;</button>
+            </div>
+            ${bodyHtml}
+            <div class="flex items-center justify-between gap-2 pt-2">
+              <button type="button" onclick="window.__setWrappedSlide(${Math.max(0, slide - 1)})" ${slide === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-[#0B162C]/80 border border-[#2A4270] text-xs font-black text-ink disabled:opacity-40">הקודם</button>
+              <span class="text-[11px] font-bold text-muted">${slide + 1} / 4</span>
+              ${slide < 3
+                ? `<button type="button" onclick="window.__setWrappedSlide(${slide + 1})" class="rose-btn px-5 py-2 rounded-xl text-xs font-black">הבא ←</button>`
+                : `<button type="button" onclick="window.__closeModal()" class="rose-btn px-5 py-2 rounded-xl text-xs font-black">סגור ✓</button>`}
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function openMemberProfileModal(uid) {
@@ -7349,7 +7500,10 @@
             <section class="card-surface rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/30 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-base font-black text-ink">🏆 אלוף המחזור וסיכום שבועי</h3>
-                <button type="button" onclick="window.__shareRoundRecap()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">שתף סיכום לוואטסאפ 📲</button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="window.__openRoundWrapped()" class="rose-btn px-3 py-1.5 rounded-lg text-xs font-black">✨ סיכום מחזור Wrapped</button>
+                  <button type="button" onclick="window.__shareRoundRecap()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">סגירת חשבונות לוואטסאפ 📲</button>
+                </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div class="rounded-xl bg-[#0B162C] border border-[#D4AF37]/35 p-3">
@@ -9161,6 +9315,8 @@
     window.__saveWaPhone = (val) => saveWhatsAppPhone(val);
     window.__shareWhatsApp = () => sendStandingsToWhatsApp();
     window.__shareRoundRecap = shareRoundRecapWhatsApp;
+    window.__openRoundWrapped = openRoundWrapped;
+    window.__setWrappedSlide = setWrappedSlide;
     window.__openMemberProfile = openMemberProfileModal;
     window.__copyRules = () => {
       const r = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
