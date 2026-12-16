@@ -139,8 +139,25 @@
     let fbStoreMod = null;
 
     const ADMIN_EMAIL = 'danmalka2090@gmail.com';
-    const LEAGUE_ID = 'IL-2026-RS15';
-    const STORAGE_KEY = 'riskscore_v3_state';
+    const DEFAULT_LEAGUE_ID = 'IL-2026-RS15';
+    const ACTIVE_LEAGUE_KEY = 'riskscore_active_league_id';
+    function resolveInitialLeagueId() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const q = (params.get('join') || params.get('league') || '').trim();
+        if (q) {
+          localStorage.setItem(ACTIVE_LEAGUE_KEY, q);
+          return q;
+        }
+        const saved = (localStorage.getItem(ACTIVE_LEAGUE_KEY) || '').trim();
+        if (saved) return saved;
+      } catch (e) {}
+      return DEFAULT_LEAGUE_ID;
+    }
+    let LEAGUE_ID = resolveInitialLeagueId();
+    function getStorageKey() {
+      return LEAGUE_ID === DEFAULT_LEAGUE_ID ? 'riskscore_v3_state' : ('riskscore_v3_state_' + LEAGUE_ID);
+    }
     const AUTH_LOCAL_KEY = 'riskscore_v3_local_user';
 
     const FIREBASE_CONFIG = {
@@ -1074,12 +1091,13 @@
       adminSubTab: 'approvals', // 'approvals' | 'bankroll' | 'bailouts' | 'matches' | 'sync'
       parlayLegs: [],
       parlayStake: 100,
-      parlayOpen: false
+      parlayOpen: false,
+      leagueModalOpen: false
     };
 
     function loadLocalState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(getStorageKey());
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.matches) && Array.isArray(parsed.members)) {
@@ -1092,7 +1110,7 @@
 
     function saveLocalCache() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(getStorageKey(), JSON.stringify(state));
       } catch (e) {}
       if (bc) {
         try { bc.postMessage({ type: 'state_sync', state }); } catch (e) {}
@@ -1298,7 +1316,8 @@
     }
 
     function isAdminUser() {
-      return Boolean(ui.currentUser && ui.currentUser.email && ui.currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+      const em = (ui.currentUser && ui.currentUser.email || '').toLowerCase();
+      return Boolean(em && (em === ADMIN_EMAIL.toLowerCase() || (state.adminEmail && em === state.adminEmail.toLowerCase())));
     }
 
     function getActiveMember() {
@@ -2793,7 +2812,7 @@
               ${renderBrandLogo('w-10 h-10')}
               <span class="font-display font-black text-xl tracking-tight text-ink">RISK<span class="text-[#E5C158]">SCORE</span></span>
             </div>
-            <div class="text-xs font-bold text-muted bg-[#101E3A] border border-[#213356] px-3 py-1.5 rounded-full">ליגת העל וליגת האלופות • 2026/27</div>
+            <button onclick="window.__openLeagueModal()" class="text-xs font-extrabold text-[#E5C158] bg-[#101E3A] border border-[#D4AF37]/40 px-3 py-1.5 rounded-full hover:bg-[#162747]">ליגה: ${esc(state.leagueName || LEAGUE_ID)} • החלף / צור</button>
           </div>
 
           <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -2973,6 +2992,7 @@
               ${member.balance <= 0 ? `
                 <button onclick="window.__openBailout()" class="px-2.5 py-1.5 rounded-lg rose-btn text-xs font-black">בקש טעינה</button>
               ` : ''}
+              <button onclick="window.__openLeagueModal()" title="ליגות" class="px-2.5 py-2 rounded-lg bg-cream border border-[#213356] text-xs font-extrabold text-[#E5C158] hover:border-[#D4AF37]/50">ליגה</button>
               <button onclick="window.__toggleSound()" title="צלילים" class="w-9 h-9 rounded-lg bg-cream border border-[#213356] flex items-center justify-center text-sm hover:border-[#D4AF37]/40">${ui.soundOn ? '🔊' : '🔇'}</button>
               <button onclick="window.__logout()" title="התנתק" class="px-2.5 py-2 rounded-lg bg-cream border border-[#213356] text-xs font-bold text-muted hover:text-ink">יציאה</button>
             </div>
@@ -4007,6 +4027,115 @@
       `;
     }
 
+    function switchToLeague(newId) {
+      const clean = String(newId || '').trim();
+      if (!clean) {
+        showToast('הכנס קוד ליגה או קישור הזמנה', 'red');
+        return;
+      }
+      let code = clean;
+      try {
+        if (clean.includes('http') || clean.includes('join=') || clean.includes('league=')) {
+          const u = new URL(clean.startsWith('http') ? clean : ('https://x.com/' + clean));
+          code = (u.searchParams.get('join') || u.searchParams.get('league') || clean).trim();
+        }
+      } catch (e) {}
+      LEAGUE_ID = code;
+      try { localStorage.setItem(ACTIVE_LEAGUE_KEY, LEAGUE_ID); } catch (e) {}
+      if (unsubCloud) { try { unsubCloud(); } catch (e) {} unsubCloud = null; }
+      ui.cloudHydrated = false;
+      state = loadLocalState();
+      state.leagueId = LEAGUE_ID;
+      ui.leagueModalOpen = false;
+      if (firebaseReady && db) subscribeCloudLeague();
+      showToast(`עברת לליגה ${LEAGUE_ID}`, 'green');
+      render();
+    }
+
+    function createNewLeague(nameInput) {
+      const name = String(nameInput || '').trim();
+      if (!name) {
+        showToast('הכנס שם לליגה החדשה', 'red');
+        return;
+      }
+      const code = 'RS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      LEAGUE_ID = code;
+      try { localStorage.setItem(ACTIVE_LEAGUE_KEY, LEAGUE_ID); } catch (e) {}
+      if (unsubCloud) { try { unsubCloud(); } catch (e) {} unsubCloud = null; }
+      ui.cloudHydrated = false;
+
+      const fresh = createInitialState();
+      fresh.leagueId = code;
+      fresh.leagueName = name;
+      if (ui.currentUser) {
+        fresh.adminEmail = ui.currentUser.email || ADMIN_EMAIL;
+        fresh.members = [{
+          uid: ui.currentUser.uid,
+          email: ui.currentUser.email || '',
+          name: ui.currentUser.displayName || 'מנהל הליגה',
+          avatar: '👑',
+          role: 'admin',
+          status: 'approved',
+          balance: 1000,
+          totalWon: 0,
+          totalStaked: 0,
+          hits: 0,
+          misses: 0,
+          streak: 0,
+          upsetHits: 0,
+          joinedAt: new Date().toISOString()
+        }];
+      }
+      state = fresh;
+      saveLocalCache();
+      if (firebaseReady && db) {
+        fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), buildFullCloudMaps(), { merge: true }).catch(() => {});
+        subscribeCloudLeague();
+      }
+      const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
+      copyTextFallback(inviteUrl, `ליגה "${name}" נוצרה! קישור ההזמנה הועתק`);
+      ui.leagueModalOpen = false;
+      render();
+    }
+
+    function renderLeagueModal() {
+      if (!ui.leagueModalOpen) return '';
+      const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
+      return `
+        <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div class="card-surface rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-[#D4AF37]/40">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-black text-ink">ליגות פרטיות — יצירה והצטרפות</h3>
+              <button onclick="window.__closeLeagueModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+            </div>
+
+            <div class="bet-tray rounded-xl p-3 space-y-1.5">
+              <div class="text-xs font-bold text-muted">הליגה הפעילה כרגע: <strong class="text-[#E5C158]">${esc(state.leagueName || 'ליגת החבר׳ה')}</strong></div>
+              <div class="flex items-center gap-2">
+                <input type="text" readonly value="${esc(inviteUrl)}" class="flex-1 rounded-lg bg-[#101E3A] border border-[#213356] px-2.5 py-1.5 text-[11px] font-bold text-ink" dir="ltr" />
+                <button onclick="window.__copyInvite()" class="px-3 py-1.5 rounded-lg rose-btn text-xs font-black shrink-0">העתק</button>
+              </div>
+              <div class="text-[11px] text-muted font-bold">קוד ליגה: <span class="text-ink font-black tabular-nums">${esc(LEAGUE_ID)}</span></div>
+            </div>
+
+            <div class="border-t border-[#213356] pt-3 space-y-2">
+              <div class="text-xs font-black text-[#E5C158]">צור ליגה חדשה</div>
+              <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-xs font-bold text-ink" />
+              <button onclick="window.__createNewLeague(document.getElementById('new-league-name').value)" class="rose-btn w-full py-2.5 rounded-xl text-xs font-black">צור ליגה וקבל קישור הזמנה</button>
+            </div>
+
+            <div class="border-t border-[#213356] pt-3 space-y-2">
+              <div class="text-xs font-black text-ink">הצטרף לליגה קיימת</div>
+              <div class="flex items-center gap-2">
+                <input id="join-league-input" type="text" placeholder="הדבק קוד ליגה או קישור הזמנה" class="flex-1 rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-xs font-bold text-ink" dir="ltr" />
+                <button onclick="window.__switchLeague(document.getElementById('join-league-input').value)" class="px-4 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/50 text-[#E5C158] text-xs font-black hover:bg-[#1E355E]">הצטרף</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const app = document.getElementById('app');
       if (!app) return;
@@ -4017,7 +4146,7 @@
       }
 
       if (!ui.currentUser) {
-        app.innerHTML = renderAuthScreen();
+        app.innerHTML = renderAuthScreen() + renderLeagueModal();
         return;
       }
 
@@ -4049,6 +4178,7 @@
           ${content}
         </main>
         ${renderParlayBar(member)}
+        ${renderLeagueModal()}
       `;
     }
 
@@ -4102,6 +4232,10 @@
         window.__toggleSound = () => { ui.soundOn = !ui.soundOn; render(); };
     window.__downloadHtml = downloadStandaloneHtml;
     window.__copyInvite = () => copyTextFallback(window.location.href.split('?')[0] + '?join=' + LEAGUE_ID, 'קישור ההזמנה הועתק!');
+    window.__openLeagueModal = () => { ui.leagueModalOpen = true; render(); };
+    window.__closeLeagueModal = () => { ui.leagueModalOpen = false; render(); };
+    window.__switchLeague = (code) => switchToLeague(code);
+    window.__createNewLeague = (name) => createNewLeague(name);
     window.__shareWhatsApp = () => {
       const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
       const text = 'RiskScore — טבלת החברים:\n' + approved.map((m, i) => `${i+1}. ${m.name} — ₪${m.balance}`).join('\n');
