@@ -1931,7 +1931,7 @@
         }
       }
       if (existing && existing.status === 'approved') {
-        saveRememberedApprovedUser(user, existing);
+        saveRememberedApprovedUser(userObj, existing);
       }
       return existing;
     }
@@ -5090,6 +5090,13 @@
     window.__toggleIntel = (id) => { ui.expandedIntel[id] = !ui.expandedIntel[id]; render(); };
     window.__openBetModal = openBetModal;
     window.__addToParlay = () => addParlayLeg(ui.selectedBetMatchId, ui.draftMarket, ui.draftPick);
+    window.__quickAddCombo = quickAddCombo;
+    window.__removeParlayLeg = removeParlayLeg;
+    window.__clearParlay = clearParlay;
+    window.__submitParlay = submitParlay;
+    window.__toggleParlayOpen = () => { ui.parlayOpen = !ui.parlayOpen; render(); };
+    window.__setParlayStake = (amt) => { ui.parlayStake = Number(amt) || 0; render(); };
+    window.__onParlayStakeInput = (v) => { ui.parlayStake = Number(v) || 0; };
     window.__setBetModalComboMode = (v) => { ui.betModalComboMode = Boolean(v); renderBetModal(); };
     window.__closeModal = closeBetModal;
     window.__setDraftMarket = (m) => { ui.draftMarket = m; ui.draftPick = null; renderBetModal(); };
