@@ -2205,7 +2205,7 @@
     }
 
     // Betting & Bankroll Logic
-    function openBetModal(matchId) {
+    function openBetModal(matchId, comboMode = false) {
       const member = getActiveMember();
       if (!member || member.status !== 'approved') return;
       const match = state.matches.find(m => m.id === matchId);
@@ -2215,6 +2215,7 @@
         return;
       }
       ui.selectedBetMatchId = matchId;
+      ui.betModalComboMode = Boolean(comboMode);
       ui.draftMarket = '1x2';
       ui.draftPick = null;
       ui.draftStake = Math.min(100, Math.max(10, member.balance));
@@ -2854,7 +2855,7 @@
       }
       const existingIdx = ui.parlayLegs.findIndex(l => l.matchId === matchId);
       if (existingIdx < 0 && ui.parlayLegs.length >= 10) {
-        showToast('ניתן לשלב עד 6 משחקים בטופס משולב אחד', 'red');
+        showToast('ניתן לשלב עד 10 משחקים בטופס קומבו אחד', 'red');
         return;
       }
       const leg = {
@@ -4127,7 +4128,7 @@
               ${match.status !== 'finished' ? `
                 <div class="flex items-center gap-1.5">
                   ${!started ? `
-                    <button type="button" onclick="window.__openBetModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] font-black text-xs whitespace-nowrap" title="בחר שוק מתקדם לקומבו">
+                    <button type="button" onclick="window.__openBetModal('${match.id}', true)" class="px-2.5 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] font-black text-xs whitespace-nowrap" title="הוסף משחק זה לטופס קומבו">
                       ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבו' : '+ קומבו'}
                     </button>
                   ` : ''}
@@ -4328,6 +4329,18 @@
               </div>
             `}
 
+            ${!isMatchStarted(match) ? `
+              <div class="flex rounded-xl bg-cream p-1 mb-3 border border-[#213356] text-xs font-bold">
+                <button type="button" onclick="window.__setBetModalComboMode(false)" class="flex-1 py-1.5 rounded-lg transition ${!ui.betModalComboMode ? 'rose-btn' : 'text-muted hover:text-ink'}">הימור רגיל</button>
+                <button type="button" onclick="window.__setBetModalComboMode(true)" class="flex-1 py-1.5 rounded-lg transition ${ui.betModalComboMode ? 'bg-[#D4AF37] text-[#091326] font-black' : 'text-muted hover:text-[#E5C158]'}">הוספה לקומבו</button>
+              </div>
+            ` : ''}
+
+            ${ui.betModalComboMode ? `
+              <div class="mb-4 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 p-3 text-xs text-[#F2D27A] font-bold">
+                בחר שוק וסימון למעלה ולחץ <strong>+ הוסף לטופס קומבו</strong>. את סכום ההימור קובעים בטופס הקומבו עצמו (חובה לפגוע בכל המשחקים).
+              </div>
+            ` : `
             <div class="mb-4">
               <label class="block text-xs font-black text-muted mb-1.5">סכום השקעה מהקופה (₪)</label>
               <div class="flex flex-wrap gap-1.5 mb-2">
@@ -4348,10 +4361,24 @@
               <span class="font-bold text-muted">זכייה צפויה:</span>
               <span id="draft-potential-val" class="font-black text-emerald-300 tabular-nums text-base">${fmtMoney(potential)}</span>
             </div>
+            `}
 
-            <button onclick="window.__submitBet()" class="w-full rose-btn font-black py-3 rounded-xl text-sm">
-              ${existingBet ? 'עדכן הימור' : 'נעל ושלח הימור'}
-            </button>
+            ${ui.betModalComboMode ? `
+              <button type="button" onclick="window.__addToParlay()" class="w-full py-3 rounded-xl text-sm font-black bg-gradient-to-l from-[#D4AF37] to-[#B88924] text-[#091326] shadow-md hover:opacity-95 transition">
+                + הוסף לטופס קומבו (${ui.parlayLegs.length} משחקים בטופס)
+              </button>
+            ` : `
+              <div class="space-y-2">
+                <button onclick="window.__submitBet()" class="w-full rose-btn font-black py-3 rounded-xl text-sm">
+                  ${existingBet ? 'עדכן הימור' : 'נעל ושלח הימור'}
+                </button>
+                ${!isMatchStarted(match) ? `
+                  <button type="button" onclick="window.__addToParlay()" class="w-full py-2.5 rounded-xl text-xs font-black bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] transition">
+                    + הוסף בחירה זו לטופס קומבו
+                  </button>
+                ` : ''}
+              </div>
+            `}
           </div>
         </div>
       `;
@@ -5062,6 +5089,8 @@
     window.__setMatchFilter = (f) => { ui.matchFilter = f; render(); };
     window.__toggleIntel = (id) => { ui.expandedIntel[id] = !ui.expandedIntel[id]; render(); };
     window.__openBetModal = openBetModal;
+    window.__addToParlay = () => addParlayLeg(ui.selectedBetMatchId, ui.draftMarket, ui.draftPick);
+    window.__setBetModalComboMode = (v) => { ui.betModalComboMode = Boolean(v); renderBetModal(); };
     window.__closeModal = closeBetModal;
     window.__setDraftMarket = (m) => { ui.draftMarket = m; ui.draftPick = null; renderBetModal(); };
     window.__setDraftPick = (p) => { ui.draftPick = p; renderBetModal(); };
