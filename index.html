@@ -1439,6 +1439,7 @@
       leagueTableView: 'ipl', // 'ipl' | 'ucl'
       expandedIntel: {},
       selectedBetMatchId: null,
+      h2hMatchId: null,
       draftMarket: '1x2',
       draftPick: null,
       draftStake: 100,
@@ -1513,7 +1514,9 @@
       (state.ledger || []).forEach(l => { if (l && l.id) ledgerMap[l.id] = l; });
       const matchesMap = {};
       (state.matches || []).forEach(m => { if (m && m.id) matchesMap[m.id] = m; });
-      return { leagueName: state.leagueName || 'ליגת החבר׳ה', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap };
+      const h2hMap = {};
+      (state.h2hChallenges || []).forEach(c => { if (c && c.id) h2hMap[c.id] = c; });
+      return { leagueName: state.leagueName || 'ליגת החבר׳ה', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap, h2hMap };
     }
 
     function hydrateCloudState(data) {
@@ -1524,12 +1527,15 @@
       const blMap = data.bailoutsMap && typeof data.bailoutsMap === 'object' ? data.bailoutsMap : null;
       const lMap = data.ledgerMap && typeof data.ledgerMap === 'object' ? data.ledgerMap : null;
       const mtMap = data.matchesMap && typeof data.matchesMap === 'object' ? data.matchesMap : null;
+      const hMap = data.h2hMap && typeof data.h2hMap === 'object' ? data.h2hMap : null;
 
       const members = mMap ? Object.values(mMap).filter(Boolean) : (Array.isArray(data.members) ? data.members : []);
       const bets = bMap ? Object.values(bMap).filter(Boolean) : (Array.isArray(data.bets) ? data.bets : []);
       const chatMessages = cMap ? Object.values(cMap).filter(Boolean) : (Array.isArray(data.chatMessages) ? data.chatMessages : []);
       const bailoutRequests = blMap ? Object.values(blMap).filter(Boolean) : (Array.isArray(data.bailoutRequests) ? data.bailoutRequests : []);
       const ledger = lMap ? Object.values(lMap).filter(Boolean) : (Array.isArray(data.ledger) ? data.ledger : []);
+      const h2hChallenges = hMap ? Object.values(hMap).filter(Boolean) : (Array.isArray(data.h2hChallenges) ? data.h2hChallenges : []);
+      h2hChallenges.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
       // Merge cloud match overrides over seeded matches so new rounds are always present
       const cloudMatches = mtMap ? mtMap : Object.fromEntries((Array.isArray(data.matches) ? data.matches : []).map(m => [m.id, m]));
@@ -1555,7 +1561,8 @@
         chatMessages: chatMessages.slice(-80),
         bailoutRequests,
         ledger: ledger.slice(0, 120),
-        matches
+        matches,
+        h2hChallenges
       };
 
       // Detect new chat messages & new pending join requests after initial hydration
@@ -2572,6 +2579,348 @@
       render();
     }
 
+
+    // Head-to-Head (H2H) Challenges & Stake Negotiation
+    function getDefaultOppositePick(pick) {
+      if (pick === '1') return '2';
+      if (pick === '2') return '1';
+      return '2';
+    }
+
+    function openH2HModal(matchId) {
+      const member = getActiveMember();
+      if (!member) return;
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match || isMatchStarted(match) || match.status === 'finished') {
+        showToast('המשחק כבר התחיל או הסתיים — לא ניתן לשלוח אתגר חדש', 'red');
+        return;
+      }
+      const opponents = state.members.filter(m => m.status === 'approved' && m.uid !== member.uid);
+      if (!opponents.length) {
+        showToast('אין עדיין חברים מאושרים נוספים בליגה לאתגר אותם', 'red');
+        return;
+      }
+      ui.h2hMatchId = matchId;
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="card-surface rounded-2xl max-w-md w-full p-5 shadow-2xl border border-[#D4AF37]/35">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-black text-ink">⚔️ אתגר ראש בראש (H2H)</h3>
+              <button type="button" onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+            </div>
+            <div class="bg-[#0B162C] border border-[#213356] rounded-xl p-3 mb-4 text-center">
+              <div class="text-[11px] font-bold text-[#E5C158] mb-1">${esc(match.dateLabel || '')}</div>
+              <div class="text-sm font-black text-ink">${esc(match.home)} נגד ${esc(match.away)}</div>
+              <div class="text-[11px] text-muted mt-1">המנצח לוקח את כל הקופה (x2). אפשר לנהל מו״מ על הסכום!</div>
+            </div>
+            <div class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-extrabold text-muted mb-1">בחר חבר לאתגר</label>
+                <select id="h2h-opponent" class="w-full rounded-xl bg-cream border border-[#213356] px-3 py-2.5 text-sm font-bold text-ink">
+                  ${opponents.map(o => `<option value="${esc(o.uid)}">${esc(o.avatar || '⚽')} ${esc(o.name)} (קופה: ${fmtMoney(o.balance)})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-muted mb-1">הסימון שלך במשחק</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="h2h-pick" value="1" checked class="peer hidden" />
+                    <div class="peer-checked:bg-[#D4AF37] peer-checked:text-[#091326] peer-checked:border-[#D4AF37] bg-cream border border-[#213356] rounded-xl py-2 text-center text-xs font-black text-ink transition">1 (${esc(match.home)})</div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="h2h-pick" value="X" class="peer hidden" />
+                    <div class="peer-checked:bg-[#D4AF37] peer-checked:text-[#091326] peer-checked:border-[#D4AF37] bg-cream border border-[#213356] rounded-xl py-2 text-center text-xs font-black text-ink transition">X (תיקו)</div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="h2h-pick" value="2" class="peer hidden" />
+                    <div class="peer-checked:bg-[#D4AF37] peer-checked:text-[#091326] peer-checked:border-[#D4AF37] bg-cream border border-[#213356] rounded-xl py-2 text-center text-xs font-black text-ink transition">2 (${esc(match.away)})</div>
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-muted mb-1">הצעת סכום פותחת (₪) — יתרה שלך: ${fmtMoney(member.balance)}</label>
+                <div class="flex gap-1.5 mb-2">
+                  ${[50, 100, 200, 500].map(amt => `
+                    <button type="button" onclick="document.getElementById('h2h-stake').value=${amt}" class="flex-1 py-1.5 rounded-lg bg-cream border border-[#213356] text-xs font-black text-ink hover:border-[#D4AF37]">${amt} ₪</button>
+                  `).join('')}
+                </div>
+                <input id="h2h-stake" type="number" min="10" max="${Math.max(10, member.balance)}" value="${Math.min(100, Math.max(10, member.balance))}" class="w-full rounded-xl bg-cream border border-[#213356] px-3 py-2 text-sm font-black text-ink tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-muted mb-1">הודעה לחבר (אופציונלי)</label>
+                <input id="h2h-note" type="text" maxlength="90" placeholder="למשל: 100 ₪ שמכבי מנצחת — אתה לוקח?" class="w-full rounded-xl bg-cream border border-[#213356] px-3 py-2 text-xs font-bold text-ink" />
+              </div>
+            </div>
+            <div class="flex gap-2 mt-5">
+              <button type="button" onclick="window.__submitH2H()" class="flex-1 rose-btn font-black py-2.5 rounded-xl text-sm">שלח אתגר ⚔️</button>
+              <button type="button" onclick="window.__closeModal()" class="px-4 py-2.5 rounded-xl bg-sand text-ink font-bold text-sm">ביטול</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitH2HChallenge() {
+      const member = getActiveMember();
+      if (!member) return;
+      const match = state.matches.find(m => m.id === ui.h2hMatchId);
+      if (!match || isMatchStarted(match) || match.status === 'finished') {
+        showToast('המשחק כבר התחיל', 'red');
+        return;
+      }
+      const opponentUid = (document.getElementById('h2h-opponent') || {}).value || '';
+      const opponent = state.members.find(m => m.uid === opponentUid && m.status === 'approved');
+      if (!opponent || opponent.uid === member.uid) {
+        showToast('בחר חבר תקין לאתגר', 'red');
+        return;
+      }
+      const pickEl = document.querySelector('input[name="h2h-pick"]:checked');
+      const challengerPick = pickEl ? pickEl.value : '1';
+      const stake = Math.round(Number((document.getElementById('h2h-stake') || {}).value || 0));
+      if (!stake || stake < 10) {
+        showToast('סכום מינימלי לאתגר הוא 10 ₪', 'red');
+        return;
+      }
+      if (stake > (member.balance || 0)) {
+        showToast('אין לך מספיק יתרה להצעה זו', 'red');
+        return;
+      }
+      const note = ((document.getElementById('h2h-note') || {}).value || '').trim();
+      const nowIso = new Date().toISOString();
+      const ch = {
+        id: 'h2h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        matchId: match.id,
+        challengerUid: member.uid,
+        opponentUid: opponent.uid,
+        challengerPick,
+        opponentPick: getDefaultOppositePick(challengerPick),
+        stake,
+        lastProposerUid: member.uid,
+        negotiationHistory: [{ uid: member.uid, stake, note: note || 'הצעה פותחת', at: nowIso }],
+        note,
+        status: 'pending',
+        winnerUid: null,
+        pot: stake * 2,
+        createdAt: nowIso,
+        acceptedAt: null,
+        settledAt: null
+      };
+      if (!Array.isArray(state.h2hChallenges)) state.h2hChallenges = [];
+      state.h2hChallenges.unshift(ch);
+      saveCloudPatch({ h2hMap: { [ch.id]: ch } });
+      closeBetModal();
+      playTone('bet');
+      showToast(`⚔️ האתגר נשלח ל-${opponent.name} על ${fmtMoney(stake)}!`, 'green');
+      render();
+    }
+
+    function setH2HOppPick(chId, pick) {
+      const member = getActiveMember();
+      if (!member) return;
+      const ch = (state.h2hChallenges || []).find(c => c.id === chId);
+      if (!ch || ch.status !== 'pending' || member.uid !== ch.opponentUid) return;
+      if (pick === ch.challengerPick) {
+        showToast('בחר סימון שונה משל המאתגר', 'red');
+        return;
+      }
+      ch.opponentPick = pick;
+      saveCloudPatch({ h2hMap: { [ch.id]: ch } });
+      playTone('click');
+      render();
+    }
+
+    function counterH2HChallenge(chId) {
+      const member = getActiveMember();
+      if (!member) return;
+      const ch = (state.h2hChallenges || []).find(c => c.id === chId);
+      if (!ch || ch.status !== 'pending') return;
+      if (ch.lastProposerUid === member.uid) {
+        showToast('ממתין לתגובת החבר על ההצעה הנוכחית', 'red');
+        return;
+      }
+      const match = state.matches.find(m => m.id === ch.matchId);
+      if (!match || isMatchStarted(match) || match.status === 'finished') {
+        showToast('המשחק כבר התחיל', 'red');
+        return;
+      }
+      const inp = document.getElementById('h2h-counter-' + chId);
+      const newStake = Math.round(Number(inp ? inp.value : 0));
+      if (!newStake || newStake < 10) {
+        showToast('סכום מינימלי הוא 10 ₪', 'red');
+        return;
+      }
+      if (newStake > (member.balance || 0)) {
+        showToast('הסכום גבוה מהיתרה שלך', 'red');
+        return;
+      }
+      ch.stake = newStake;
+      ch.pot = newStake * 2;
+      ch.lastProposerUid = member.uid;
+      if (!Array.isArray(ch.negotiationHistory)) ch.negotiationHistory = [];
+      ch.negotiationHistory.push({ uid: member.uid, stake: newStake, note: 'הצעה נגדית', at: new Date().toISOString() });
+      saveCloudPatch({ h2hMap: { [ch.id]: ch } });
+      playTone('click');
+      showToast(`💬 שלחת הצעה נגדית: ${fmtMoney(newStake)}`, 'green');
+      render();
+    }
+
+    function acceptH2HChallenge(chId) {
+      const member = getActiveMember();
+      if (!member) return;
+      const ch = (state.h2hChallenges || []).find(c => c.id === chId);
+      if (!ch || ch.status !== 'pending') return;
+      if (ch.lastProposerUid === member.uid) {
+        showToast('אי אפשר לאשר הצעה של עצמך — מחכה לצד השני', 'red');
+        return;
+      }
+      const match = state.matches.find(m => m.id === ch.matchId);
+      if (!match || isMatchStarted(match) || match.status === 'finished') {
+        showToast('המשחק כבר התחיל — האתגר פג תוקף', 'red');
+        return;
+      }
+      const challenger = state.members.find(m => m.uid === ch.challengerUid);
+      const opponent = state.members.find(m => m.uid === ch.opponentUid);
+      if (!challenger || !opponent) return;
+      if ((challenger.balance || 0) < ch.stake || (opponent.balance || 0) < ch.stake) {
+        showToast('לאחד הצדדים אין מספיק יתרה לסכום זה — הציעו סכום נמוך יותר', 'red');
+        return;
+      }
+      challenger.balance = (challenger.balance || 0) - ch.stake;
+      challenger.totalStaked = (challenger.totalStaked || 0) + ch.stake;
+      opponent.balance = (opponent.balance || 0) - ch.stake;
+      opponent.totalStaked = (opponent.totalStaked || 0) + ch.stake;
+
+      ch.status = 'accepted';
+      ch.pot = ch.stake * 2;
+      ch.acceptedAt = new Date().toISOString();
+
+      const nowIso = new Date().toISOString();
+      const l1 = {
+        id: 'led_' + Date.now() + '_h2h1_' + ch.id,
+        uid: challenger.uid,
+        type: 'h2h_lock',
+        amount: -ch.stake,
+        note: `נעילת H2H נגד ${opponent.name}: ${match.home} - ${match.away}`,
+        actor: challenger.name,
+        createdAt: nowIso
+      };
+      const l2 = {
+        id: 'led_' + Date.now() + '_h2h2_' + ch.id,
+        uid: opponent.uid,
+        type: 'h2h_lock',
+        amount: -ch.stake,
+        note: `נעילת H2H נגד ${challenger.name}: ${match.home} - ${match.away}`,
+        actor: opponent.name,
+        createdAt: nowIso
+      };
+      state.ledger.unshift(l1, l2);
+      saveCloudPatch({
+        h2hMap: { [ch.id]: ch },
+        membersMap: { [challenger.uid]: challenger, [opponent.uid]: opponent },
+        ledgerMap: { [l1.id]: l1, [l2.id]: l2 }
+      });
+      playTone('bet');
+      showToast(`🤝 האתגר אושר! קופה נעולה על ${fmtMoney(ch.pot)}`, 'green');
+      render();
+    }
+
+    function declineH2HChallenge(chId) {
+      const member = getActiveMember();
+      if (!member) return;
+      const ch = (state.h2hChallenges || []).find(c => c.id === chId);
+      if (!ch || ch.status !== 'pending') return;
+      if (member.uid !== ch.challengerUid && member.uid !== ch.opponentUid) return;
+      ch.status = 'declined';
+      ch.settledAt = new Date().toISOString();
+      saveCloudPatch({ h2hMap: { [ch.id]: ch } });
+      playTone('click');
+      showToast('האתגר בוטל / נדחה', 'info');
+      render();
+    }
+
+    function settleH2HForMatch(match, patch) {
+      if (!match || match.status !== 'finished') return 0;
+      const hs = Number(match.homeScore);
+      const as = Number(match.awayScore);
+      if (isNaN(hs) || isNaN(as)) return 0;
+      const outcome = hs > as ? '1' : hs === as ? 'X' : '2';
+      let count = 0;
+      (state.h2hChallenges || []).forEach(ch => {
+        if (ch.matchId !== match.id) return;
+        if (ch.status === 'pending') {
+          ch.status = 'declined';
+          ch.settledAt = new Date().toISOString();
+          if (patch) {
+            if (!patch.h2hMap) patch.h2hMap = {};
+            patch.h2hMap[ch.id] = ch;
+          }
+          count++;
+          return;
+        }
+        if (ch.status !== 'accepted') return;
+        const challenger = state.members.find(m => m.uid === ch.challengerUid);
+        const opponent = state.members.find(m => m.uid === ch.opponentUid);
+        const pot = ch.pot || (ch.stake * 2);
+        const nowIso = new Date().toISOString();
+        let winner = null;
+        if (ch.challengerPick === outcome) winner = challenger;
+        else if (ch.opponentPick === outcome) winner = opponent;
+
+        if (winner) {
+          winner.balance = (winner.balance || 0) + pot;
+          winner.totalWon = (winner.totalWon || 0) + pot;
+          winner.hits = (winner.hits || 0) + 1;
+          ch.winnerUid = winner.uid;
+          const led = {
+            id: 'led_' + Date.now() + '_h2hw_' + ch.id,
+            uid: winner.uid,
+            type: 'h2h_win',
+            amount: pot,
+            note: `זכייה ב-H2H: ${match.home} ${hs}:${as} ${match.away}`,
+            actor: 'מערכת',
+            createdAt: nowIso
+          };
+          state.ledger.unshift(led);
+          if (patch) {
+            if (!patch.membersMap) patch.membersMap = {};
+            if (!patch.ledgerMap) patch.ledgerMap = {};
+            patch.membersMap[winner.uid] = winner;
+            patch.ledgerMap[led.id] = led;
+          }
+        } else {
+          ch.winnerUid = 'draw_refund';
+          [challenger, opponent].filter(Boolean).forEach((p, idx) => {
+            p.balance = (p.balance || 0) + ch.stake;
+            const led = {
+              id: 'led_' + Date.now() + '_h2hr' + idx + '_' + ch.id,
+              uid: p.uid,
+              type: 'h2h_refund',
+              amount: ch.stake,
+              note: `החזר H2H (תיקו בתוצאה): ${match.home} ${hs}:${as} ${match.away}`,
+              actor: 'מערכת',
+              createdAt: nowIso
+            };
+            state.ledger.unshift(led);
+            if (patch) {
+              if (!patch.membersMap) patch.membersMap = {};
+              if (!patch.ledgerMap) patch.ledgerMap = {};
+              patch.membersMap[p.uid] = p;
+              patch.ledgerMap[led.id] = led;
+            }
+          });
+        }
+        ch.status = 'settled';
+        ch.settledAt = nowIso;
+        if (patch) {
+          if (!patch.h2hMap) patch.h2hMap = {};
+          patch.h2hMap[ch.id] = ch;
+        }
+        count++;
+      });
+      return count;
+    }
+
     // Bailout Request ("קריאת שירות")
     function openBailoutModal() {
       const member = getActiveMember();
@@ -3051,6 +3400,7 @@
         const as = Number(match.awayScore);
         if (isNaN(hs) || isNaN(as)) return;
 
+        settledCount += settleH2HForMatch(match, patch);
         const openBets = state.bets.filter(b => b.matchId === match.id && !b.settled && AUTO_MARKETS.has(b.market));
         if (!openBets.length) return;
 
@@ -3311,7 +3661,8 @@
           try { confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } }); } catch (e) {}
         }
       }
-      const patch = { matchesMap: { [match.id]: match }, betsMap: {}, membersMap: {}, ledgerMap: {} };
+      const patch = { matchesMap: { [match.id]: match }, betsMap: {}, membersMap: {}, ledgerMap: {}, h2hMap: {} };
+      settleH2HForMatch(match, patch);
       state.bets.filter(b => b.matchId === matchId || (b.isParlay && Array.isArray(b.legs) && b.legs.some(l => l.matchId === matchId))).forEach(b => { patch.betsMap[b.id] = b; });
       state.members.forEach(m => { patch.membersMap[m.uid] = m; });
       state.ledger.slice(0, 25).forEach(l => { patch.ledgerMap[l.id] = l; });
@@ -3819,6 +4170,104 @@
       `;
     }
 
+
+    function renderH2HPanel(member) {
+      const list = (state.h2hChallenges || []).filter(c => c.challengerUid === member.uid || c.opponentUid === member.uid);
+      if (!list.length) return '';
+      const activeList = list.filter(c => c.status === 'pending' || c.status === 'accepted');
+      const recentSettled = list.filter(c => c.status === 'settled').slice(0, 3);
+      const displayList = [...activeList, ...recentSettled];
+      if (!displayList.length) return '';
+
+      const actionNeededCount = activeList.filter(c => c.status === 'pending' && c.lastProposerUid !== member.uid).length;
+
+      return `
+        <section class="card-surface rounded-2xl p-4 border border-amber-400/25 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-base font-black text-ink">⚔️ אתגרי ראש בראש (H2H) ומו״מ</span>
+              ${actionNeededCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black animate-pulse">${actionNeededCount} ממתין לתגובתך</span>` : ''}
+            </div>
+            <span class="text-[11px] text-muted font-bold">לחץ "⚔️ אתגר" על משחק כדי לאתגר חבר</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${displayList.map(ch => {
+              const match = state.matches.find(m => m.id === ch.matchId);
+              const challenger = state.members.find(m => m.uid === ch.challengerUid);
+              const opponent = state.members.find(m => m.uid === ch.opponentUid);
+              if (!match || !challenger || !opponent) return '';
+              const started = isMatchStarted(match) || match.status === 'finished';
+              const isMyTurn = ch.status === 'pending' && ch.lastProposerUid !== member.uid;
+              const isOpp = member.uid === ch.opponentUid;
+              const otherMember = member.uid === ch.challengerUid ? opponent : challenger;
+              const availOppPicks = ['1', 'X', '2'].filter(p => p !== ch.challengerPick);
+              const hist = Array.isArray(ch.negotiationHistory) ? ch.negotiationHistory : [];
+              const winner = ch.winnerUid && ch.winnerUid !== 'draw_refund' ? state.members.find(m => m.uid === ch.winnerUid) : null;
+
+              return `
+                <div class="rounded-xl bg-[#0B162C] border ${isMyTurn ? 'border-amber-400/60' : 'border-[#213356]'} p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-black text-ink truncate">${esc(match.home)} - ${esc(match.away)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      ch.status === 'pending' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                      : ch.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                      : 'bg-slate-700/60 text-slate-300'
+                    }">
+                      ${ch.status === 'pending' ? 'במו״מ' : ch.status === 'accepted' ? 'נעול • קופה ' + fmtMoney(ch.pot) : 'הסתיים'}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs bg-[#101E3A] rounded-lg px-2.5 py-2 border border-[#213356]">
+                    <div><span class="font-black text-ink">${esc(challenger.name)}</span> <span class="px-1.5 py-0.5 rounded bg-[#162747] text-[#E5C158] font-black">${esc(ch.challengerPick)}</span></div>
+                    <span class="text-muted font-black text-[11px]">VS</span>
+                    <div><span class="px-1.5 py-0.5 rounded bg-[#162747] text-amber-300 font-black">${esc(ch.opponentPick)}</span> <span class="font-black text-ink">${esc(opponent.name)}</span></div>
+                  </div>
+                  ${ch.note ? `<div class="text-[11px] text-amber-200/90 italic">"${esc(ch.note)}"</div>` : ''}
+                  ${hist.length > 0 ? `
+                    <div class="flex flex-wrap gap-1 text-[10px] text-muted">
+                      ${hist.slice(-3).map(h => {
+                        const hm = state.members.find(m => m.uid === h.uid);
+                        return `<span class="px-1.5 py-0.5 rounded bg-[#101E3A] border border-[#213356]">${esc(hm ? hm.name : '')}: ${fmtMoney(h.stake)}</span>`;
+                      }).join(' ➔ ')}
+                    </div>
+                  ` : ''}
+                  ${ch.status === 'pending' ? (
+                    started ? `<div class="text-[11px] text-rose-300 font-bold">המשחק כבר התחיל — המו״מ פג תוקף</div>` :
+                    isMyTurn ? `
+                      <div class="space-y-2 pt-1 border-t border-[#213356]">
+                        ${isOpp ? `
+                          <div class="flex items-center gap-1.5 text-[11px]">
+                            <span class="text-muted font-bold">הסימון שלך:</span>
+                            ${availOppPicks.map(pk => `
+                              <button type="button" onclick="window.__setH2HOppPick('${ch.id}', '${pk}')" class="px-2 py-0.5 rounded font-black border ${ch.opponentPick === pk ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37]' : 'bg-cream text-ink border-[#213356]'}">${pk}</button>
+                            `).join('')}
+                          </div>
+                        ` : ''}
+                        <div class="flex items-center gap-1.5">
+                          <input id="h2h-counter-${ch.id}" type="number" min="10" max="${Math.max(10, member.balance)}" value="${ch.stake}" class="w-24 rounded-lg bg-cream border border-[#213356] px-2 py-1.5 text-xs font-black text-ink tabular-nums" />
+                          <button type="button" onclick="window.__counterH2H('${ch.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] text-xs font-black hover:border-[#D4AF37]">הצע סכום</button>
+                          <button type="button" onclick="window.__acceptH2H('${ch.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">קבל (${fmtMoney(ch.stake)})</button>
+                          <button type="button" onclick="window.__declineH2H('${ch.id}')" class="px-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30">דחה</button>
+                        </div>
+                      </div>
+                    ` : `
+                      <div class="flex items-center justify-between pt-1 border-t border-[#213356] text-[11px]">
+                        <span class="text-amber-300 font-bold">ממתין לתגובת ${esc(otherMember.name)} על ${fmtMoney(ch.stake)}...</span>
+                        <button type="button" onclick="window.__declineH2H('${ch.id}')" class="text-rose-300 hover:text-rose-200 font-bold">בטל הצעה</button>
+                      </div>
+                    `
+                  ) : ch.status === 'settled' ? `
+                    <div class="text-xs font-black ${ch.winnerUid === member.uid ? 'text-emerald-300' : ch.winnerUid === 'draw_refund' ? 'text-amber-300' : 'text-rose-300'}">
+                      ${ch.winnerUid === 'draw_refund' ? `🤝 אף אחד לא פגע — ${fmtMoney(ch.stake)} הוחזרו לכל צד` : `🏆 ${esc(winner ? winner.name : 'מנצח')} זכה ב-${fmtMoney(ch.pot)}!`}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
     function renderDashboard(member) {
       const availEplRounds = Array.from(new Set(state.matches.filter(m => m.league === 'epl').map(m => m.round))).sort((a, b) => a - b);
       if (availEplRounds.length && !availEplRounds.includes(ui.selectedEplRound)) {
@@ -4034,6 +4483,8 @@
             </div>
           </div>
 
+          ${renderH2HPanel(member)}
+
           <div class="space-y-3">
             ${filtered.length === 0 ? `<div class="card-surface rounded-xl p-8 text-center text-sm text-muted font-bold">אין משחקים תואמים לסינון זה.</div>` : filtered.map(m => renderMatchCard(m, member)).join('')}
           </div>
@@ -4129,6 +4580,9 @@
               ${match.status !== 'finished' ? `
                 <div class="flex items-center gap-1.5">
                   ${!started ? `
+                    <button type="button" onclick="window.__openH2HModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#101E3A] border border-amber-400/40 text-amber-300 hover:border-amber-300 font-black text-xs whitespace-nowrap" title="זרוק אתגר ראש בראש לחבר">
+                      ⚔️ אתגר
+                    </button>
                     <button type="button" onclick="window.__openBetModal('${match.id}', true)" class="px-2.5 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] font-black text-xs whitespace-nowrap" title="הוסף משחק זה לטופס קומבו">
                       ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבו' : '+ קומבו'}
                     </button>
@@ -5127,6 +5581,12 @@
     window.__setMatchFilter = (f) => { ui.matchFilter = f; render(); };
     window.__toggleIntel = (id) => { ui.expandedIntel[id] = !ui.expandedIntel[id]; render(); };
     window.__openBetModal = openBetModal;
+    window.__openH2HModal = openH2HModal;
+    window.__submitH2H = submitH2HChallenge;
+    window.__setH2HOppPick = setH2HOppPick;
+    window.__counterH2H = counterH2HChallenge;
+    window.__acceptH2H = acceptH2HChallenge;
+    window.__declineH2H = declineH2HChallenge;
     window.__addToParlay = () => addParlayLeg(ui.selectedBetMatchId, ui.draftMarket, ui.draftPick);
     window.__quickAddCombo = quickAddCombo;
     window.__removeParlayLeg = removeParlayLeg;
