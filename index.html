@@ -1573,6 +1573,10 @@
       selectedFaCupRound: 3,
       selectedLeague: 'all', // 'all' | 'ipl' | 'ucl'
       leagueTableView: 'ipl', // 'ipl' | 'ucl'
+      portfolioRange: 'ALL', // '1D' | '1W' | '1M' | 'ALL'
+      portfolioSubTab: 'open', // 'open' | 'history' | 'ledger'
+      portfolioSearch: '',
+      portfolioHideBal: false,
       expandedIntel: {},
       selectedBetMatchId: null,
       h2hMatchId: null,
@@ -4248,6 +4252,7 @@
       const navItems = [
         { id: 'dashboard', label: 'משחקים', badge: 0 },
         { id: 'live', label: 'ערב משחקים', badge: state.matches.filter(m => m.status === 'live').length, isLive: true },
+        { id: 'portfolio', label: '💼 פורטפוליו', badge: 0 },
         { id: 'standings', label: 'טבלת חברים', badge: 0 },
         { id: 'league', label: 'טבלאות', badge: 0 },
         { id: 'tournament', label: '🏆 טורניר', badge: (state.tournament && state.tournament.status !== 'completed') ? 1 : 0 },
@@ -4281,7 +4286,7 @@
             </nav>
 
             <div class="flex items-center gap-2">
-              <div class="px-3 py-1.5 rounded-xl bg-[#D4AF37] text-[#091326] flex items-center gap-2">
+              <div onclick="window.__setTab('portfolio')" title="פתח פורטפוליו אישי" class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#D4AF37] text-[#091326] flex items-center gap-2 hover:brightness-105 transition">
                 <span class="text-[11px] text-[#091326]/75 font-bold hidden sm:inline">יתרה:</span>
                 <span class="text-sm font-black text-[#091326] tabular-nums">${fmtMoney(member.balance)}</span>
               </div>
@@ -5458,6 +5463,248 @@
           <div class="rs-ticker-track">
             <span>${items.join(' &nbsp; • &nbsp; ')}</span>
             <span aria-hidden="true">${items.join(' &nbsp; • &nbsp; ')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildPortfolioChartSvg(points, isPositive) {
+      const w = 440;
+      const h = 110;
+      const padX = 6;
+      const padY = 10;
+      const vals = points.length ? points : [0, 0];
+      const minV = Math.min(0, ...vals);
+      const maxV = Math.max(0, ...vals);
+      const span = Math.max(1, maxV - minV);
+      const coords = vals.map((v, idx) => {
+        const x = padX + (vals.length === 1 ? (w - 2 * padX) : (idx / (vals.length - 1)) * (w - 2 * padX));
+        const y = h - padY - ((v - minV) / span) * (h - 2 * padY);
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+      });
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
+      const areaPath = `${linePath} L${coords[coords.length - 1].x},${h} L${coords[0].x},${h} Z`;
+      const zeroY = Number((h - padY - ((0 - minV) / span) * (h - 2 * padY)).toFixed(1));
+      const stroke = isPositive ? '#10B981' : '#F43F5E';
+      const gradId = isPositive ? 'rsPnlPos' : 'rsPnlNeg';
+      const stopClr = isPositive ? '#10B981' : '#F43F5E';
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-28 overflow-visible">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${stopClr}" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="${stopClr}" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <line x1="${padX}" y1="${zeroY}" x2="${w - padX}" y2="${zeroY}" stroke="#2A4270" stroke-dasharray="3 3" stroke-width="1" />
+          <path d="${areaPath}" fill="url(#${gradId})" />
+          <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="${coords[coords.length - 1].x}" cy="${coords[coords.length - 1].y}" r="3.5" fill="${stroke}" />
+        </svg>
+      `;
+    }
+
+    function renderPortfolioTab(member) {
+      const myBets = (state.bets || []).filter(b => b.uid === member.uid);
+      const openBets = myBets.filter(b => !b.settled).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      const settledBets = myBets.filter(b => b.settled).sort((a, b) => new Date(b.settledAt || b.createdAt || 0) - new Date(a.settledAt || a.createdAt || 0));
+      const myLedger = (state.ledger || []).filter(l => l.uid === member.uid).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      const openValue = openBets.reduce((acc, b) => {
+        const m = state.matches.find(x => x.id === b.matchId);
+        if (m && m.status === 'live' && typeof getCashOutValue === 'function') {
+          const co = getCashOutValue(b, m);
+          if (co && co > 0) return acc + co;
+        }
+        return acc + (b.stake || 0);
+      }, 0);
+
+      const availableCash = Math.round(member.balance || 0);
+      const totalPortfolio = Math.round(availableCash + openValue);
+      const hide = Boolean(ui.portfolioHideBal);
+      const maskVal = (val) => hide ? '•••• ₪' : fmtMoney(val);
+
+      // Range filter for Profit/Loss
+      const nowMs = Date.now();
+      const rangeDays = ui.portfolioRange === '1D' ? 1 : ui.portfolioRange === '1W' ? 7 : ui.portfolioRange === '1M' ? 30 : 36500;
+      const cutoffMs = nowMs - rangeDays * 86400000;
+
+      const settledInRange = settledBets
+        .filter(b => {
+          const ts = new Date(b.settledAt || b.createdAt || 0).getTime();
+          return isNaN(ts) || ts >= cutoffMs;
+        })
+        .sort((a, b) => new Date(a.settledAt || a.createdAt || 0) - new Date(b.settledAt || b.createdAt || 0));
+
+      let cumPnl = 0;
+      const chartPoints = [0];
+      settledInRange.forEach(b => {
+        const net = (b.payout || 0) - (b.stake || 0);
+        cumPnl += net;
+        chartPoints.push(cumPnl);
+      });
+      const rangePnl = Math.round(cumPnl);
+
+      // 24h delta
+      const dayCutoff = nowMs - 86400000;
+      const dayPnl = settledBets
+        .filter(b => new Date(b.settledAt || b.createdAt || 0).getTime() >= dayCutoff)
+        .reduce((acc, b) => acc + ((b.payout || 0) - (b.stake || 0)), 0);
+      const dayPct = totalPortfolio > 0 ? ((dayPnl / totalPortfolio) * 100).toFixed(2) : '0.00';
+
+      const q = (ui.portfolioSearch || '').trim().toLowerCase();
+      const matchesQuery = (b) => {
+        if (!q) return true;
+        const m = state.matches.find(x => x.id === b.matchId);
+        const title = b.isParlay ? 'טופס משולב קומבו' : (m ? `${m.home} ${m.away}` : '');
+        return `${title} ${b.label || ''}`.toLowerCase().includes(q);
+      };
+
+      const filteredOpen = openBets.filter(matchesQuery);
+      const filteredHistory = settledBets.filter(matchesQuery);
+      const filteredLedger = myLedger.filter(l => !q || `${l.note || ''} ${l.type || ''}`.toLowerCase().includes(q));
+
+      return `
+        <div class="space-y-4">
+          <!-- Top 2 Polymarket-Style Cards -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Portfolio Balance Card -->
+            <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 text-xs font-bold text-muted">
+                    <span>תיק כולל (Portfolio)</span>
+                    <button type="button" onclick="window.__togglePortfolioHide()" class="hover:text-ink" title="הסתר/הצג יתרה">${hide ? '🙈' : '👁️'}</button>
+                  </div>
+                  <div class="text-3xl sm:text-4xl font-black text-ink tabular-nums mt-1">${maskVal(totalPortfolio)}</div>
+                  <div class="text-xs font-bold mt-1 ${dayPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'} tabular-nums">
+                    ${dayPnl >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(Math.round(dayPnl))} (${dayPnl >= 0 ? '+' : ''}${dayPct}%) <span class="text-muted">ב-24 השעות האחרונות</span>
+                  </div>
+                </div>
+                <div class="text-left">
+                  <div class="text-xs font-bold text-muted">זמין להימור (Cash)</div>
+                  <div class="text-xl sm:text-2xl font-black text-[#E5C158] tabular-nums mt-0.5">${maskVal(availableCash)}</div>
+                  <div class="text-[11px] font-bold text-muted mt-1">בפוזיציות פתוחות: ${maskVal(Math.round(openValue))}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" onclick="window.__openBailout()" class="gold-btn py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                  <span>⬇️</span><span>בקש טעינה (Deposit)</span>
+                </button>
+                <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="py-2.5 px-4 rounded-xl bg-[#0B162C] border border-[#2A4270] text-ink text-xs font-black hover:border-[#D4AF37]/50 flex items-center justify-center gap-1.5">
+                  <span>⬆️</span><span>תנועות קופה</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Profit / Loss Chart Card -->
+            <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 text-xs font-bold text-muted">
+                    <span class="w-2 h-2 rounded-full ${rangePnl >= 0 ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+                    <span>רווח / הפסד (Profit / Loss)</span>
+                  </div>
+                  <div class="text-2xl sm:text-3xl font-black tabular-nums mt-1 ${rangePnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">
+                    ${rangePnl >= 0 ? '+' : ''}${hide ? '•••• ₪' : fmtMoney(rangePnl)}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 bg-[#0B162C] border border-[#213356] rounded-xl p-1 text-[11px] font-black">
+                  ${['1D', '1W', '1M', 'ALL'].map(rng => `
+                    <button type="button" onclick="window.__setPortfolioRange('${rng}')" class="px-2.5 py-1 rounded-lg transition ${ui.portfolioRange === rng ? 'bg-[#162747] text-[#E5C158] border border-[#D4AF37]/40' : 'text-muted hover:text-ink'}">${rng}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="pt-1">
+                ${buildPortfolioChartSvg(chartPoints, rangePnl >= 0)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Positions / Open / History Table -->
+          <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-1.5 bg-[#0B162C] border border-[#213356] rounded-xl p-1 text-xs font-black w-fit">
+                <button type="button" onclick="window.__setPortfolioSubTab('open')" class="px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'open' ? 'bg-[#162747] text-[#E5C158] border border-[#D4AF37]/40' : 'text-muted hover:text-ink'}">פוזיציות פתוחות (${openBets.length})</button>
+                <button type="button" onclick="window.__setPortfolioSubTab('history')" class="px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'history' ? 'bg-[#162747] text-[#E5C158] border border-[#D4AF37]/40' : 'text-muted hover:text-ink'}">היסטוריה (${settledBets.length})</button>
+                <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'ledger' ? 'bg-[#162747] text-[#E5C158] border border-[#D4AF37]/40' : 'text-muted hover:text-ink'}">תנועות (${myLedger.length})</button>
+              </div>
+              <input type="text" value="${esc(ui.portfolioSearch || '')}" oninput="window.__onPortfolioSearch(this.value)" placeholder="חיפוש משחק או שוק..." class="w-full sm:w-64 rounded-xl bg-[#0B162C] border border-[#2A4270] px-3.5 py-2 text-xs font-bold text-ink" />
+            </div>
+
+            ${ui.portfolioSubTab === 'ledger' ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs sm:text-sm">
+                  <thead class="bg-cream text-muted font-black border-b border-[#213356]">
+                    <tr>
+                      <th class="py-2.5 px-3">פעולה</th>
+                      <th class="py-2.5 px-3">סכום</th>
+                      <th class="py-2.5 px-3">מועד</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#213356]">
+                    ${filteredLedger.length ? filteredLedger.slice(0, 40).map(l => `
+                      <tr>
+                        <td class="py-2.5 px-3 font-bold text-ink">${esc(l.note || l.type || '')}</td>
+                        <td class="py-2.5 px-3 font-black tabular-nums ${(l.amount || 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${(l.amount || 0) >= 0 ? '+' : ''}${fmtMoney(l.amount || 0)}</td>
+                        <td class="py-2.5 px-3 text-xs text-muted font-bold">${l.createdAt ? new Date(l.createdAt).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</td>
+                      </tr>
+                    `).join('') : `<tr><td colspan="3" class="py-8 text-center text-xs text-muted font-bold">אין תנועות קופה תואמות.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              ${(() => {
+                const list = ui.portfolioSubTab === 'open' ? filteredOpen : filteredHistory;
+                if (!list.length) {
+                  return `<div class="py-10 text-center text-xs font-bold text-muted">לא נמצאו פוזיציות להצגה.</div>`;
+                }
+                return `
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs sm:text-sm">
+                      <thead class="bg-cream text-muted font-black border-b border-[#213356]">
+                        <tr>
+                          <th class="py-2.5 px-3">שוק / משחק</th>
+                          <th class="py-2.5 px-3">יחס</th>
+                          <th class="py-2.5 px-3">השקעה</th>
+                          <th class="py-2.5 px-3">לזכייה</th>
+                          <th class="py-2.5 px-3">שווי / תוצאה</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-[#213356]">
+                        ${list.map(b => {
+                          const m = state.matches.find(x => x.id === b.matchId);
+                          const title = b.isParlay ? `טופס משולב (${(b.legs || []).length} משחקים)` : (m ? `${m.home} - ${m.away}` : 'משחק');
+                          const toWin = Math.round((b.stake || 0) * (b.odds || 1));
+                          const net = (b.payout || 0) - (b.stake || 0);
+                          let valHtml = '';
+                          if (!b.settled) {
+                            const co = (m && m.status === 'live' && typeof getCashOutValue === 'function') ? getCashOutValue(b, m) : 0;
+                            valHtml = co > 0
+                              ? `<button type="button" onclick="window.__cashOutBet('${b.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-black hover:bg-emerald-500/25">Cash Out ${fmtMoney(co)}</button>`
+                              : `<span class="text-xs font-bold text-[#E5C158] tabular-nums">${fmtMoney(b.stake || 0)} (פתוח)</span>`;
+                          } else {
+                            valHtml = `<span class="font-black tabular-nums ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${net >= 0 ? '+' : ''}${fmtMoney(net)}</span>`;
+                          }
+                          return `
+                            <tr>
+                              <td class="py-3 px-3">
+                                <div class="font-black text-ink">${esc(title)}</div>
+                                <div class="text-[11px] font-bold text-muted">${esc(b.label || b.pick || '')}</div>
+                              </td>
+                              <td class="py-3 px-3 font-black tabular-nums text-[#E5C158]">${Number(b.odds || 1).toFixed(2)}</td>
+                              <td class="py-3 px-3 font-bold tabular-nums text-ink">${fmtMoney(b.stake || 0)}</td>
+                              <td class="py-3 px-3 font-bold tabular-nums text-muted">${fmtMoney(toWin)}</td>
+                              <td class="py-3 px-3">${valHtml}</td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                `;
+              })()}
+            `}
           </div>
         </div>
       `;
@@ -7054,6 +7301,7 @@
       let content = '';
       if (ui.tab === 'dashboard') content = renderDashboard(member);
       else if (ui.tab === 'live') content = renderLiveTab(member);
+      else if (ui.tab === 'portfolio') content = renderPortfolioTab(member);
       else if (ui.tab === 'standings') content = renderStandingsTab(member);
       else if (ui.tab === 'league') content = renderLeagueTableTab();
       else if (ui.tab === 'tournament') content = renderTournamentTab(member);
@@ -7094,6 +7342,10 @@
     window.__setFaCupRound = (r) => { ui.selectedFaCupRound = r; render(); };
     window.__setLeague = (l) => { ui.selectedLeague = l; render(); };
     window.__setLeagueTable = (l) => { ui.leagueTableView = l; render(); };
+    window.__setPortfolioRange = (r) => { ui.portfolioRange = r; render(); };
+    window.__setPortfolioSubTab = (t) => { ui.portfolioSubTab = t; render(); };
+    window.__onPortfolioSearch = (v) => { ui.portfolioSearch = v; render(); };
+    window.__togglePortfolioHide = () => { ui.portfolioHideBal = !ui.portfolioHideBal; render(); };
     window.__createTournament = createTournament;
     window.__joinTournament = joinTournament;
     window.__declineTournament = declineTournament;
