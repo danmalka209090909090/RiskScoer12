@@ -4632,7 +4632,10 @@
               <div class="flex items-center gap-2.5 min-w-[125px]">
                 ${renderTeamLogo(match.home, 'w-9 h-9')}
                 <div>
-                  <div class="text-sm sm:text-base font-black text-ink">${esc(match.home)}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm sm:text-base font-black text-ink">${esc(match.home)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-black">בית</span>
+                  </div>
                   ${homeStanding ? `<div class="text-[11px] text-muted font-bold">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
                 </div>
               </div>
@@ -4640,7 +4643,10 @@
               <div class="flex items-center gap-2.5 min-w-[125px]">
                 ${renderTeamLogo(match.away, 'w-9 h-9')}
                 <div>
-                  <div class="text-sm sm:text-base font-black text-ink">${esc(match.away)}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm sm:text-base font-black text-ink">${esc(match.away)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-black">חוץ</span>
+                  </div>
                   ${awayStanding ? `<div class="text-[11px] text-muted font-bold">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
                 </div>
               </div>
@@ -5801,6 +5807,41 @@
       render();
     }
 
+
+    function checkAndGrantSafetyAllowance(member) {
+      if (!member || member.status !== 'approved') return false;
+      if (ui.syncMode === 'cloud' && !ui.cloudHydrated) return false;
+      if ((member.balance || 0) > 50) return false;
+      const hasOpenBets = state.bets.some(b => b.uid === member.uid && !b.settled);
+      if (hasOpenBets) return false;
+      const hasLockedH2H = (state.h2hChallenges || []).some(c => c.status === 'accepted' && (c.challengerUid === member.uid || c.opponentUid === member.uid));
+      if (hasLockedH2H) return false;
+      if (member.lastAutoGrantAt) {
+        const elapsed = Date.now() - new Date(member.lastAutoGrantAt).getTime();
+        if (!isNaN(elapsed) && elapsed < 7 * 86400000) return false;
+      }
+      const grantAmount = 100;
+      const nowIso = new Date().toISOString();
+      member.balance = (member.balance || 0) + grantAmount;
+      member.lastAutoGrantAt = nowIso;
+      const ledObj = {
+        id: 'led_' + Date.now() + '_grant_' + member.uid,
+        uid: member.uid,
+        type: 'auto_grant',
+        amount: grantAmount,
+        note: 'מענק התאוששות אוטומטי (+100 ₪, יתרה מתחת ל-50 ₪ ללא הימורים פתוחים)',
+        actor: 'מערכת',
+        createdAt: nowIso
+      };
+      state.ledger.unshift(ledObj);
+      saveCloudPatch({
+        membersMap: { [member.uid]: member },
+        ledgerMap: { [ledObj.id]: ledObj }
+      });
+      showToast('🎁 קיבלת מענק התאוששות אוטומטי של 100 ₪ כדי לחזור למשחק!', 'green');
+      return true;
+    }
+
     function renderRulesTab() {
       return `
         <div class="space-y-4 max-w-4xl mx-auto">
@@ -5834,7 +5875,7 @@
             <div class="card-surface rounded-2xl p-5 space-y-2">
               <div class="text-sm font-black text-[#E5C158]">💰 קופה, Cash Out וטעינה</div>
               <p class="text-xs text-muted leading-relaxed font-semibold">
-                המשחק מתנהל על קופה וירטואלית בלבד בין החברים. במהלך משחק חי ניתן לבצע <strong>Cash Out</strong> ולמשוך רווח מוקדם, ואם הקופה מתאפסת אפשר לשלוח בקשת טעינה למנהל הליגה.
+                המשחק מתנהל על קופה וירטואלית בלבד בין החברים. במהלך משחק חי ניתן לבצע <strong>Cash Out</strong> ולמשוך רווח מוקדם. בנוסף, שחקן שיתרתו יורדת ל-<strong>50 ₪ או פחות</strong> ואין לו הימורים פתוחים מקבל אוטומטית <strong>מענק התאוששות של 100 ₪</strong> (עד פעם בשבוע), או יכול לבקש טעינה מהמנהל.
               </p>
             </div>
           </div>
@@ -5865,6 +5906,7 @@
         app.innerHTML = renderPendingScreen(member);
         return;
       }
+      checkAndGrantSafetyAllowance(member);
 
       let content = '';
       if (ui.tab === 'dashboard') content = renderDashboard(member);
