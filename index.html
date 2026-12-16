@@ -2853,7 +2853,7 @@
         return;
       }
       const existingIdx = ui.parlayLegs.findIndex(l => l.matchId === matchId);
-      if (existingIdx < 0 && ui.parlayLegs.length >= 6) {
+      if (existingIdx < 0 && ui.parlayLegs.length >= 10) {
         showToast('ניתן לשלב עד 6 משחקים בטופס משולב אחד', 'red');
         return;
       }
@@ -2871,11 +2871,48 @@
         showToast(`עודכן שלב במשולב: ${leg.matchLabel}`, 'green');
       } else {
         ui.parlayLegs.push(leg);
-        showToast(`נוסף לטופס משולב (${ui.parlayLegs.length} משחקים)`, 'green');
+        showToast(`נוסף לטופס קומבי (${ui.parlayLegs.length} משחקים)`, 'green');
       }
       ui.parlayOpen = true;
       playTone('click');
       closeBetModal();
+      render();
+    }
+
+    function quickAddCombo(matchId, pick) {
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match || isMatchStarted(match) || match.status === 'finished') {
+        showToast('המשחק כבר התחיל — לא ניתן להוסיף לקומבי', 'red');
+        return;
+      }
+      const dyn = getDynamicOdds(match);
+      const odds = pick === '1' ? dyn.home : pick === 'X' ? dyn.draw : dyn.away;
+      const label = pick === '1' ? `${match.home} מנצחת (1)` : pick === 'X' ? 'תיקו (X)' : `${match.away} מנצחת (2)`;
+      const existingIdx = ui.parlayLegs.findIndex(l => l.matchId === matchId);
+      if (existingIdx >= 0 && ui.parlayLegs[existingIdx].market === '1x2' && ui.parlayLegs[existingIdx].pick === pick) {
+        ui.parlayLegs.splice(existingIdx, 1);
+        if (!ui.parlayLegs.length) ui.parlayOpen = false;
+        playTone('click');
+        render();
+        return;
+      }
+      if (existingIdx < 0 && ui.parlayLegs.length >= 10) {
+        showToast('מקסימום 10 משחקים בטופס קומבי', 'red');
+        return;
+      }
+      const leg = {
+        matchId,
+        matchLabel: `${match.home} - ${match.away}`,
+        market: '1x2',
+        pick,
+        label,
+        odds: Number(odds.toFixed(2))
+      };
+      if (existingIdx >= 0) ui.parlayLegs[existingIdx] = leg;
+      else ui.parlayLegs.push(leg);
+      ui.parlayOpen = true;
+      playTone('click');
+      showToast(`נוסף לקומבי: ${label} (${ui.parlayLegs.length} משחקים)`, 'green');
       render();
     }
 
@@ -3201,6 +3238,72 @@
         }
       });
 
+      // Also settle Combo (Parlay) legs for this match
+      state.bets.filter(b => b.isParlay && !b.settled && Array.isArray(b.legs)).forEach(pBet => {
+        let updatedLeg = false;
+        pBet.legs.forEach(leg => {
+          if (leg.matchId !== matchId || leg.settled) return;
+          let legWon = false;
+          if (leg.market === '1x2') {
+            if (leg.pick === '1' && hs > as) legWon = true;
+            if (leg.pick === 'X' && hs === as) legWon = true;
+            if (leg.pick === '2' && as > hs) legWon = true;
+          } else if (leg.market === 'ou25') {
+            if (leg.pick === 'over' && (hs + as) > 2.5) legWon = true;
+            if (leg.pick === 'under' && (hs + as) < 2.5) legWon = true;
+          } else if (leg.market === 'dc') {
+            if (leg.pick === '1X' && hs >= as) legWon = true;
+            if (leg.pick === 'X2' && as >= hs) legWon = true;
+            if (leg.pick === '12' && hs !== as) legWon = true;
+          } else if (leg.market === 'handicap') {
+            if (leg.pick === 'home_-1' && (hs - as) >= 2) legWon = true;
+            if (leg.pick === 'home_+1' && hs >= as) legWon = true;
+            if (leg.pick === 'away_-1' && (as - hs) >= 2) legWon = true;
+            if (leg.pick === 'away_+1' && as >= hs) legWon = true;
+          } else if (leg.market === 'btts') {
+            if (leg.pick === 'yes' && hs > 0 && as > 0) legWon = true;
+            if (leg.pick === 'no' && (hs === 0 || as === 0)) legWon = true;
+          }
+          leg.settled = true;
+          leg.won = legWon;
+          updatedLeg = true;
+        });
+        if (!updatedLeg) return;
+        const anyLost = pBet.legs.some(l => l.settled && l.won === false);
+        const allWon = pBet.legs.length > 0 && pBet.legs.every(l => l.settled && l.won === true);
+        if (anyLost || allWon) {
+          pBet.settled = true;
+          pBet.won = allWon;
+          const member = state.members.find(m => m.uid === pBet.uid);
+          if (allWon) {
+            anyHit = true;
+            const payout = Math.round(pBet.stake * pBet.odds);
+            pBet.payout = payout;
+            if (member) {
+              member.balance = (member.balance || 0) + payout;
+              member.totalWon = (member.totalWon || 0) + payout;
+              member.hits = (member.hits || 0) + 1;
+              member.streak = (member.streak || 0) + 1;
+              state.ledger.unshift({
+                id: 'led_' + Date.now() + '_' + pBet.id,
+                uid: member.uid,
+                type: 'payout',
+                amount: payout,
+                note: `זכייה בקומבי (${pBet.legs.length} משחקים • יחס ${Number(pBet.odds).toFixed(2)})`,
+                actor: 'מערכת',
+                createdAt: new Date().toISOString()
+              });
+            }
+          } else {
+            pBet.payout = 0;
+            if (member) {
+              member.misses = (member.misses || 0) + 1;
+              member.streak = 0;
+            }
+          }
+        }
+      });
+
       if (anyHit) {
         playTone('win');
         if (typeof confetti === 'function') {
@@ -3208,7 +3311,7 @@
         }
       }
       const patch = { matchesMap: { [match.id]: match }, betsMap: {}, membersMap: {}, ledgerMap: {} };
-      state.bets.filter(b => b.matchId === matchId).forEach(b => { patch.betsMap[b.id] = b; });
+      state.bets.filter(b => b.matchId === matchId || (b.isParlay && Array.isArray(b.legs) && b.legs.some(l => l.matchId === matchId))).forEach(b => { patch.betsMap[b.id] = b; });
       state.members.forEach(m => { patch.membersMap[m.uid] = m; });
       state.ledger.slice(0, 25).forEach(l => { patch.ledgerMap[l.id] = l; });
       saveCloudPatch(patch);
@@ -3563,13 +3666,16 @@
             <div class="px-4 py-3 bg-[#0B162C] flex items-center justify-between cursor-pointer" onclick="window.__toggleParlayOpen()">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-[#D4AF37] text-[#091326] text-xs font-black tabular-nums">${ui.parlayLegs.length}</span>
-                <span class="text-sm font-black text-ink">טופס משולב</span>
+                <span class="text-sm font-black text-ink">טופס קומבי (משולב)</span>
                 <span class="text-xs font-black text-[#E5C158] tabular-nums">• יחס ${combinedOdds.toFixed(2)}</span>
               </div>
               <span class="text-xs font-extrabold text-muted">${ui.parlayOpen ? 'מזער ▼' : 'פתח ▲'}</span>
             </div>
             ${ui.parlayOpen ? `
               <div class="p-4 space-y-3 bg-[#101E3A] max-h-[65vh] overflow-y-auto scrollbar-thin">
+                <div class="rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 px-3 py-2 text-[11px] font-bold text-[#F2D27A] leading-snug">
+                  חוק הקומבי: חייב לפגוע ב<strong>כל ${ui.parlayLegs.length} המשחקים</strong> כדי לזכות — פספוס אחד מפסיד את כל הטופס.
+                </div>
                 <div class="space-y-1.5">
                   ${ui.parlayLegs.map(leg => `
                     <div class="flex items-center justify-between gap-2 bg-[#0B162C] border border-[#2A4270] rounded-xl px-3 py-2">
@@ -3595,7 +3701,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <button onclick="window.__submitParlay()" class="rose-btn flex-1 py-2.5 rounded-xl text-sm font-black" ${ui.parlayLegs.length < 2 ? 'disabled style="opacity:0.5"' : ''}>
-                    ${ui.parlayLegs.length < 2 ? 'בחר עוד משחק אחד לפחות' : 'שלח טופס משולב'}
+                    ${ui.parlayLegs.length < 2 ? 'בחר עוד משחק אחד לפחות' : `שלח קומבי (${ui.parlayLegs.length} משחקים)`}
                   </button>
                   <button onclick="window.__clearParlay()" class="px-3 py-2.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-bold text-muted hover:text-rose-300">נקה</button>
                 </div>
@@ -4006,16 +4112,29 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-black tabular-nums text-ink">
-                <div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356]">1: ${getDynamicOdds(match).home.toFixed(2)}</div>
-                <div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356]">X: ${getDynamicOdds(match).draw.toFixed(2)}</div>
-                <div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356]">2: ${getDynamicOdds(match).away.toFixed(2)}</div>
+                ${['1', 'X', '2'].map(pk => {
+                  const dyn = getDynamicOdds(match);
+                  const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
+                  const inCombo = ui.parlayLegs.some(l => l.matchId === match.id && l.market === '1x2' && l.pick === pk);
+                  const canCombo = !started && match.status !== 'finished';
+                  return canCombo
+                    ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="לחץ להוספה לקומבי" class="px-2.5 py-1.5 rounded-lg border transition ${inCombo ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37] shadow-sm' : 'bg-cream border-[#213356] hover:border-[#D4AF37]/60 text-ink'}">${pk}: ${val.toFixed(2)}</button>`
+                    : `<div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356]">${pk}: ${val.toFixed(2)}</div>`;
+                }).join('')}
               </div>
               ${match.status !== 'finished' ? `
-                <button onclick="window.__openBetModal('${match.id}')" class="px-4 py-2 rounded-xl ${started ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'rose-btn'} font-black text-xs sm:text-sm whitespace-nowrap">
-                  ${started ? 'הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
-                </button>
+                <div class="flex items-center gap-1.5">
+                  ${!started ? `
+                    <button type="button" onclick="window.__openBetModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] hover:border-[#D4AF37] font-black text-xs whitespace-nowrap" title="בחר שוק מתקדם לקומבי">
+                      ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבי' : '+ קומבי'}
+                    </button>
+                  ` : ''}
+                  <button onclick="window.__openBetModal('${match.id}')" class="px-4 py-2 rounded-xl ${started ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'rose-btn'} font-black text-xs sm:text-sm whitespace-nowrap">
+                    ${started ? 'הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
+                  </button>
+                </div>
               ` : ''}
             </div>
           </div>
