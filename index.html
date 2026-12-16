@@ -127,6 +127,17 @@
     input, select, textarea {
       color-scheme: dark;
     }
+    @keyframes rsTicker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(50%); }
+    }
+    .rs-ticker-track {
+      display: inline-flex;
+      gap: 2rem;
+      white-space: nowrap;
+      animation: rsTicker 28s linear infinite;
+    }
+    .rs-ticker-track:hover { animation-play-state: paused; }
   </style>
 </head>
 <body class="min-h-screen bg-cream text-ink">
@@ -4004,6 +4015,7 @@
               </button>
             `).join('')}
           </div>
+          ${renderLiveTicker()}
         </header>
       `;
     }
@@ -4918,10 +4930,207 @@
       `;
     }
 
+
+    // Badges, Round Recap, Member Profile & Live Ticker
+    function getMemberStats(m) {
+      const settledBets = state.bets.filter(b => b.uid === m.uid && b.settled);
+      const wonBets = settledBets.filter(b => b.won);
+      const total = (m.hits || 0) + (m.misses || 0);
+      const hitRate = total > 0 ? Math.round(((m.hits || 0) / total) * 100) : 0;
+      const avgWonOdds = wonBets.length > 0
+        ? +(wonBets.reduce((s, b) => s + Number(b.odds || 0), 0) / wonBets.length).toFixed(2)
+        : 0;
+      let bestStreak = m.streak || 0;
+      let curStreak = 0;
+      [...settledBets].sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0)).forEach(b => {
+        if (b.won) {
+          curStreak += 1;
+          if (curStreak > bestStreak) bestStreak = curStreak;
+        } else {
+          curStreak = 0;
+        }
+      });
+      const parlays = state.bets.filter(b => b.uid === m.uid && b.isParlay);
+      const wonParlays = parlays.filter(b => b.settled && b.won);
+      const overHits = wonBets.filter(b => b.market === 'ou25' || b.market === 'btts').length;
+      const h2hSettled = (state.h2hChallenges || []).filter(c => c.status === 'settled' && (c.challengerUid === m.uid || c.opponentUid === m.uid));
+      const h2hWins = h2hSettled.filter(c => c.winnerUid === m.uid).length;
+      const h2hLosses = h2hSettled.filter(c => c.winnerUid && c.winnerUid !== 'draw_refund' && c.winnerUid !== m.uid).length;
+      return { hitRate, avgWonOdds, bestStreak, parlays, wonParlays, overHits, h2hWins, h2hLosses };
+    }
+
+    function getMemberBadges(m) {
+      const st = getMemberStats(m);
+      const badges = [];
+      if ((m.streak || 0) >= 3) badges.push({ label: `🔥 ברצף ${m.streak}`, cls: 'bg-amber-500/20 text-amber-300 border-amber-400/35' });
+      if ((m.hits || 0) >= 3 && st.hitRate >= 60) badges.push({ label: '🎯 צלף', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35' });
+      if (st.wonParlays.length >= 1) badges.push({ label: '👑 מלך הקומבו', cls: 'bg-[#D4AF37]/20 text-[#F2D27A] border-[#D4AF37]/40' });
+      if (st.overHits >= 2) badges.push({ label: '⚽ איש האובר', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/35' });
+      if (st.h2hWins >= 1) badges.push({ label: '⚔️ גלדיאטור H2H', cls: 'bg-purple-500/20 text-purple-300 border-purple-400/35' });
+      if ((m.upsetHits || 0) >= 1) badges.push({ label: '💎 צייד הפתעות', cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/35' });
+      if (((m.misses || 0) >= 3 && (m.streak || 0) === 0 && st.hitRate < 35) || (m.balance <= 50 && (m.misses || 0) >= 1)) {
+        badges.push({ label: '💀 סכנה לקופה', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/35' });
+      }
+      return badges;
+    }
+
+    function computeRoundRecap() {
+      const settled = state.bets.filter(b => b.settled && !b.cashedOut);
+      if (!settled.length) return null;
+      const netByUid = {};
+      settled.forEach(b => {
+        netByUid[b.uid] = (netByUid[b.uid] || 0) + ((b.won ? (b.payout || 0) : 0) - (b.stake || 0));
+      });
+      let champUid = null, champNet = -Infinity;
+      Object.entries(netByUid).forEach(([uid, net]) => {
+        if (net > champNet) { champNet = net; champUid = uid; }
+      });
+      const wins = settled.filter(b => b.won && (b.payout || 0) > 0).sort((a, b) => (b.payout || 0) - (a.payout || 0));
+      const losses = settled.filter(b => !b.won).sort((a, b) => (b.stake || 0) - (a.stake || 0));
+      return {
+        champ: champUid ? state.members.find(m => m.uid === champUid) : null,
+        champNet,
+        biggestWin: wins[0] || null,
+        biggestWinMember: wins[0] ? state.members.find(m => m.uid === wins[0].uid) : null,
+        worstLoss: losses[0] || null,
+        worstLossMember: losses[0] ? state.members.find(m => m.uid === losses[0].uid) : null
+      };
+    }
+
+    function shareRoundRecapWhatsApp() {
+      const recap = computeRoundRecap();
+      if (!recap) { showToast('אין עדיין הימורים סגורים לסיכום', 'red'); return; }
+      const lines = [
+        `🏆 *סיכום מחזור — RiskScore (${state.leagueName || 'הליגה שלנו'})*`,
+        recap.champ ? `👑 *אלוף המחזור:* ${recap.champ.name} (${recap.champNet >= 0 ? '+' : ''}${fmtMoney(recap.champNet)})` : '',
+        recap.biggestWin && recap.biggestWinMember ? `💰 *הזכייה הכי גדולה:* ${recap.biggestWinMember.name} לקח ${fmtMoney(recap.biggestWin.payout)}` : '',
+        recap.worstLoss && recap.worstLossMember ? `💀 *הנפילה הכי כואבת:* ${recap.worstLossMember.name} הפסיד ${fmtMoney(recap.worstLoss.stake)}` : ''
+      ].filter(Boolean).join('\n');
+      const url = 'https://wa.me/?text=' + encodeURIComponent(lines);
+      try { window.open(url, '_blank'); } catch (e) {}
+      copyTextFallback(lines, 'סיכום המחזור הועתק לוואטסאפ!');
+    }
+
+    function openMemberProfileModal(uid) {
+      const m = state.members.find(x => x.uid === uid);
+      if (!m) return;
+      const st = getMemberStats(m);
+      const badges = getMemberBadges(m);
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="card-surface rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-[#D4AF37]/35 max-h-[88vh] overflow-y-auto scrollbar-thin">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                ${renderAvatar(m, 'w-12 h-12 text-xl')}
+                <div>
+                  <h3 class="text-lg font-black text-ink">${esc(m.name)}</h3>
+                  <div class="text-xs font-bold text-[#E5C158]">${getPlayerRank(m)} • קופה: ${fmtMoney(m.balance)}</div>
+                </div>
+              </div>
+              <button type="button" onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+            </div>
+            ${badges.length ? `
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                ${badges.map(b => `<span class="px-2 py-0.5 rounded-full border text-[11px] font-black ${b.cls}">${b.label}</span>`).join('')}
+              </div>
+            ` : ''}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 text-center">
+              <div class="bg-[#0B162C] border border-[#213356] rounded-xl p-2.5">
+                <div class="text-[11px] text-muted font-bold">אחוז פגיעה</div>
+                <div class="text-base font-black text-emerald-300 tabular-nums">${st.hitRate}%</div>
+              </div>
+              <div class="bg-[#0B162C] border border-[#213356] rounded-xl p-2.5">
+                <div class="text-[11px] text-muted font-bold">יחס ממוצע</div>
+                <div class="text-base font-black text-[#E5C158] tabular-nums">${st.avgWonOdds ? st.avgWonOdds.toFixed(2) : '—'}</div>
+              </div>
+              <div class="bg-[#0B162C] border border-[#213356] rounded-xl p-2.5">
+                <div class="text-[11px] text-muted font-bold">רצף שיא</div>
+                <div class="text-base font-black text-amber-300 tabular-nums">${st.bestStreak} 🔥</div>
+              </div>
+              <div class="bg-[#0B162C] border border-[#213356] rounded-xl p-2.5">
+                <div class="text-[11px] text-muted font-bold">מאזן H2H</div>
+                <div class="text-base font-black text-ink tabular-nums">${st.h2hWins}נ׳ / ${st.h2hLosses}ה׳</div>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-black text-muted mb-2">היסטוריית קומבואים (${st.parlays.length})</div>
+              ${st.parlays.length === 0 ? `<div class="text-xs text-muted bg-[#0B162C] rounded-xl p-3 border border-[#213356]">עדיין לא נשלחו טפסי קומבו.</div>` : `
+                <div class="space-y-2 max-h-56 overflow-y-auto scrollbar-thin">
+                  ${st.parlays.slice().reverse().slice(0, 8).map(p => `
+                    <div class="bg-[#0B162C] border border-[#213356] rounded-xl p-2.5 text-xs space-y-1">
+                      <div class="flex items-center justify-between font-black">
+                        <span class="text-ink">${(p.legs || []).length} משחקים • יחס ${Number(p.odds || 0).toFixed(2)}</span>
+                        <span class="${p.settled ? (p.won ? 'text-emerald-300' : 'text-rose-300') : 'text-[#E5C158]'}">
+                          ${p.settled ? (p.won ? 'זכה +' + fmtMoney(p.payout) : 'נפל (-' + fmtMoney(p.stake) + ')') : 'פתוח (' + fmtMoney(p.stake) + ')'}
+                        </span>
+                      </div>
+                      <div class="text-[11px] text-muted truncate">${(p.legs || []).map(l => `${l.home}-${l.away} (${l.pick})`).join(' | ')}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLiveTicker() {
+      const liveMatches = state.matches.filter(m => m.status === 'live');
+      if (!liveMatches.length) return '';
+      const items = [];
+      liveMatches.forEach(m => {
+        items.push(`🔴 חי ${m.minute ? m.minute + "′" : ''}: ${esc(m.home)} ${m.homeScore ?? 0}:${m.awayScore ?? 0} ${esc(m.away)}`);
+        const mBets = state.bets.filter(b => b.matchId === m.id && !b.settled);
+        mBets.slice(0, 3).forEach(b => {
+          const u = state.members.find(x => x.uid === b.uid);
+          const ev = evaluateLiveBetStatus(b);
+          const tag = ev && ev.state === 'winning' ? '🟢 מוביל' : ev && ev.state === 'losing' ? '🔴 בסכנה' : '🟡 פתוח';
+          if (u) items.push(`${esc(u.name)} (${esc(b.pick)}): ${tag}`);
+        });
+      });
+      return `
+        <div class="bg-[#070F20] border-t border-[#213356] overflow-hidden py-1.5 px-3 text-[11px] font-black text-ink">
+          <div class="rs-ticker-track">
+            <span>${items.join(' &nbsp; • &nbsp; ')}</span>
+            <span aria-hidden="true">${items.join(' &nbsp; • &nbsp; ')}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderStandingsTab(member) {
       const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
+      const recap = computeRoundRecap();
       return `
         <div class="space-y-5">
+          ${recap ? `
+            <section class="card-surface rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/30 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-black text-ink">🏆 אלוף המחזור וסיכום שבועי</h3>
+                <button type="button" onclick="window.__shareRoundRecap()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">שתף סיכום לוואטסאפ 📲</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="rounded-xl bg-[#0B162C] border border-[#D4AF37]/35 p-3">
+                  <div class="text-muted font-bold mb-1">👑 אלוף המחזור</div>
+                  <div class="font-black text-sm text-[#E5C158]">${recap.champ ? esc(recap.champ.name) : '—'}</div>
+                  <div class="text-[11px] font-bold ${recap.champNet >= 0 ? 'text-emerald-300' : 'text-rose-300'} mt-0.5">רווח נקי: ${recap.champNet >= 0 ? '+' : ''}${fmtMoney(recap.champNet)}</div>
+                </div>
+                <div class="rounded-xl bg-[#0B162C] border border-emerald-500/30 p-3">
+                  <div class="text-muted font-bold mb-1">💰 הזכייה הכי גדולה</div>
+                  <div class="font-black text-sm text-emerald-300">${recap.biggestWinMember ? esc(recap.biggestWinMember.name) : '—'}</div>
+                  <div class="text-[11px] text-muted font-bold mt-0.5">${recap.biggestWin ? fmtMoney(recap.biggestWin.payout) + ' (יחס ' + Number(recap.biggestWin.odds || 0).toFixed(2) + ')' : 'אין עדיין'}</div>
+                </div>
+                <div class="rounded-xl bg-[#0B162C] border border-rose-500/30 p-3">
+                  <div class="text-muted font-bold mb-1">💀 הנפילה הכי כואבת</div>
+                  <div class="font-black text-sm text-rose-300">${recap.worstLossMember ? esc(recap.worstLossMember.name) : '—'}</div>
+                  <div class="text-[11px] text-muted font-bold mt-0.5">${recap.worstLoss ? 'הפסיד ' + fmtMoney(recap.worstLoss.stake) : 'אין עדיין'}</div>
+                </div>
+              </div>
+            </section>
+          ` : ''}
+
           <div class="card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-2xl font-black text-ink">טבלת הקופה והחברים</h2>
@@ -4948,14 +5157,19 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-[#213356]">
-                ${approved.map((m, idx) => `
-                  <tr class="${m.uid === member.uid ? 'bg-[#162747]/90' : ''}">
+                ${approved.map((m, idx) => {
+                  const badges = getMemberBadges(m);
+                  return `
+                  <tr onclick="window.__openMemberProfile('${m.uid}')" class="cursor-pointer hover:bg-[#162747]/60 transition ${m.uid === member.uid ? 'bg-[#162747]/90' : ''}" title="לחץ לצפייה בפרופיל וסטטיסטיקה מלאה">
                     <td class="py-3 px-4 font-black tabular-nums ${idx === 0 ? 'text-[#E5C158]' : 'text-muted'}">${idx + 1}</td>
                     <td class="py-3 px-4">
                       <div class="flex items-center gap-2.5">
                         ${renderAvatar(m, 'w-8 h-8 text-sm')}
                         <div>
-                          <div class="font-black text-ink">${esc(m.name)}</div>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-black text-ink underline decoration-[#D4AF37]/40 underline-offset-4">${esc(m.name)}</span>
+                            ${badges.slice(0, 3).map(b => `<span class="px-1.5 py-0.5 rounded-full border text-[10px] font-black ${b.cls}">${b.label}</span>`).join('')}
+                          </div>
                           ${m.role === 'admin' ? `<div class="text-[10px] text-[#E5C158] font-bold">מנהל הליגה</div>` : ''}
                         </div>
                       </div>
@@ -4965,8 +5179,8 @@
                       <span class="text-emerald-300">${m.hits || 0}</span> / <span class="text-rose-300">${m.misses || 0}</span>
                     </td>
                     <td class="py-3 px-4 font-black text-[#E5C158] tabular-nums">${fmtMoney(m.balance)}</td>
-                  </tr>
-                `).join('')}
+                  </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -5767,6 +5981,8 @@
     }, 60000);
     window.__saveWaPhone = (val) => saveWhatsAppPhone(val);
     window.__shareWhatsApp = () => sendStandingsToWhatsApp();
+    window.__shareRoundRecap = shareRoundRecapWhatsApp;
+    window.__openMemberProfile = openMemberProfileModal;
     window.__copyRules = () => {
       const r = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
       copyTextFallback(r, 'חוקי האבטחה הועתקו!');
