@@ -1083,12 +1083,13 @@
       });
       return combined.map(m => {
         const cm = cloudMap[m.id];
-        if (!cm) return m;
+        const baseOpen = (cm && cm.openingOdds) || m.openingOdds || (m.odds ? { home: m.odds.home, draw: m.odds.draw, away: m.odds.away } : null);
+        if (!cm) return baseOpen ? { ...m, openingOdds: baseOpen } : m;
         // If ESPN has live/finished score, keep ESPN score unless admin manually settled differently
         if (m.fromEspn && m.status === 'finished' && cm.status !== 'finished') {
-          return { ...cm, ...m };
+          return { ...cm, ...m, openingOdds: baseOpen };
         }
-        return { ...m, ...cm };
+        return { ...m, ...cm, openingOdds: baseOpen };
       });
     }
 
@@ -1825,13 +1826,23 @@
       const hcpHomePlus1 = dc1X;
       const hcpAwayPlus1 = dcX2;
 
+      const open = match.openingOdds || base;
+      const calcTrend = (cur, op) => (cur - op >= 0.03) ? 'up' : (op - cur >= 0.03) ? 'down' : null;
+      const trends = {
+        home: calcTrend(o1, Number(open.home || o1)),
+        draw: calcTrend(oX, Number(open.draw || oX)),
+        away: calcTrend(o2, Number(open.away || o2))
+      };
+
       return {
         home: o1, draw: oX, away: o2,
         over: oOver, under: oUnder,
         bttsYes: oBttsY, bttsNo: oBttsN,
         dc1X, dcX2, dc12,
         hcpHomeMinus1, hcpHomePlus1, hcpAwayMinus1, hcpAwayPlus1,
-        injuryAdjusted
+        injuryAdjusted,
+        trends,
+        opening: { home: Number(open.home || o1), draw: Number(open.draw || oX), away: Number(open.away || o2) }
       };
     }
 
@@ -4216,11 +4227,20 @@
 
     function renderH2HPanel(member) {
       const list = (state.h2hChallenges || []).filter(c => c.challengerUid === member.uid || c.opponentUid === member.uid);
-      if (!list.length) return '';
       const activeList = list.filter(c => c.status === 'pending' || c.status === 'accepted');
       const recentSettled = list.filter(c => c.status === 'settled').slice(0, 3);
       const displayList = [...activeList, ...recentSettled];
-      if (!displayList.length) return '';
+      if (!displayList.length) {
+        return `
+          <section class="card-surface rounded-2xl p-4 border border-amber-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-sm sm:text-base font-black text-ink">⚔️ יריבויות ואתגרי ראש בראש (H2H)</div>
+              <div class="text-xs text-muted font-medium mt-0.5">עדיין אין לך אתגרים פתוחים. לחץ על <span class="text-amber-300 font-black">⚔️ אתגר</span> בכל משחק כדי לזרוק אתגר לחבר ולעשות מו״מ על הסכום — המנצח לוקח את כל הקופה!</div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-[#0B162C] border border-amber-400/30 text-amber-300 text-xs font-black whitespace-nowrap self-start sm:self-center">0 אתגרים פעילים</span>
+          </section>
+        `;
+      }
 
       const actionNeededCount = activeList.filter(c => c.status === 'pending' && c.lastProposerUid !== member.uid).length;
 
@@ -4583,6 +4603,9 @@
                     ? `<span class="px-2.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#F2D27A] border border-[#D4AF37]/35 text-xs font-black">החל — ההימורים נחשפו</span>`
                     : `<span class="px-2.5 py-0.5 rounded bg-cream border border-[#213356] text-muted text-xs font-bold">נחשף בשריקה</span>`
               }
+              ${(!started && match.status !== 'finished' && (getMatchKickoffTs(match) - Date.now() > 5 * 86400000))
+                ? `<span class="px-2 py-0.5 rounded bg-[#101E3A] text-muted border border-[#213356] text-[11px] font-bold" title="משחק עתידי — היחס עשוי להשתנות עד הפתיחה">⏳ יחס מוקדם</span>`
+                : ''}
               ${(match.injuryImpact && (Number(match.injuryImpact.homeLevel || 0) > 0 || Number(match.injuryImpact.awayLevel || 0) > 0))
                 ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[11px] font-black" title="היחסים עודכנו דינמית בעקבות פציעות/חיסורים">🏥 יחס עודכן (פציעות)</span>`
                 : ''}
@@ -4616,11 +4639,19 @@
                 ${['1', 'X', '2'].map(pk => {
                   const dyn = getDynamicOdds(match);
                   const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
+                  const tr = pk === '1' ? dyn.trends.home : pk === 'X' ? dyn.trends.draw : dyn.trends.away;
+                  const openVal = pk === '1' ? dyn.opening.home : pk === 'X' ? dyn.opening.draw : dyn.opening.away;
+                  const arrow = tr === 'up'
+                    ? `<span class="text-emerald-400 text-[10px] mr-0.5" title="עלה מ-${openVal.toFixed(2)}">▲</span>`
+                    : tr === 'down'
+                      ? `<span class="text-rose-400 text-[10px] mr-0.5" title="ירד מ-${openVal.toFixed(2)}">▼</span>`
+                      : '';
+                  const tip = tr ? `נפתח ב-${openVal.toFixed(2)} ו${tr === 'up' ? 'עלה' : 'ירד'} ל-${val.toFixed(2)} • לחץ לקומבו` : 'לחץ להוספה לקומבו';
                   const inCombo = ui.parlayLegs.some(l => l.matchId === match.id && l.market === '1x2' && l.pick === pk);
                   const canCombo = !started && match.status !== 'finished';
                   return canCombo
-                    ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="לחץ להוספה לקומבו" class="px-2.5 py-1.5 rounded-lg border transition ${inCombo ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37] shadow-sm' : 'bg-cream border-[#213356] hover:border-[#D4AF37]/60 text-ink'}">${pk}: ${val.toFixed(2)}</button>`
-                    : `<div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356]">${pk}: ${val.toFixed(2)}</div>`;
+                    ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="px-2.5 py-1.5 rounded-lg border transition inline-flex items-center justify-center ${inCombo ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37] shadow-sm' : 'bg-cream border-[#213356] hover:border-[#D4AF37]/60 text-ink'}">${pk}: ${val.toFixed(2)}${arrow}</button>`
+                    : `<div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#213356] inline-flex items-center justify-center">${pk}: ${val.toFixed(2)}${arrow}</div>`;
                 }).join('')}
               </div>
               ${match.status !== 'finished' ? `
