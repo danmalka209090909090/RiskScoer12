@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23F2D27A%22%2F%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23D4AF37%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%239E7822%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23091326%22%2F%3E%3Cpolygon%20points%3D%2232%2C6%2058%2C32%2032%2C58%206%2C32%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%224.5%22%2F%3E%3Cpolygon%20points%3D%2232%2C13%2051%2C32%2032%2C51%2013%2C32%22%20fill%3D%22%23091326%22%20stroke%3D%22%23D4AF37%22%20stroke-width%3D%221.2%22%20opacity%3D%220.85%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2210.5%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpolygon%20points%3D%2232%2C26.5%2036.8%2C30%2035%2C35.5%2029%2C35.5%2027.2%2C30%22%20fill%3D%22%23091326%22%2F%3E%3Cpath%20d%3D%22M32%2021.5V26.5M36.8%2030L42%2028.2M35%2035.5L38.2%2040.5M29%2035.5L25.8%2040.5M27.2%2030L22%2028.2%22%20stroke%3D%22%23091326%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Heebo:wght@400;500;600;700;800;900&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Heebo:wght@500;600;700;800;900&family=Rubik:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script>
@@ -20,7 +20,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Heebo', 'Rubik', 'sans-serif'],
+            sans: ['Rubik', 'Heebo', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
             display: ['Rubik', 'Heebo', 'sans-serif']
           },
           colors: {
@@ -55,88 +55,154 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
+    html {
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.38) #091326;
+    }
     html, body {
       max-width: 100%;
       overflow-x: hidden;
     }
+    html::-webkit-scrollbar, body::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    html::-webkit-scrollbar-track, body::-webkit-scrollbar-track {
+      background: #091326;
+    }
+    html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(235, 208, 120, 0.45), rgba(182, 141, 44, 0.45));
+      border-radius: 9999px;
+    }
     body {
-      background-color: #091326;
-      background-image: radial-gradient(circle at 50% 0%, #112244 0%, #091326 60%);
-      color: #F5F0E6;
-      font-family: 'Heebo', 'Rubik', sans-serif;
-      font-weight: 500;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: #081122;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(212, 175, 55, 0.11) 0%, transparent 65%),
+        radial-gradient(circle at 50% 0%, #152A52 0%, #091326 55%, #060D1B 100%);
+      background-attachment: fixed;
+      color: #F7F2E8;
+      font-family: 'Rubik', 'Heebo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
       margin: 0;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Rubik', 'Heebo', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.015em;
     }
     .touch-scroll-x {
       -webkit-overflow-scrolling: touch;
       scroll-snap-type: x proximity;
     }
-        button, a, select, input, [onclick] { touch-action: manipulation; }
-    .backdrop-blur, .backdrop-blur-sm { -webkit-backdrop-filter: blur(10px); }
+    button, a, select, input, [onclick] { touch-action: manipulation; }
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid #E5C158;
+      outline-offset: 2px;
+    }
+    .backdrop-blur, .backdrop-blur-sm { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
     .overflow-x-auto, .touch-scroll-x { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
     aside { overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
-    body { padding-bottom: env(safe-area-inset-bottom); }
     @media (max-width: 640px) {
       input, select, textarea { font-size: 16px !important; }
+      body { font-size: 15px; }
+    }
+    @media (min-width: 1280px) {
+      body { font-size: 15.5px; }
     }
     .brand-wordmark {
-      font-family: 'Cinzel', 'Heebo', serif;
+      font-family: 'Cinzel', 'Rubik', serif;
       letter-spacing: 0.14em;
+      font-weight: 800;
+      background: linear-gradient(135deg, #FFF3C4 0%, #E5C158 45%, #D4AF37 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
     .rose-btn {
-      background: linear-gradient(135deg, #EBD078 0%, #D4AF37 55%, #B68D2C 100%);
-      color: #091326;
+      background: linear-gradient(135deg, #F5DE93 0%, #D4AF37 52%, #B38724 100%);
+      color: #081122;
       font-weight: 800;
-      transition: filter 0.15s ease, transform 0.1s ease;
+      border: 1px solid rgba(255, 243, 196, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(212, 175, 55, 0.25);
+      transition: filter 0.16s ease, transform 0.1s ease, box-shadow 0.16s ease;
     }
     .rose-btn:hover:not(:disabled) {
-      filter: brightness(1.07);
+      filter: brightness(1.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 22px rgba(212, 175, 55, 0.36);
+    }
+    .rose-btn:active:not(:disabled) {
+      transform: translateY(1px);
     }
     .rose-border {
-      border: 1px solid #213356;
+      border: 1px solid rgba(45, 71, 117, 0.85);
     }
     .card-surface {
-      background: #16294A;
-      border: 1px solid #2D4775;
-      box-shadow: 0 10px 28px rgba(3, 8, 20, 0.55);
+      background: linear-gradient(165deg, rgba(27, 48, 86, 0.96) 0%, rgba(16, 31, 61, 0.98) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px rgba(2, 7, 19, 0.62);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    @media (hover: hover) {
+      .card-surface:hover {
+        border-color: rgba(212, 175, 55, 0.4);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px rgba(2, 7, 19, 0.72);
+      }
     }
     .bet-tray {
-      background: #0B162C;
-      border: 1px solid #2A4270;
+      background: linear-gradient(180deg, #0A152B 0%, #071021 100%);
+      border: 1px solid rgba(53, 84, 138, 0.75);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.32);
     }
     .odds-btn {
-      background: #1D345E;
-      border: 1px solid #35548A;
-      color: #F5F0E6;
-      transition: all 0.14s ease;
+      background: linear-gradient(180deg, #213B6B 0%, #192E55 100%);
+      border: 1px solid rgba(68, 102, 163, 0.75);
+      color: #F7F2E8;
+      font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      transition: all 0.15s ease;
     }
     .odds-btn:hover:not(:disabled) {
       border-color: #E5C158;
-      background: #254275;
+      background: linear-gradient(180deg, #2A4A84 0%, #203A6B 100%);
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.18);
     }
     .odds-btn.active {
-      background: linear-gradient(135deg, #EBD078 0%, #D4AF37 100%);
-      border-color: #EBD078;
-      color: #091326;
+      background: linear-gradient(135deg, #F5DE93 0%, #D4AF37 100%);
+      border-color: #FFF3C4;
+      color: #081122;
+      box-shadow: 0 6px 16px rgba(212, 175, 55, 0.35);
     }
     .odds-btn.active .odds-val {
-      color: #091326;
+      color: #081122;
+    }
+    .scrollbar-thin {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.38) transparent;
     }
     .scrollbar-thin::-webkit-scrollbar {
       width: 5px;
       height: 5px;
     }
     .scrollbar-thin::-webkit-scrollbar-thumb {
-      background: rgba(212, 175, 55, 0.35);
+      background: rgba(212, 175, 55, 0.42);
       border-radius: 9999px;
     }
     .hero-surface {
-      background: linear-gradient(145deg, #132447 0%, #0D1930 100%);
-      border: 1px solid rgba(212, 175, 55, 0.3);
+      background: linear-gradient(135deg, #192F5A 0%, #0D1A34 55%, #132447 100%);
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      box-shadow: inset 0 1px 0 rgba(242, 210, 122, 0.22), 0 18px 44px rgba(2, 6, 18, 0.72);
     }
     .toast-enter {
       animation: slideUp 0.2s ease-out;
@@ -7817,17 +7883,31 @@
               <span>התחל רק אם כל המשתתפים בליגה מצטרפים (הסכמה מלאה)</span>
             </label>
           </div>
-          <button type="button" onclick="window.__createTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">פתח הרשמה לטורניר 🏆</button>
+          <button type="button" onclick="window.__createTournament()" class="rose-btn px-5 py-2.5 rounded-xl text-xs font-black">פתח הרשמה לטורניר 🏆</button>
         </div>
       ` : '';
 
       if (!trn) {
         return `
-          <div class="space-y-4">
-            <div class="card-surface rounded-2xl p-6 text-center space-y-2">
-              <div class="text-3xl">🏆</div>
-              <h2 class="text-xl font-black text-ink">אין טורניר אמצע פעיל כרגע</h2>
-              <p class="text-xs text-muted font-bold">כאשר מנהל הליגה יפתח הרשמה לטורניר נוקאאוט, תוכל להצטרף כאן ולהתמודד ראש בראש מול החברים.</p>
+          <div class="space-y-5 max-w-5xl mx-auto">
+            <div class="hero-surface rounded-2xl p-6 sm:p-7 text-center space-y-3">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#F5DE93] to-[#B38724] text-[#081122] flex items-center justify-center text-3xl shadow-xl">🏆</div>
+              <h2 class="text-2xl font-black text-ink">טורניר האמצע — גביע הנוקאאוט</h2>
+              <p class="text-sm text-muted font-semibold max-w-xl mx-auto">אין טורניר פעיל כרגע. ברגע שמנהל הליגה יפתח הרשמה, תוכל להיכנס עם דמי כניסה מהקופה ולהתמודד 1 על 1 מול החברים עד הגמר הגדול.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-right">
+                <div class="bet-tray rounded-xl p-3.5 border border-[#2A4270]">
+                  <div class="text-xs font-black text-[#E5C158] mb-1">🎟️ הרשמה מהקופה</div>
+                  <div class="text-xs text-muted font-semibold">משלמים דמי כניסה שנאספים לקופת פרסים אחת גדולה.</div>
+                </div>
+                <div class="bet-tray rounded-xl p-3.5 border border-[#2A4270]">
+                  <div class="text-xs font-black text-[#E5C158] mb-1">⚔️ נוקאאוט 1 על 1</div>
+                  <div class="text-xs text-muted font-semibold">ממלאים ניחושים למחזור + שאלת שובר שוויון. המנצח עולה שלב.</div>
+                </div>
+                <div class="bet-tray rounded-xl p-3.5 border border-[#2A4270]">
+                  <div class="text-xs font-black text-[#E5C158] mb-1">👑 המנצח לוקח הכול</div>
+                  <div class="text-xs text-muted font-semibold">זוכה הגמר גורף את הקופה (או 70%/30% עם הסגן).</div>
+                </div>
+              </div>
             </div>
             ${createFormHtml}
           </div>
@@ -7862,7 +7942,7 @@
                   ${isJoined
                     ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-black">✅ אתה בפנים</span>
                        <button type="button" onclick="window.__leaveTournament()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-black hover:bg-rose-500/25">צא והחזר ${trn.entryFee} ₪</button>`
-                    : `<button type="button" onclick="window.__joinTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">כן, אני בפנים! (${trn.entryFee} ₪)</button>
+                    : `<button type="button" onclick="window.__joinTournament()" class="rose-btn px-5 py-2.5 rounded-xl text-xs font-black">כן, אני בפנים! (${trn.entryFee} ₪)</button>
                        <button type="button" onclick="window.__declineTournament()" class="px-4 py-2.5 rounded-xl bg-[#101E3A] border border-[#2A4270] text-muted text-xs font-black hover:text-rose-300">${(trn.declinedUids || []).includes(member.uid) ? 'סימנת לא הפעם ✓' : 'לא הפעם'}</button>`
                   }
                 </div>
@@ -8800,7 +8880,7 @@
         const elapsed = Date.now() - new Date(member.lastAutoGrantAt).getTime();
         if (!isNaN(elapsed) && elapsed < 7 * 86400000) return false;
       }
-      const grantAmount = 100;
+      const grantAmount = 200;
       const nowIso = new Date().toISOString();
       member.balance = (member.balance || 0) + grantAmount;
       member.lastAutoGrantAt = nowIso;
@@ -8809,7 +8889,7 @@
         uid: member.uid,
         type: 'auto_grant',
         amount: grantAmount,
-        note: 'מענק התאוששות אוטומטי (+100 ₪, יתרה מתחת ל-50 ₪ ללא הימורים פתוחים)',
+        note: 'מענק התאוששות אוטומטי (+200 ₪, יתרה של 50 ₪ או פחות ללא הימורים פתוחים)',
         actor: 'מערכת',
         createdAt: nowIso
       };
@@ -8818,44 +8898,86 @@
         membersMap: { [member.uid]: member },
         ledgerMap: { [ledObj.id]: ledObj }
       });
-      showToast('🎁 קיבלת מענק התאוששות אוטומטי של 100 ₪ כדי לחזור למשחק!', 'green');
+      showToast('🎁 קיבלת מענק התאוששות אוטומטי של 200 ₪ כדי לחזור למשחק!', 'green');
       return true;
     }
 
     function renderRulesTab() {
       return `
-        <div class="space-y-4 max-w-4xl mx-auto">
-          <div class="card-surface rounded-2xl p-5 sm:p-6">
-            <h2 class="text-2xl font-black text-ink">כללים וחוקי הליגה</h2>
-            <p class="text-xs text-muted font-bold mt-1">כל מה שצריך לדעת על ההימורים, הקומבו, החשיפה והקופה ב-RiskScore.</p>
+        <div class="space-y-5 max-w-5xl mx-auto">
+          <div class="hero-surface rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F2D27A] text-xs font-extrabold mb-2">📜 ספר החוקים הרשמי</div>
+              <h2 class="text-2xl sm:text-3xl font-black text-ink">כללים, חוקי הליגה וטורניר האמצע</h2>
+              <p class="text-sm text-muted font-semibold mt-1">כל מה שצריך לדעת על שיטת הניחושים, החשיפה בשריקה, הקומבו, טורניר הנוקאאוט והקופה.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <span class="px-3 py-1.5 rounded-xl bg-[#0B162C] border border-[#D4AF37]/30 text-xs font-extrabold text-[#E5C158]">💎 כסף דמו בלבד</span>
+              <span class="px-3 py-1.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-extrabold text-emerald-300">🤖 סנכרון חי מ-ESPN</span>
+            </div>
+          </div>
+
+          <!-- Featured Tournament Rules Card -->
+          <div class="hero-surface rounded-2xl p-5 sm:p-6 space-y-4 border border-[#D4AF37]/45">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F5DE93] to-[#B38724] text-[#081122] flex items-center justify-center text-xl shadow-lg">🏆</span>
+                <div>
+                  <h3 class="text-lg sm:text-xl font-black text-[#F2D27A]">טורניר האמצע — גביע הנוקאאוט של החברים</h3>
+                  <p class="text-xs text-muted font-bold">תחרות ראש בראש בשיטת גביע אמיתי, במקביל לליגה הרגילה</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F2D27A] text-[11px] font-black">קופה נפרדת • 1 על 1</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="bet-tray rounded-xl p-4 space-y-1.5 border border-[#2A4270]">
+                <div class="text-xs font-black text-[#E5C158]">1️⃣ מה זה הטורניר?</div>
+                <p class="text-xs text-ink/90 leading-relaxed font-semibold">
+                  טורניר גביע קצר ומותח בשיטת <strong>נוקאאוט (1 נגד 1)</strong>. המשתתפים מוגרלים למשחקי ראש בראש על מחזור אמיתי של משחקים — המפסיד מודח והמנצח עולה לשלב הבא עד הגמר.
+                </p>
+              </div>
+              <div class="bet-tray rounded-xl p-4 space-y-1.5 border border-[#2A4270]">
+                <div class="text-xs font-black text-[#E5C158]">2️⃣ איך נכנסים?</div>
+                <p class="text-xs text-ink/90 leading-relaxed font-semibold">
+                  כשהמנהל פותח הרשמה בלשונית <strong>🏆 טורניר</strong>, לוחצים על הצטרפות ומשלמים דמי כניסה מהקופה (למשל 100 ₪). כל דמי הכניסה נאספים לקופת הפרסים של הטורניר.
+                </p>
+              </div>
+              <div class="bet-tray rounded-xl p-4 space-y-1.5 border border-[#2A4270]">
+                <div class="text-xs font-black text-[#E5C158]">3️⃣ איך מנצחים?</div>
+                <p class="text-xs text-ink/90 leading-relaxed font-semibold">
+                  בכל שלב ממלאים סימונים למשחקי הסיבוב + <strong>שאלת שובר שוויון</strong> (כמו סך השערים). מי שפוגע ביותר משחקים — או קרוב יותר בשובר השוויון במקרה של תיקו — עולה שלב. האלוף לוקח <strong>100% מהקופה</strong> (או 70%/30% עם הסגן).
+                </p>
+              </div>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="card-surface rounded-2xl p-5 space-y-2">
-              <div class="text-sm font-black text-[#E5C158]">🔒 סודיות וחשיפת הימורים</div>
-              <p class="text-xs text-muted leading-relaxed font-semibold">
-                הסימונים של כל החברים מוסתרים לחלוטין עד שריקת הפתיחה של כל משחק בנפרד — אפס העתקות, משחק נטו. לפני המשחק רואים רק מי מהחברים כבר שלח הימור, ובשריקה הכול נחשף לכולם.
+            <div class="card-surface rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center gap-2 text-base font-black text-[#E5C158]"><span>🔒</span><span>סודיות וחשיפה בשריקה</span></div>
+              <p class="text-sm text-ink/85 leading-relaxed font-semibold">
+                הסימונים של כל החברים מוסתרים לחלוטין עד שריקת הפתיחה של כל משחק בנפרד — אפס העתקות, משחק נטו. לפני המשחק רואים רק מי כבר שלח הימור, ובשריקה הכול נחשף לכולם עם עקיצות הטראש-טוק.
               </p>
             </div>
 
-            <div class="card-surface rounded-2xl p-5 space-y-2">
-              <div class="text-sm font-black text-[#E5C158]">🎯 חוקי טופס קומבו (משולב)</div>
-              <p class="text-xs text-muted leading-relaxed font-semibold">
-                ניתן לשלב בין 2 ל-10 משחקים בטופס קומבו אחד (לחיצה מהירה על יחסי 1/X/2 או דרך כפתור <strong>+ קומבו</strong>). היחסים מוכפלים זה בזה, אבל חובה לפגוע ב<strong>כל המשחקים בטופס</strong> כדי לזכות — פספוס של משחק אחד מפסיד את כל הטופס.
+            <div class="card-surface rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center gap-2 text-base font-black text-[#E5C158]"><span>🎯</span><span>טופס קומבו (משולב)</span></div>
+              <p class="text-sm text-ink/85 leading-relaxed font-semibold">
+                אפשר לשלב בין 2 ל-10 משחקים בטופס קומבו אחד בלחיצה מהירה על 1/X/2 או דרך כפתור <strong>+ קומבו</strong>. היחסים מוכפלים זה בזה לזכייה ענקית, אבל חובה לפגוע ב<strong>כל המשחקים בטופס</strong>.
               </p>
             </div>
 
-            <div class="card-surface rounded-2xl p-5 space-y-2">
-              <div class="text-sm font-black text-[#E5C158]">⚽ שווקי הימור וניקוד</div>
-              <p class="text-xs text-muted leading-relaxed font-semibold">
-                בכל משחק פתוח אפשר להמר על תוצאת המשחק (1X2), אובר/אנדר 2.5 שערים, שתי הקבוצות יבקיעו (BTTS), הזדמנות כפולה (1X / X2 / 12), הנדיקאפ וכובשי שערים. בסיום המשחק הזכיות נכנסות אוטומטית לקופה.
+            <div class="card-surface rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center gap-2 text-base font-black text-[#E5C158]"><span>⚔️</span><span>אתגרי ראש בראש (H2H)</span></div>
+              <p class="text-sm text-ink/85 leading-relaxed font-semibold">
+                רוצה להוכיח לחבר שאתה מבין יותר? שלח לו אתגר ישיר עם סימון מנוגד וסכום פתיחה, ותנהלו מו״מ עד שהחבר מאשר. מרגע האישור הסכומים ננעלים, והמנצח במשחק לוקח את <strong>כל הקופה (x2)</strong>.
               </p>
             </div>
 
-            <div class="card-surface rounded-2xl p-5 space-y-2">
-              <div class="text-sm font-black text-[#E5C158]">💰 קופה, Cash Out וטעינה</div>
-              <p class="text-xs text-muted leading-relaxed font-semibold">
-                המשחק מתנהל על קופה וירטואלית בלבד בין החברים. במהלך משחק חי ניתן לבצע <strong>Cash Out</strong> ולמשוך רווח מוקדם. בנוסף, שחקן שיתרתו יורדת ל-<strong>50 ₪ או פחות</strong> ואין לו הימורים פתוחים מקבל אוטומטית <strong>מענק התאוששות של 100 ₪</strong> (עד פעם בשבוע), או יכול לבקש טעינה מהמנהל.
+            <div class="card-surface rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center gap-2 text-base font-black text-[#E5C158]"><span>💰</span><span>קופה, Cash Out ומענק התאוששות</span></div>
+              <p class="text-sm text-ink/85 leading-relaxed font-semibold">
+                הכול מתנהל על כסף וירטואלי. במהלך משחק חי אפשר לעשות <strong>Cash Out</strong> ולצאת עם רווח מוקדם. בנוסף, שחקן שיורד ל-<strong>50 ₪ או פחות</strong> בלי הימורים פתוחים מקבל אוטומטית <strong>מענק של 200 ₪</strong> (עד פעם בשבוע) כדי להישאר במשחק.
               </p>
             </div>
           </div>
