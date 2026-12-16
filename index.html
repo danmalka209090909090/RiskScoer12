@@ -1068,7 +1068,10 @@
       seenPendingUids: null,
       unreadChatCount: 0,
       confirmRemoveUid: null,
-      adminSubTab: 'approvals' // 'approvals' | 'bankroll' | 'bailouts' | 'matches' | 'sync'
+      adminSubTab: 'approvals', // 'approvals' | 'bankroll' | 'bailouts' | 'matches' | 'sync'
+      parlayLegs: [],
+      parlayStake: 100,
+      parlayOpen: false
     };
 
     function loadLocalState() {
@@ -2309,6 +2312,178 @@
       return null;
     }
 
+
+    const PARLAY_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
+
+    function getParlayCombinedOdds() {
+      if (!ui.parlayLegs.length) return 1;
+      const prod = ui.parlayLegs.reduce((acc, l) => acc * (Number(l.odds) || 1), 1);
+      return Number(prod.toFixed(2));
+    }
+
+    function addParlayLeg(matchId, market, pick) {
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match || isMatchStarted(match) || match.status === 'finished') {
+        showToast('לא ניתן להוסיף משחק שכבר התחיל לטופס משולב', 'red');
+        return;
+      }
+      if (!PARLAY_MARKETS.has(market)) {
+        showToast('בטופס משולב ניתן לשלב שווקי משחק (1X2, אובר/אנדר, BTTS, הזדמנות כפולה, עדיפות)', 'red');
+        return;
+      }
+      const opts = getMarketOptions(match)[market] || [];
+      const chosen = opts.find(o => o.pick === pick);
+      if (!chosen) {
+        showToast('בחר סימון לפני ההוספה למשולב', 'red');
+        return;
+      }
+      const existingIdx = ui.parlayLegs.findIndex(l => l.matchId === matchId);
+      if (existingIdx < 0 && ui.parlayLegs.length >= 6) {
+        showToast('ניתן לשלב עד 6 משחקים בטופס משולב אחד', 'red');
+        return;
+      }
+      const leg = {
+        matchId: match.id,
+        matchLabel: `${match.home} - ${match.away}`,
+        league: match.league || 'ipl',
+        market,
+        pick: chosen.pick,
+        label: chosen.label,
+        odds: chosen.odds
+      };
+      if (existingIdx >= 0) {
+        ui.parlayLegs[existingIdx] = leg;
+        showToast(`עודכן שלב במשולב: ${leg.matchLabel}`, 'green');
+      } else {
+        ui.parlayLegs.push(leg);
+        showToast(`נוסף לטופס משולב (${ui.parlayLegs.length} משחקים)`, 'green');
+      }
+      ui.parlayOpen = true;
+      playTone('click');
+      closeBetModal();
+      render();
+    }
+
+    function removeParlayLeg(matchId) {
+      ui.parlayLegs = ui.parlayLegs.filter(l => l.matchId !== matchId);
+      if (!ui.parlayLegs.length) ui.parlayOpen = false;
+      render();
+    }
+
+    function clearParlay() {
+      ui.parlayLegs = [];
+      ui.parlayOpen = false;
+      render();
+    }
+
+    function submitParlay() {
+      const member = getActiveMember();
+      if (!member) return;
+      if (ui.parlayLegs.length < 2) {
+        showToast('בחר לפחות 2 משחקים שונים לטופס משולב', 'red');
+        return;
+      }
+      for (const leg of ui.parlayLegs) {
+        const m = state.matches.find(x => x.id === leg.matchId);
+        if (!m || isMatchStarted(m) || m.status === 'finished') {
+          showToast(`המשחק ${leg.matchLabel} כבר התחיל — הסר אותו מהטופס`, 'red');
+          return;
+        }
+      }
+      const stake = Math.floor(Number(ui.parlayStake) || 0);
+      if (stake <= 0) {
+        showToast('סכום ההימור חייב להיות גדול מ-0', 'red');
+        return;
+      }
+      if (stake > (member.balance || 0)) {
+        showToast('אין מספיק כסף בקופה — בצע קריאת שירות למנהל', 'red');
+        return;
+      }
+
+      const combinedOdds = getParlayCombinedOdds();
+      member.balance = (member.balance || 0) - stake;
+      member.totalStaked = (member.totalStaked || 0) + stake;
+
+      const parlayObj = {
+        id: 'parlay_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        uid: member.uid,
+        isParlay: true,
+        matchId: ui.parlayLegs[0].matchId,
+        round: ui.selectedRound,
+        market: 'parlay',
+        pick: 'parlay_' + ui.parlayLegs.length,
+        label: `טופס משולב (${ui.parlayLegs.length} משחקים)`,
+        odds: combinedOdds,
+        stake,
+        legs: ui.parlayLegs.map(l => ({ ...l, settled: false, won: null })),
+        trashTalk: '',
+        createdAt: new Date().toISOString(),
+        reactions: {},
+        settled: false,
+        won: null,
+        payout: 0
+      };
+
+      state.bets.push(parlayObj);
+
+      const ledObj = {
+        id: 'led_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        uid: member.uid,
+        type: 'bet',
+        amount: -stake,
+        note: `טופס משולב (${parlayObj.legs.length} משחקים • יחס ${combinedOdds.toFixed(2)})`,
+        actor: member.name,
+        createdAt: new Date().toISOString()
+      };
+      state.ledger.unshift(ledObj);
+
+      saveCloudPatch({
+        membersMap: { [member.uid]: member },
+        betsMap: { [parlayObj.id]: parlayObj },
+        ledgerMap: { [ledObj.id]: ledObj }
+      });
+
+      ui.parlayLegs = [];
+      ui.parlayOpen = false;
+      playTone('click');
+      showToast(`טופס משולב נשלח על ${fmtMoney(stake)} ביחס ${combinedOdds.toFixed(2)}!`, 'green');
+      render();
+    }
+
+    function evaluateLiveBetStatus(bet) {
+      if (!bet || bet.settled) return null;
+      if (bet.isParlay && Array.isArray(bet.legs)) {
+        let anyLost = false;
+        let allLeading = true;
+        let hasLiveOrFinished = false;
+        for (const leg of bet.legs) {
+          const m = state.matches.find(x => x.id === leg.matchId);
+          if (!m || (m.status !== 'live' && m.status !== 'finished')) {
+            allLeading = false;
+            continue;
+          }
+          hasLiveOrFinished = true;
+          const hs = Number(m.homeScore ?? 0);
+          const as = Number(m.awayScore ?? 0);
+          const ok = Boolean(evaluateStandardBetWin({ market: leg.market, pick: leg.pick, matchId: leg.matchId }, hs, as));
+          if (!ok) {
+            if (m.status === 'finished') anyLost = true;
+            allLeading = false;
+          }
+        }
+        if (!hasLiveOrFinished) return { state: 'pending', projected: bet.stake };
+        if (anyLost || !allLeading) return { state: 'losing', projected: 0 };
+        return { state: 'winning', projected: Math.round(bet.stake * bet.odds) };
+      }
+      const m = state.matches.find(x => x.id === bet.matchId);
+      if (!m || (m.status !== 'live' && m.status !== 'finished')) return { state: 'pending', projected: bet.stake };
+      if (!PARLAY_MARKETS.has(bet.market)) return { state: 'pending', projected: bet.stake };
+      const hs = Number(m.homeScore ?? 0);
+      const as = Number(m.awayScore ?? 0);
+      const ok = Boolean(evaluateStandardBetWin(bet, hs, as));
+      return ok ? { state: 'winning', projected: Math.round(bet.stake * bet.odds) } : { state: 'losing', projected: 0 };
+    }
+
     function autoSettleFinishedMatches() {
       const AUTO_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
       const patch = { matchesMap: {}, betsMap: {}, membersMap: {}, ledgerMap: {} };
@@ -2368,6 +2543,69 @@
           patch.betsMap[bet.id] = bet;
           settledCount++;
         });
+      });
+
+
+      // Settle Parlay bets
+      const openParlays = state.bets.filter(b => b.isParlay && !b.settled && Array.isArray(b.legs));
+      openParlays.forEach(bet => {
+        let legUpdated = false;
+        bet.legs.forEach(leg => {
+          if (leg.settled) return;
+          const m = state.matches.find(x => x.id === leg.matchId);
+          if (!m || m.status !== 'finished') return;
+          if (m.homeScore === null || m.awayScore === null || m.homeScore === undefined || m.awayScore === undefined) return;
+          const hs = Number(m.homeScore);
+          const as = Number(m.awayScore);
+          if (isNaN(hs) || isNaN(as)) return;
+          if (!AUTO_MARKETS.has(leg.market)) return;
+          leg.settled = true;
+          leg.won = Boolean(evaluateStandardBetWin({ market: leg.market, pick: leg.pick, matchId: leg.matchId }, hs, as));
+          legUpdated = true;
+        });
+
+        const anyLost = bet.legs.some(l => l.settled && l.won === false);
+        const allWon = bet.legs.length > 0 && bet.legs.every(l => l.settled && l.won === true);
+        if (anyLost || allWon) {
+          const won = allWon && !anyLost;
+          const member = state.members.find(m => m.uid === bet.uid);
+          bet.settled = true;
+          bet.won = won;
+          if (won) {
+            const payout = Math.round(bet.stake * bet.odds);
+            bet.payout = payout;
+            if (member) {
+              member.balance = (member.balance || 0) + payout;
+              member.totalWon = (member.totalWon || 0) + payout;
+              member.hits = (member.hits || 0) + 1;
+              member.streak = (member.streak || 0) + 1;
+              if (bet.odds >= 3.0) member.upsetHits = (member.upsetHits || 0) + 1;
+              patch.membersMap[member.uid] = member;
+              const ledObj = {
+                id: 'led_' + Date.now() + '_' + bet.id,
+                uid: member.uid,
+                type: 'payout',
+                amount: payout,
+                note: `זכייה במשולב (${bet.legs.length} משחקים • יחס ${bet.odds})`,
+                actor: 'מערכת',
+                createdAt: new Date().toISOString()
+              };
+              state.ledger.unshift(ledObj);
+              patch.ledgerMap[ledObj.id] = ledObj;
+            }
+            if (activeMember && member && member.uid === activeMember.uid) myWinCount++;
+          } else {
+            bet.payout = 0;
+            if (member) {
+              member.streak = 0;
+              patch.membersMap[member.uid] = member;
+            }
+          }
+          patch.betsMap[bet.id] = bet;
+          settledCount++;
+        } else if (legUpdated) {
+          patch.betsMap[bet.id] = bet;
+        }
       });
 
       if (settledCount > 0) {
@@ -2693,6 +2931,7 @@
 
       const navItems = [
         { id: 'dashboard', label: 'משחקים', badge: 0 },
+        { id: 'live', label: 'ערב משחקים', badge: state.matches.filter(m => m.status === 'live').length, isLive: true },
         { id: 'standings', label: 'טבלת חברים', badge: 0 },
         { id: 'league', label: 'טבלאות', badge: 0 },
         { id: 'chat', label: 'צ׳אט', badge: unreadChat },
@@ -2716,16 +2955,17 @@
             <nav class="hidden md:flex items-center gap-1">
               ${navItems.map(n => `
                 <button onclick="window.__setTab('${n.id}')" class="px-3.5 py-2 rounded-lg text-sm font-extrabold transition inline-flex items-center gap-1.5 ${ui.tab === n.id ? 'text-[#E5C158] bg-[#162747] border border-[#D4AF37]/25' : 'text-muted hover:text-ink hover:bg-[#162747]'}">
+                  ${n.isLive && n.badge > 0 ? `<span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>` : ''}
                   <span>${n.label}</span>
-                  ${n.badge > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#D4AF37] text-white text-[10px] font-black leading-none tabular-nums">${n.badge}</span>` : ''}
+                  ${n.badge > 0 ? `<span class="px-1.5 py-0.5 rounded-full ${n.isLive ? 'bg-rose-500 text-white' : 'bg-[#D4AF37] text-[#091326]'} text-[10px] font-black leading-none tabular-nums">${n.badge}</span>` : ''}
                 </button>
               `).join('')}
             </nav>
 
             <div class="flex items-center gap-2">
               <div class="px-3 py-1.5 rounded-xl bg-[#D4AF37] text-[#091326] flex items-center gap-2">
-                <span class="text-[11px] text-neutral-300 font-bold hidden sm:inline">יתרה:</span>
-                <span class="text-sm font-black text-white tabular-nums">${fmtMoney(member.balance)}</span>
+                <span class="text-[11px] text-[#091326]/75 font-bold hidden sm:inline">יתרה:</span>
+                <span class="text-sm font-black text-[#091326] tabular-nums">${fmtMoney(member.balance)}</span>
               </div>
               ${member.balance <= 0 ? `
                 <button onclick="window.__openBailout()" class="px-2.5 py-1.5 rounded-lg rose-btn text-xs font-black">בקש טעינה</button>
@@ -2737,13 +2977,220 @@
 
           <div class="md:hidden flex border-t border-[#213356] bg-[#101E3A] overflow-x-auto scrollbar-thin">
             ${navItems.map(n => `
-              <button onclick="window.__setTab('${n.id}')" class="flex-1 min-w-[78px] py-2.5 text-xs font-extrabold whitespace-nowrap border-b-2 inline-flex items-center justify-center gap-1 ${ui.tab === n.id ? 'border-[#C8185D] text-[#E5C158] bg-[#162747]/80' : 'border-transparent text-muted'}">
+              <button onclick="window.__setTab('${n.id}')" class="flex-1 min-w-[78px] py-2.5 text-xs font-extrabold whitespace-nowrap border-b-2 inline-flex items-center justify-center gap-1 ${ui.tab === n.id ? 'border-[#D4AF37] text-[#E5C158] bg-[#162747]/80' : 'border-transparent text-muted'}">
                 <span>${n.label}</span>
                 ${n.badge > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#D4AF37] text-white text-[10px] font-black leading-none tabular-nums">${n.badge}</span>` : ''}
               </button>
             `).join('')}
           </div>
         </header>
+      `;
+    }
+
+
+    function renderParlayCards(member) {
+      const myParlays = state.bets.filter(b => b.uid === member.uid && b.isParlay);
+      if (!myParlays.length) return '';
+      return `
+        <section class="card-surface rounded-2xl p-4 sm:p-5 space-y-3 border-r-4 border-r-[#D4AF37]">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-black text-ink">טפסים משולבים שלי (${myParlays.length})</h3>
+            <span class="text-xs font-bold text-muted">יחס מצטבר</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${myParlays.slice().reverse().map(p => {
+              const liveEval = !p.settled ? evaluateLiveBetStatus(p) : null;
+              const statusBadge = p.settled
+                ? (p.won
+                  ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[11px] font-black">זכה +${fmtMoney(p.payout)}</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-[11px] font-black">נפל</span>`)
+                : (liveEval && liveEval.state === 'winning'
+                  ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[11px] font-black">מוביל כרגע</span>`
+                  : liveEval && liveEval.state === 'losing'
+                    ? `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-[11px] font-black">בפיגור כרגע</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#F2D27A] border border-[#D4AF37]/35 text-[11px] font-black">ממתין</span>`);
+              return `
+                <div class="bet-tray rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs font-black text-[#E5C158] tabular-nums">משולב ${p.legs.length} משחקים • יחס ${Number(p.odds).toFixed(2)}</div>
+                    ${statusBadge}
+                  </div>
+                  <div class="space-y-1">
+                    ${(p.legs || []).map(leg => `
+                      <div class="flex items-center justify-between text-xs bg-[#162747]/70 rounded-lg px-2.5 py-1.5 border border-[#263A61]">
+                        <div class="truncate">
+                          <span class="font-bold text-ink">${esc(leg.matchLabel)}</span>
+                          <span class="text-muted"> • ${esc(leg.label)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-[#E5C158] font-black tabular-nums">${Number(leg.odds).toFixed(2)}</span>
+                          ${leg.settled ? (leg.won ? '<span class="text-emerald-300 font-black">✓</span>' : '<span class="text-rose-300 font-black">✗</span>') : '<span class="text-muted">•</span>'}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="flex items-center justify-between text-xs pt-1 border-t border-[#213356]">
+                    <span class="text-muted font-bold">השקעה: <strong class="text-ink tabular-nums">${fmtMoney(p.stake)}</strong></span>
+                    <span class="text-muted font-bold">זכייה צפויה: <strong class="text-[#E5C158] tabular-nums">${fmtMoney(Math.round(p.stake * p.odds))}</strong></span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderParlayBar(member) {
+      if (!ui.parlayLegs.length) return '';
+      const combinedOdds = getParlayCombinedOdds();
+      const stake = Math.max(0, Number(ui.parlayStake) || 0);
+      const potential = Math.round(stake * combinedOdds);
+      return `
+        <div class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-40">
+          <div class="card-surface rounded-2xl border-2 border-[#D4AF37]/70 shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-[#0B162C] flex items-center justify-between cursor-pointer" onclick="window.__toggleParlayOpen()">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-[#D4AF37] text-[#091326] text-xs font-black tabular-nums">${ui.parlayLegs.length}</span>
+                <span class="text-sm font-black text-ink">טופס משולב</span>
+                <span class="text-xs font-black text-[#E5C158] tabular-nums">• יחס ${combinedOdds.toFixed(2)}</span>
+              </div>
+              <span class="text-xs font-extrabold text-muted">${ui.parlayOpen ? 'מזער ▼' : 'פתח ▲'}</span>
+            </div>
+            ${ui.parlayOpen ? `
+              <div class="p-4 space-y-3 bg-[#101E3A] max-h-[65vh] overflow-y-auto scrollbar-thin">
+                <div class="space-y-1.5">
+                  ${ui.parlayLegs.map(leg => `
+                    <div class="flex items-center justify-between gap-2 bg-[#0B162C] border border-[#2A4270] rounded-xl px-3 py-2">
+                      <div class="min-w-0">
+                        <div class="text-xs font-black text-ink truncate">${esc(leg.matchLabel)}</div>
+                        <div class="text-[11px] font-bold text-[#E5C158]">${esc(leg.label)} • יחס ${Number(leg.odds).toFixed(2)}</div>
+                      </div>
+                      <button onclick="window.__removeParlayLeg('${leg.matchId}')" class="text-muted hover:text-rose-300 text-base font-black px-1">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${[50, 100, 250, 500].map(amt => `
+                    <button onclick="window.__setParlayStake(${amt})" class="flex-1 py-1.5 rounded-lg text-xs font-black border ${Number(ui.parlayStake) === amt ? 'bg-[#D4AF37] text-[#091326] border-[#D4AF37]' : 'bg-[#0B162C] text-ink border-[#2A4270]'}">${amt}</button>
+                  `).join('')}
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="number" min="1" value="${stake}" oninput="window.__onParlayStakeInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0B162C] border border-[#2A4270] text-sm font-black text-ink tabular-nums" placeholder="סכום הימור" />
+                  <div class="shrink-0 text-left">
+                    <div class="text-[10px] text-muted font-bold">זכייה צפויה</div>
+                    <div class="text-sm font-black text-[#E5C158] tabular-nums">${fmtMoney(potential)}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="window.__submitParlay()" class="rose-btn flex-1 py-2.5 rounded-xl text-sm font-black" ${ui.parlayLegs.length < 2 ? 'disabled style="opacity:0.5"' : ''}>
+                    ${ui.parlayLegs.length < 2 ? 'בחר עוד משחק אחד לפחות' : 'שלח טופס משולב'}
+                  </button>
+                  <button onclick="window.__clearParlay()" class="px-3 py-2.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-bold text-muted hover:text-rose-300">נקה</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLiveTab(member) {
+      const liveMatches = state.matches.filter(m => m.status === 'live');
+      const openUpcoming = state.matches.filter(m => m.status !== 'live' && m.status !== 'finished' && !isMatchStarted(m)).slice(0, 6);
+      const finishedMatches = state.matches.filter(m => m.status === 'finished').slice(0, 4);
+
+      const myOpenBets = state.bets.filter(b => b.uid === member.uid && !b.settled);
+      let inPlayStake = 0;
+      let projectedReturn = 0;
+      let maxPotential = 0;
+      let leadingCount = 0;
+
+      myOpenBets.forEach(b => {
+        inPlayStake += (b.stake || 0);
+        maxPotential += Math.round((b.stake || 0) * (b.odds || 1));
+        const ev = evaluateLiveBetStatus(b);
+        if (ev) {
+          projectedReturn += ev.projected;
+          if (ev.state === 'winning') leadingCount++;
+        } else {
+          projectedReturn += (b.stake || 0);
+        }
+      });
+
+      const liveNet = projectedReturn - inPlayStake;
+
+      return `
+        <div class="space-y-5">
+          <section class="hero-surface card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-black mb-2">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                <span>מצב ערב משחקים — שידור חי</span>
+              </div>
+              <h1 class="font-display text-2xl sm:text-3xl font-black text-ink">לוח תוצאות ורווח בזמן אמת</h1>
+              <p class="text-xs sm:text-sm text-muted font-medium mt-1">מעקב חי אחרי כל המשחקים הפעילים, התפיסות שלך וה-Cash Out הזמין.</p>
+            </div>
+            <button onclick="window.__syncLive()" class="rose-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black shrink-0">
+              רענן תוצאות חיות
+            </button>
+          </section>
+
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="card-surface rounded-xl p-4">
+              <div class="text-xs font-bold text-muted">משחקים חיים כרגע</div>
+              <div class="text-2xl font-black text-ink tabular-nums mt-1">${liveMatches.length}</div>
+            </div>
+            <div class="card-surface rounded-xl p-4">
+              <div class="text-xs font-bold text-muted">מושקע בטפסים פתוחים</div>
+              <div class="text-2xl font-black text-[#E5C158] tabular-nums mt-1">${fmtMoney(inPlayStake)}</div>
+            </div>
+            <div class="card-surface rounded-xl p-4">
+              <div class="text-xs font-bold text-muted">רווח/הפסד מוערך כרגע</div>
+              <div class="text-2xl font-black tabular-nums mt-1 ${liveNet >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${liveNet >= 0 ? '+' : ''}${fmtMoney(liveNet)}</div>
+            </div>
+            <div class="card-surface rounded-xl p-4">
+              <div class="text-xs font-bold text-muted">זכייה מקסימלית אפשרית</div>
+              <div class="text-2xl font-black text-ink tabular-nums mt-1">${fmtMoney(maxPotential)}</div>
+            </div>
+          </section>
+
+          ${renderParlayCards(member)}
+
+          <section class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-black text-ink">משחקים בשידור חי (${liveMatches.length})</h2>
+              ${leadingCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-black">${leadingCount} טפסים מובילים כרגע</span>` : ''}
+            </div>
+            ${liveMatches.length ? `
+              <div class="space-y-3">
+                ${liveMatches.map(m => renderMatchCard(m, member)).join('')}
+              </div>
+            ` : `
+              <div class="card-surface rounded-xl p-6 text-center text-sm text-muted font-bold">
+                אין כרגע משחקים חיים. לחץ על "רענן תוצאות חיות" כדי למשוך עדכונים מ-ESPN או בחר מהמשחקים הקרובים למטה.
+              </div>
+            `}
+          </section>
+
+          ${openUpcoming.length ? `
+            <section class="space-y-3">
+              <h2 class="text-base font-black text-ink">משחקים קרובים פתוחים להימור</h2>
+              <div class="space-y-3">
+                ${openUpcoming.map(m => renderMatchCard(m, member)).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          ${finishedMatches.length ? `
+            <section class="space-y-3">
+              <h2 class="text-base font-black text-muted">הסתיימו לאחרונה</h2>
+              <div class="space-y-3">
+                ${finishedMatches.map(m => renderMatchCard(m, member)).join('')}
+              </div>
+            </section>
+          ` : ''}
+        </div>
       `;
     }
 
@@ -3583,6 +4030,7 @@
 
       let content = '';
       if (ui.tab === 'dashboard') content = renderDashboard(member);
+      else if (ui.tab === 'live') content = renderLiveTab(member);
       else if (ui.tab === 'standings') content = renderStandingsTab(member);
       else if (ui.tab === 'league') content = renderLeagueTableTab();
       else if (ui.tab === 'chat') content = renderChatTab(member);
@@ -3594,9 +4042,10 @@
 
       app.innerHTML = `
         ${renderHeader(member)}
-        <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5">
+        <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 pb-20">
           ${content}
         </main>
+        ${renderParlayBar(member)}
       `;
     }
 
