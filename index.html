@@ -159,8 +159,8 @@
       "מכבי חיפה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/4kifU0eQGWTT7gVuifUXWg_500x500.png",
       "הפועל תל אביב": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/M7QIz_XggpKPMFLKerWdSw_500x500.png",
       "הפועל באר שבע": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/q_9HJ9ZnqqLHaw2MaA-Glg_500x500.png",
-      "בית\"ר ירושלים": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/lqKf_KfRGaiwwRBrwNBe3w_500x500.png",
-      "מכבי נתניה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/8aO-qs2qVLJ-dsB1XKE1TA_500x500.png",
+      "בית\"ר ירושלים": "https://commons.wikimedia.org/wiki/Special:FilePath/Beitar_Jerusalem_FC_logo_2024.png?width=200",
+      "מכבי נתניה": "https://he.wikipedia.org/wiki/Special:FilePath/MaccabiNetanyaNewlogo2021.png?width=200",
       "בני סכנין": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/-jPzJGYQewaqTPexc3qALA_500x500.png",
       "הפועל חיפה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/qXezsqeoRyqPgSsphyW0rw_500x500.png",
       "מכבי פתח תקווה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/vobvkwMtxUXMJJ578YTY_Q_500x500.png",
@@ -815,7 +815,7 @@
       if (manual) render();
       try {
         const uclRange = espnDateRangeParam(10, 50);
-        const iplRange = espnDateRangeParam(10, 25);
+        const iplRange = espnDateRangeParam(14, 45);
         const urls = {
           uclScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${uclRange}`,
           uclStand: `https://site.api.espn.com/apis/v2/sports/soccer/uefa.champions/standings`,
@@ -1000,7 +1000,10 @@
     function createInitialState() {
       return {
         leagueId: LEAGUE_ID,
+        leagueName: 'ליגת החבר׳ה',
         adminEmail: ADMIN_EMAIL,
+        whatsappPhone: '',
+        lastWhatsappRound: null,
         activeRound: 15,
         members: [
           {
@@ -3574,7 +3577,7 @@
                         <th class="py-2 px-1.5 text-center">5+</th>
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#E5DEC9]">
+                    <tbody class="divide-y divide-[#213356]">
                       ${grouped.map(g => `
                         <tr>
                           <td class="py-2 px-2.5">
@@ -3662,7 +3665,7 @@
                   <th class="py-3 px-4">יתרה בקופה</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#E5DEC9]">
+              <tbody class="divide-y divide-[#213356]">
                 ${approved.map((m, idx) => `
                   <tr class="${m.uid === member.uid ? 'bg-[#162747]/90' : ''}">
                     <td class="py-3 px-4 font-black tabular-nums ${idx === 0 ? 'text-[#E5C158]' : 'text-muted'}">${idx + 1}</td>
@@ -3738,7 +3741,7 @@
                   <th class="py-3 px-3 hidden sm:table-cell">רצף אחרון</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#E5DEC9]">
+              <tbody class="divide-y divide-[#213356]">
                 ${rows.map(s => {
                   const borderCls = isUcl
                     ? (s.pos === 8 ? 'border-b-2 border-emerald-600' : s.pos === 16 ? 'border-b-2 border-[#D4AF37]/60' : s.pos === 24 ? 'border-b-2 border-rose-500' : '')
@@ -4096,10 +4099,14 @@
     window.__quickRoast = (txt) => sendChatMessage(txt);
     window.__replyChat = (id) => { ui.replyToMsgId = id; render(); };
     window.__react = toggleReaction;
-    window.__shareWhatsApp = shareStandingsWhatsApp;
-    window.__toggleSound = () => { ui.soundOn = !ui.soundOn; render(); };
+        window.__toggleSound = () => { ui.soundOn = !ui.soundOn; render(); };
     window.__downloadHtml = downloadStandaloneHtml;
     window.__copyInvite = () => copyTextFallback(window.location.href.split('?')[0] + '?join=' + LEAGUE_ID, 'קישור ההזמנה הועתק!');
+    window.__shareWhatsApp = () => {
+      const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
+      const text = 'RiskScore — טבלת החברים:\n' + approved.map((m, i) => `${i+1}. ${m.name} — ₪${m.balance}`).join('\n');
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    };
     window.__copyRules = () => {
       const r = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
       copyTextFallback(r, 'חוקי האבטחה הועתקו!');
