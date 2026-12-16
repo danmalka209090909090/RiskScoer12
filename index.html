@@ -1050,6 +1050,8 @@
         adminEmail: ADMIN_EMAIL,
         whatsappPhone: '',
         lastWhatsappRound: null,
+        whatsappPhone: '',
+        lastWhatsappRound: null,
         activeRound: 15,
         members: [
           {
@@ -1122,7 +1124,8 @@
       parlayStake: 100,
       parlayOpen: false,
       leagueModalOpen: false,
-      confirmDeleteLeague: false
+      confirmDeleteLeague: false,
+      roundReadyForWhatsapp: null
     };
 
     function loadLocalState() {
@@ -1344,6 +1347,11 @@
     function fmtMoney(n) {
       const val = Math.round(Number(n) || 0);
       return `${val.toLocaleString('he-IL')} ₪`;
+    }
+
+    function isSuperAdmin() {
+      const em = (ui.currentUser && ui.currentUser.email || '').toLowerCase();
+      return Boolean(em && em === ADMIN_EMAIL.toLowerCase());
     }
 
     function isAdminUser() {
@@ -3209,6 +3217,12 @@
             </div>
           </section>
 
+          ${ui.roundReadyForWhatsapp ? `
+            <div class="card-surface rounded-xl p-3.5 border-r-4 border-r-emerald-500 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm font-black text-ink">מחזור ${ui.roundReadyForWhatsapp} הסתיים! הטבלה המעודכנת מוכנה לשליחה לוואטסאפ שלך.</div>
+              <button onclick="window.__shareWhatsApp()" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">שלח טבלה לוואטסאפ 📲</button>
+            </div>
+          ` : ''}
           ${renderParlayCards(member)}
 
           <section class="space-y-3">
@@ -3702,7 +3716,13 @@
               <h2 class="text-2xl font-black text-ink">טבלת הקופה והחברים</h2>
               <p class="text-xs text-muted font-bold mt-1">דירוג בזמן אמת לפי יתרת הכסף של כל שחקן בליגה.</p>
             </div>
-            <button onclick="window.__shareWhatsApp()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">שתף טבלה לוואטסאפ</button>
+            <div class="flex flex-wrap items-center gap-2">
+              ${isAdminUser() ? `
+                <input id="wa-phone-input" type="text" value="${esc(state.whatsappPhone || '')}" placeholder="מס׳ וואטסאפ (05...)" class="w-36 rounded-xl bg-[#0B162C] border border-[#2A4270] px-2.5 py-2 text-xs font-bold text-ink" dir="ltr" />
+                <button onclick="window.__saveWaPhone(document.getElementById('wa-phone-input').value)" class="px-3 py-2 rounded-xl bg-[#162747] border border-[#D4AF37]/40 text-[#E5C158] text-xs font-black">שמור מס׳</button>
+              ` : ''}
+              <button onclick="window.__shareWhatsApp()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black">שלח טבלה לוואטסאפ שלי 📲</button>
+            </div>
           </div>
 
           <div class="card-surface rounded-xl overflow-x-auto">
@@ -4059,7 +4079,7 @@
     }
 
     async function deleteCurrentLeague() {
-      if (!isAdminUser()) {
+      if (!isSuperAdmin()) {
         showToast('רק מנהל יכול למחוק ליגה', 'red');
         return;
       }
@@ -4116,6 +4136,10 @@
     }
 
     function createNewLeague(nameInput) {
+      if (!isSuperAdmin()) {
+        showToast('רק מנהל המערכת יכול ליצור ליגות חדשות', 'red');
+        return;
+      }
       const name = String(nameInput || '').trim();
       if (!name) {
         showToast('הכנס שם לליגה החדשה', 'red');
@@ -4199,7 +4223,7 @@
               </div>
               <div class="flex items-center justify-between gap-2">
                 <div class="text-[11px] text-muted font-bold">קוד ליגה: <span class="text-ink font-black tabular-nums">${esc(LEAGUE_ID)}</span></div>
-                ${isAdminUser() && LEAGUE_ID !== DEFAULT_LEAGUE_ID ? (
+                ${isSuperAdmin() && LEAGUE_ID !== DEFAULT_LEAGUE_ID ? (
                   ui.confirmDeleteLeague
                     ? `<div class="flex items-center gap-1.5">
                          <button onclick="window.__deleteCurrentLeague()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-black">אשר מחיקה</button>
@@ -4210,11 +4234,13 @@
               </div>
             </div>
 
-            <div class="border-t border-[#213356] pt-3 space-y-2">
-              <div class="text-xs font-black text-[#E5C158]">צור ליגה חדשה</div>
-              <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-xs font-bold text-ink" />
-              <button onclick="window.__createNewLeague(document.getElementById('new-league-name').value)" class="rose-btn w-full py-2.5 rounded-xl text-xs font-black">צור ליגה וקבל קישור הזמנה</button>
-            </div>
+            ${isSuperAdmin() ? `
+              <div class="border-t border-[#213356] pt-3 space-y-2">
+                <div class="text-xs font-black text-[#E5C158]">צור ליגה חדשה</div>
+                <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-xs font-bold text-ink" />
+                <button onclick="window.__createNewLeague(document.getElementById('new-league-name').value)" class="rose-btn w-full py-2.5 rounded-xl text-xs font-black">צור ליגה וקבל קישור הזמנה</button>
+              </div>
+            ` : ''}
 
             <div class="border-t border-[#213356] pt-3 space-y-2">
               <div class="text-xs font-black text-ink">הצטרף לליגה קיימת</div>
@@ -4226,6 +4252,53 @@
           </div>
         </div>
       `;
+    }
+
+    function normalizeWhatsAppPhone(raw) {
+      let digits = String(raw || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('05')) digits = '972' + digits.slice(1);
+      else if (digits.startsWith('0')) digits = '972' + digits.slice(1);
+      return digits;
+    }
+
+    function buildStandingsWhatsAppText() {
+      const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
+      const lines = [
+        `🏆 *${state.leagueName || 'RiskScore'} — טבלת החברים העדכנית (מחזור ${ui.selectedRound})*`,
+        ''
+      ];
+      approved.forEach((m, idx) => {
+        const profit = (m.balance || 0) - 1000;
+        const pStr = profit >= 0 ? `+₪${profit}` : `-₪${Math.abs(profit)}`;
+        lines.push(`${idx + 1}. ${m.name} — *₪${m.balance}* (${pStr}) | פגיעות: ${m.hits || 0}`);
+      });
+      lines.push('');
+      lines.push(`🔗 כניסה לליגה: ${window.location.href.split('?')[0]}?join=${LEAGUE_ID}`);
+      return lines.join('\n');
+    }
+
+    function sendStandingsToWhatsApp() {
+      const text = buildStandingsWhatsAppText();
+      const phone = normalizeWhatsAppPhone(state.whatsappPhone);
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      if (ui.roundReadyForWhatsapp) {
+        state.lastWhatsappRound = ui.roundReadyForWhatsapp;
+        ui.roundReadyForWhatsapp = null;
+        saveLocalCache();
+        saveCloudPatch({ lastWhatsappRound: state.lastWhatsappRound });
+      }
+      window.open(url, '_blank');
+    }
+
+    function saveWhatsAppPhone(val) {
+      state.whatsappPhone = String(val || '').trim();
+      saveLocalCache();
+      saveCloudPatch({ whatsappPhone: state.whatsappPhone });
+      showToast('מספר הוואטסאפ נשמר בליגה!', 'green');
+      render();
     }
 
     function render() {
@@ -4338,11 +4411,8 @@
         syncLiveEspnData(false);
       }
     }, 60000);
-    window.__shareWhatsApp = () => {
-      const approved = [...state.members].filter(m => m.status === 'approved').sort((a, b) => (b.balance || 0) - (a.balance || 0));
-      const text = 'RiskScore — טבלת החברים:\n' + approved.map((m, i) => `${i+1}. ${m.name} — ₪${m.balance}`).join('\n');
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-    };
+    window.__saveWaPhone = (val) => saveWhatsAppPhone(val);
+    window.__shareWhatsApp = () => sendStandingsToWhatsApp();
     window.__copyRules = () => {
       const r = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
       copyTextFallback(r, 'חוקי האבטחה הועתקו!');
