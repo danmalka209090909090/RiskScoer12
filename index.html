@@ -79,19 +79,23 @@
       border: 1px solid #213356;
     }
     .card-surface {
-      background: #101E3A;
-      border: 1px solid #213356;
-      box-shadow: 0 4px 18px rgba(3, 8, 20, 0.35);
+      background: #16294A;
+      border: 1px solid #2D4775;
+      box-shadow: 0 10px 28px rgba(3, 8, 20, 0.55);
+    }
+    .bet-tray {
+      background: #0B162C;
+      border: 1px solid #2A4270;
     }
     .odds-btn {
-      background: #0D1930;
-      border: 1px solid #223559;
+      background: #1D345E;
+      border: 1px solid #35548A;
       color: #F5F0E6;
       transition: all 0.14s ease;
     }
     .odds-btn:hover:not(:disabled) {
-      border-color: rgba(212, 175, 55, 0.7);
-      background: #142444;
+      border-color: #E5C158;
+      background: #254275;
     }
     .odds-btn.active {
       background: linear-gradient(135deg, #EBD078 0%, #D4AF37 100%);
@@ -2914,7 +2918,7 @@
       const lgLabel = isUcl ? 'ליגת האלופות' : 'ליגת העל';
 
       return `
-        <div class="card-surface rounded-xl p-4 transition hover:border-[#D4CBB5]">
+        <div class="card-surface rounded-xl p-4 transition hover:border-[#D4AF37]/60 border-r-4 ${isUcl ? 'border-r-[#60A5FA]' : 'border-r-[#D4AF37]'}">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted">
               <span class="px-2 py-0.5 rounded border text-[11px] font-black ${lgBadgeCls}">${lgLabel}</span>
