@@ -294,7 +294,24 @@
       "בשיקטש": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/WCOIffPMnmzgN_ZwQwsj3g_500x500.png",
       "אנדרלכט": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/nS8-epK4BE-qZHtK5M9Ejg_500x500.png",
       "אררט-ארמניה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/V7OOV2ZUfT1hBGq5AGnDsQ_500x500.png",
-      "אטאלנטה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/aRlyKnUTdE3GoCZaofdwvg_500x500.png"
+      "אטאלנטה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/aRlyKnUTdE3GoCZaofdwvg_500x500.png",
+      "יובנטוס": "https://commons.wikimedia.org/wiki/Special:FilePath/Juventus_FC_-_logo_black_(Italy,_2020).svg?width=200",
+      "אולימפיאקוס": "https://commons.wikimedia.org/wiki/Special:FilePath/Olympiacos_F.C_Emblem.svg?width=200",
+      "דינמו זאגרב": "https://commons.wikimedia.org/wiki/Special:FilePath/Logo_GNK_Dinamo_Zagreb_(2019).svg?width=200",
+      "OFI כרתים": "https://commons.wikimedia.org/wiki/Special:FilePath/OFI_Crete_FC_logo.svg?width=200",
+      "לבסקי סופיה": "https://commons.wikimedia.org/wiki/Special:FilePath/PFC_Levski_Sofia_Logo.svg?width=200",
+      "סלטיק": "https://commons.wikimedia.org/wiki/Special:FilePath/Celtic_FC_logo_29.png?width=200",
+      "א.ז. אלקמאר": "https://commons.wikimedia.org/wiki/Special:FilePath/AZlogo.png?width=200",
+      "הופנהיים": "https://commons.wikimedia.org/wiki/Special:FilePath/TSG_1899_Hoffenheim_logo.svg?width=200",
+      "אולימפיק ליון": "https://en.wikipedia.org/wiki/Special:FilePath/Olympique_Lyonnais_logo.svg?width=200",
+      "ויקטוריה פלזן": "https://www.fcviktoria.cz/download/loga/fcvp-color.png",
+      "פרנצווארוש": "https://commons.wikimedia.org/wiki/Special:FilePath/Ferencvarosi_TC.svg?width=200",
+      "רד בול זלצבורג": "https://en.wikipedia.org/wiki/Special:FilePath/FC_Red_Bull_Salzburg_logo.svg?width=200",
+      "שטורם גראץ": "https://en.wikipedia.org/wiki/Special:FilePath/SK_Sturm_Graz_logo.svg?width=200",
+      "סטאד רן": "https://en.wikipedia.org/wiki/Special:FilePath/Stade_Rennais_FC.svg?width=200",
+      "אן.אה.סיי. ניימכן": "https://en.wikipedia.org/wiki/Special:FilePath/NEC_Nijmegen_logo.svg?width=200",
+      "יוניון סנט. גיל": "https://s3.rusg.brussels/rusg/styles/wide/s3/2023-05/logoarticle.jpg?itok=WrPyr-hc",
+      "אררט-ארמניה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/V7OOV2ZUfT1hBGq5AGnDsQ_500x500.png"
     };
 
     const TEAM_COLORS = {
@@ -1823,7 +1840,7 @@
       const colors = TEAM_COLORS[teamName] || ['#eab308', '#18181b'];
       const initials = teamName.split(' ').map(w => w[0]).join('').slice(0, 2);
       const fallbackSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 3 L35 9 V20 C35 29 28 35 20 38 C12 35 5 29 5 20 V9 Z" fill="${colors[1]}" stroke="${colors[0]}" stroke-width="2.5"/><text x="20" y="24" text-anchor="middle" fill="${colors[0]}" font-family="sans-serif" font-weight="900" font-size="12">${initials}</text></svg>`)}`;
-      return `<img src="${url || fallbackSvg}" alt="${esc(teamName)}" class="${sizeClass} object-contain shrink-0 rounded-full bg-cream border border-[#213356] p-0.5" onerror="this.onerror=null;this.src='${fallbackSvg}'" />`;
+      return `<img src="${url || fallbackSvg}" alt="${esc(teamName)}" class="${sizeClass} object-contain shrink-0 rounded-full bg-white/95 border border-[#D4AF37]/30 p-0.5 shadow-sm" onerror="this.onerror=null;this.src='${fallbackSvg}'" />`;
     }
 
     function renderAvatar(member, sizeClass = 'w-8 h-8 text-base') {
@@ -3199,7 +3216,7 @@
               <div>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#162747] border border-[#D4AF37]/25 text-[#E5C158] text-xs font-extrabold mb-4">
                   <span class="w-2 h-2 rounded-full bg-[#D4AF37]"></span>
-                  <span>מחזור 15 פתוח עכשיו לניחושים</span>
+                  <span>זירת הניחושים פתוחה עכשיו • עונת 2026/27</span>
                 </div>
                 <h1 class="font-display text-4xl sm:text-6xl font-black text-ink leading-[1.05] tracking-tight">
                   תחזית.<br/>
@@ -3211,37 +3228,14 @@
                 </p>
               </div>
 
-              ${feat ? `
-                <div class="max-w-md card-surface rounded-2xl p-4">
-                  <div class="flex items-center justify-between text-[11px] font-bold text-muted mb-3">
-                    <span class="text-[#E5C158] font-extrabold">המשחק המרכזי • מחזור ${feat.round}</span>
-                    <span>${esc(feat.dateLabel)}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-3 mb-3">
-                    <div class="flex items-center gap-2.5 flex-1">
-                      ${renderTeamLogo(feat.home, 'w-10 h-10')}
-                      <span class="text-sm font-black text-ink">${esc(feat.home)}</span>
-                    </div>
-                    <span class="text-xs font-black text-[#E5C158] px-2">VS</span>
-                    <div class="flex items-center gap-2.5 flex-1 justify-end text-left">
-                      <span class="text-sm font-black text-ink">${esc(feat.away)}</span>
-                      ${renderTeamLogo(feat.away, 'w-10 h-10')}
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold tabular-nums text-ink">
-                    <div class="bg-cream rounded-lg py-1.5 border border-[#213356]">1 • ${feat.odds.home.toFixed(2)}</div>
-                    <div class="bg-cream rounded-lg py-1.5 border border-[#213356]">X • ${feat.odds.draw.toFixed(2)}</div>
-                    <div class="bg-cream rounded-lg py-1.5 border border-[#213356]">2 • ${feat.odds.away.toFixed(2)}</div>
-                  </div>
-                </div>
-              ` : ''}
+
 
               <div class="flex flex-wrap gap-6 pt-1 text-xs">
                 <div><div class="text-muted font-bold">חשיפת סימונים</div><div class="text-ink font-black text-sm mt-0.5">בשריקת הפתיחה</div></div>
                 <div class="w-px bg-[#E5DEC9]"></div>
                 <div><div class="text-muted font-bold">חישוב זכיות</div><div class="text-ink font-black text-sm mt-0.5">אוטומטי לקופה</div></div>
                 <div class="w-px bg-[#E5DEC9]"></div>
-                <div><div class="text-muted font-bold">ליגות פעילות</div><div class="text-ink font-black text-sm mt-0.5">ליגת העל + אלופות</div></div>
+                <div><div class="text-muted font-bold">ליגות פעילות</div><div class="text-ink font-black text-sm mt-0.5">5 ליגות • ישראל ואירופה</div></div>
               </div>
             </div>
 
