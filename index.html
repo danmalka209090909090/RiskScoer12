@@ -221,10 +221,11 @@
       "ניוקאסל": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/96CcNNQ0AYDAbssP0V9LuQ_500x500.png",
       "ברייטון": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/EKIe0e-ZIphOcfQAwsuEEQ_500x500.png",
       "וסטהאם": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/bXkiyIzsbDip3x2FFcUU3A_500x500.png",
-      "בורנמות'": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/IcOtYYeqXX0B35d5Q6pA2g_500x500.png",
+      "בורנמות'": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/IcOt-hrK04B-RlRwI3R0yA_500x500.png",
       "פולהאם": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/Gh7_5p3n364p4vxeM8FhNg_500x500.png",
       "קריסטל פאלאס": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/8piQOzndGmApKYTcvyN9vA_500x500.png",
-      "ברנטפורד": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/QouceDb89n87eC5_h-bS2w_500x500.png",
+      "ברנטפורד": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/QOUce0WQBYqnkSmN6_TxGA_500x500.png",
+      "ברנלי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/XC5UrPpuN5yzkgCiiz9yWg_500x500.png",
       "אברטון": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/C3J47ea36cMBc4XPbp9aaA_500x500.png",
       "נוטינגהאם פורסט": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/Zr6FbE-8pDH7UBpWCO8U9A_500x500.png",
       "וולבס": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/-WjHLbBIQO9xE2e2MW3OPQ_500x500.png",
@@ -1577,17 +1578,29 @@
       </svg>`;
     }
 
-    function renderLeagueIcon(lgId, sizeClass = 'w-4 h-4') {
-      if (lgId === 'ipl') {
-        return `<svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.6 8 10.9 4.6-1.3 8-5.8 8-10.9v-6L12 2z" stroke="currentColor" stroke-width="1.9" fill="currentColor" fill-opacity="0.15"/><circle cx="12" cy="11" r="3" fill="currentColor"/></svg>`;
+    function renderLeagueIcon(lgId, sizeClass = 'w-5 h-5') {
+      const logos = {
+        ipl: {
+          src: 'https://he.wikipedia.org/wiki/Special:FilePath/P_Football_Israel.svg?width=100',
+          alt: 'ליגת העל',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.6 8 10.9 4.6-1.3 8-5.8 8-10.9v-6L12 2z" stroke="currentColor" stroke-width="1.9" fill="currentColor" fill-opacity="0.15"/><circle cx="12" cy="11" r="3" fill="currentColor"/></svg>`
+        },
+        ucl: {
+          src: 'https://commons.wikimedia.org/wiki/Special:FilePath/UEFA_Champions_League_logo_no_text.svg?width=100',
+          alt: 'ליגת האלופות',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5L12 6.5z" fill="currentColor"/></svg>`
+        },
+        epl: {
+          src: 'https://a.espncdn.com/i/leaguelogos/soccer/500/23.png',
+          alt: 'פרמייר ליג',
+          fallback: `<svg style="display:none" class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M5 17l-1.5-8 4.5 3 4-5.5 4 5.5 4.5-3L19 17H5z" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.18"/><rect x="5" y="18.5" width="14" height="2" rx="1" fill="currentColor"/></svg>`
+        }
+      };
+      if (logos[lgId]) {
+        const l = logos[lgId];
+        return `<img src="${l.src}" alt="${l.alt}" class="${sizeClass} rounded-full object-contain bg-white/95 p-0.5 shrink-0 shadow-sm" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-block';"/>${l.fallback}`;
       }
-      if (lgId === 'ucl') {
-        return `<svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5L12 6.5z" fill="currentColor"/></svg>`;
-      }
-      if (lgId === 'epl') {
-        return `<svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><path d="M5 17l-1.5-8 4.5 3 4-5.5 4 5.5 4.5-3L19 17H5z" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.18"/><rect x="5" y="18.5" width="14" height="2" rx="1" fill="currentColor"/></svg>`;
-      }
-      return `<svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M7 9h10M7 13h6M7 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      return `<svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9.5h9M7.5 14.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     }
 
     function renderTeamLogo(teamName, sizeClass = 'w-8 h-8') {
@@ -3940,9 +3953,9 @@
               <p class="text-xs text-muted font-bold">${sub}${espnSyncState.lastSyncAt ? ' • סנכרון חי ' + espnSyncState.lastSyncAt : ''}</p>
             </div>
             <div class="flex items-center gap-1.5 text-xs font-black">
-              <button onclick="window.__setLeagueTable('ipl')" class="px-3.5 py-2 rounded-lg transition ${lv === 'ipl' ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">ליגת העל</button>
-              <button onclick="window.__setLeagueTable('ucl')" class="px-3.5 py-2 rounded-lg transition ${isUcl ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">ליגת האלופות</button>
-              <button onclick="window.__setLeagueTable('epl')" class="px-3.5 py-2 rounded-lg transition ${isEpl ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">פרמייר ליג</button>
+              <button onclick="window.__setLeagueTable('ipl')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition ${lv === 'ipl' ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">${renderLeagueIcon('ipl', 'w-4 h-4')}<span>ליגת העל</span></button>
+              <button onclick="window.__setLeagueTable('ucl')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition ${isUcl ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">${renderLeagueIcon('ucl', 'w-4 h-4')}<span>ליגת האלופות</span></button>
+              <button onclick="window.__setLeagueTable('epl')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition ${isEpl ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">${renderLeagueIcon('epl', 'w-4 h-4')}<span>פרמייר ליג</span></button>
             </div>
           </div>
           <div class="card-surface rounded-xl overflow-x-auto">
