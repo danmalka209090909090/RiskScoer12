@@ -356,10 +356,26 @@
       "סטאד רן": "https://en.wikipedia.org/wiki/Special:FilePath/Stade_Rennais_FC.svg?width=200",
       "אן.אה.סיי. ניימכן": "https://en.wikipedia.org/wiki/Special:FilePath/NEC_Nijmegen_logo.svg?width=200",
       "יוניון סנט. גיל": "https://s3.rusg.brussels/rusg/styles/wide/s3/2023-05/logoarticle.jpg?itok=WrPyr-hc",
-      "אררט-ארמניה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/V7OOV2ZUfT1hBGq5AGnDsQ_500x500.png"
+      "אררט-ארמניה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/V7OOV2ZUfT1hBGq5AGnDsQ_500x500.png",
+      "ז'ירונה": "https://a.espncdn.com/i/teamlogos/soccer/500/9812.png",
+      "ג׳ירונה": "https://a.espncdn.com/i/teamlogos/soccer/500/9812.png",
+      "גרנדה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/Fn_X2IO4-1ACuTemcHkDEw_500x500.png",
+      "אקסטר סיטי": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/mTZzTgOS6ahreUgiQAtI6A_500x500.png",
+      "מנספילד טאון": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/Hx8oM47wy8bUzLqFI1w-Gg_500x500.png",
+      "מ.ס. אשדוד": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/JOsfCnIYtNhHZEbNUunJqw_500x500.png",
+      "הפועל כפר סבא": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/xIjZY_obliaT9oOCEQIXzw_500x500.png",
+      "מכבי אחי נצרת": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/0434Bg6hToxwJMlDRRd8Jg_500x500.png",
+      "הפועל רעננה": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/D3PAxykyKS6pb2mRoF-1Ng_500x500.png",
+      "מכבי קריית מלאכי": "https://he.wikipedia.org/wiki/Special:FilePath/Maccabi_Kiryat_Malakhi_Logo.png?width=200",
+      "ארוסה": "https://uk.wikipedia.org/wiki/Special:FilePath/Arosa_SC_logo.png?width=200"
     };
 
     const TEAM_COLORS = {
+      "ראוס רדיס": ["#ef4444", "#111827"],
+      "סנט אנדרו": ["#facc15", "#b91c1c"],
+      "ארוסה": ["#ffffff", "#b91c1c"],
+      "מכבי בני ריינה": ["#ffffff", "#1d4ed8"],
+      "מכבי קריית מלאכי": ["#facc15", "#1e3a8a"],
       "מכבי תל אביב": ["#eab308", "#1d4ed8"],
       "מכבי חיפה": ["#16a34a", "#14532d"],
       "הפועל תל אביב": ["#dc2626", "#7f1d1d"],
@@ -805,7 +821,19 @@
       'stade brestois': 'ברסט',
       'stade brestois 29': 'ברסט',
       'brest': 'ברסט',
-      'girona': 'ג׳ירונה',
+      'girona': "ז'ירונה",
+      'granada': 'גרנדה',
+      'granada cf': 'גרנדה',
+      'exeter city': 'אקסטר סיטי',
+      'exeter': 'אקסטר סיטי',
+      'mansfield town': 'מנספילד טאון',
+      'mansfield': 'מנספילד טאון',
+      'reus fc reddis': 'ראוס רדיס',
+      'reus': 'ראוס רדיס',
+      'arosa sc': 'ארוסה',
+      'arosa': 'ארוסה',
+      'ue sant andreu': 'סנט אנדרו',
+      'sant andreu': 'סנט אנדרו',
       'rb leipzig': 'לייפציג',
       'red bull salzburg': 'זלצבורג',
       'fc salzburg': 'זלצבורג',
@@ -1093,6 +1121,12 @@
       return active !== undefined ? active : rounds[rounds.length - 1];
     }
 
+    function isFutureUnstartedMatch(match) {
+      if (!match || !match.kickoffIso) return false;
+      const t = new Date(match.kickoffIso).getTime();
+      return !isNaN(t) && t > (Date.now() + 15 * 60 * 1000);
+    }
+
     function mergeAllMatches(cloudMatchesObj) {
       const cloudMap = cloudMatchesObj || {};
       const iplPool = LIVE_ESPN_MATCHES.ipl.length ? LIVE_ESPN_MATCHES.ipl : INITIAL_MATCHES.filter(m => (m.league || 'ipl') === 'ipl');
@@ -1120,7 +1154,19 @@
         if (m.fromEspn && m.status === 'finished' && cm.status !== 'finished') {
           return { ...cm, ...m, openingOdds: baseOpen };
         }
-        return { ...m, ...cm, openingOdds: baseOpen };
+        const merged = { ...m, ...cm, openingOdds: baseOpen };
+        if (m.status === 'open' && isFutureUnstartedMatch(m) && merged.status === 'live') {
+          return {
+            ...merged,
+            status: 'open',
+            locked: false,
+            manualLock: false,
+            homeScore: null,
+            awayScore: null,
+            minute: null
+          };
+        }
+        return merged;
       });
     }
 
@@ -3286,6 +3332,10 @@
       if (!requireLiveAdmin()) return;
       const match = state.matches.find(m => m.id === matchId);
       if (!match) return;
+      if (isFutureUnstartedMatch(match)) {
+        showToast('לא ניתן לסמן משחק עתידי כחי לפני שריקת הפתיחה.', 'rose');
+        return;
+      }
       const hs = Math.max(0, Math.floor(Number(document.getElementById(`hs-${matchId}`)?.value) || 0));
       const as = Math.max(0, Math.floor(Number(document.getElementById(`as-${matchId}`)?.value) || 0));
       const min = Math.min(90, Math.max(0, Math.floor(Number(document.getElementById(`min-${matchId}`)?.value) || 45)));
@@ -5393,9 +5443,37 @@
       const isEpl = lv === 'epl';
       const isLaliga = lv === 'laliga';
       const isUel = lv === 'uel';
-      const rows = getStandingsList(lv);
-      const title = isUel ? 'טבלת הליגה האירופית 2026/27' : isLaliga ? 'טבלת לה ליגה 2026/27' : isEpl ? 'טבלת הפרמייר ליג 2026/27' : isUcl ? 'טבלת ליגת האלופות' : 'טבלת ליגת העל 2026/27';
-      const sub = isUel
+      const isIlCup = lv === 'il_cup';
+      const isCdr = lv === 'cdr';
+      const isEflCup = lv === 'efl_cup';
+      const isFaCup = lv === 'fa_cup';
+      const isCup = isIlCup || isCdr || isEflCup || isFaCup;
+      const rows = isCup ? [] : getStandingsList(lv);
+      const cupMatches = isCup
+        ? state.matches.filter(m => (m.league || 'ipl') === lv).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b))
+        : [];
+      const cupAdvancing = isCup
+        ? cupMatches.filter(m => m.status === 'finished' && m.homeScore !== null && m.awayScore !== null && m.homeScore !== m.awayScore).map(m => m.homeScore > m.awayScore ? m.home : m.away)
+        : [];
+      const cupOpenCount = isCup ? cupMatches.filter(m => m.status === 'open').length : 0;
+      const title = isIlCup ? 'גביע המדינה בישראל 2026/27'
+        : isCdr ? 'גביע המלך הספרדי 2026/27'
+        : isEflCup ? 'גביע הליגה אנגליה 2026/27'
+        : isFaCup ? 'FA Cup אנגליה 2026/27'
+        : isUel ? 'טבלת הליגה האירופית 2026/27'
+        : isLaliga ? 'טבלת לה ליגה 2026/27'
+        : isEpl ? 'טבלת הפרמייר ליג 2026/27'
+        : isUcl ? 'טבלת ליגת האלופות'
+        : 'טבלת ליגת העל 2026/27';
+      const sub = isIlCup
+        ? `סיבוב ח׳ • נוקאאוט (${cupMatches.length} משחקים • ${cupOpenCount} פתוחים להימור)`
+        : isCdr
+          ? `32 האחרונות • נוקאאוט (${cupMatches.length} משחקים • ${cupOpenCount} פתוחים להימור)`
+        : isEflCup
+          ? `רבע גמר • נוקאאוט (${cupMatches.length} משחקים • ${cupOpenCount} פתוחים להימור)`
+        : isFaCup
+          ? `סיבוב 3 • נוקאאוט (${cupMatches.length} משחקים • ${cupOpenCount} פתוחים להימור)`
+        : isUel
         ? `שלב הליגה (${rows.length} קבוצות) • 1–8: שמינית גמר • 9–24: פלייאוף • 25–36: הדחה`
         : isLaliga
           ? '1–4: ליגת האלופות • 5: ליגה אירופית • 18–20: ירידה'
@@ -5404,6 +5482,89 @@
           : isUcl
             ? `שלב הליגה (${rows.length} קבוצות) • 1–8: שמינית גמר • 9–24: פלייאוף • 25–36: הדחה`
             : 'קו ירוק: פלייאוף עליון (1–6)';
+      const tableTabs = [
+        { id: 'ipl', label: 'ליגת העל' },
+        { id: 'ucl', label: 'ליגת האלופות' },
+        { id: 'epl', label: 'פרמייר ליג' },
+        { id: 'laliga', label: 'לה ליגה' },
+        { id: 'uel', label: 'הליגה האירופית' },
+        { id: 'il_cup', label: 'גביע המדינה' },
+        { id: 'cdr', label: 'גביע המלך' },
+        { id: 'efl_cup', label: 'גביע הליגה' },
+        { id: 'fa_cup', label: 'FA Cup' }
+      ].filter(t => enabledLeagues.includes(t.id));
+      const cupBodyHtml = isCup ? `
+          ${cupAdvancing.length ? `
+            <div class="card-surface rounded-xl p-3 flex flex-wrap items-center gap-2">
+              <span class="text-xs font-black text-emerald-300">✅ עלו לשלב הבא:</span>
+              ${cupAdvancing.map(team => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-black text-emerald-200">
+                  ${renderTeamLogo(team, 'w-4 h-4')}
+                  <span>${esc(team)}</span>
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
+          <div class="card-surface rounded-xl overflow-x-auto">
+            <table class="w-full text-right text-xs sm:text-sm">
+              <thead class="bg-cream text-muted font-black border-b border-[#213356]">
+                <tr>
+                  <th class="py-3 px-3">מועד</th>
+                  <th class="py-3 px-3">קבוצת בית</th>
+                  <th class="py-3 px-3 text-center">תוצאה</th>
+                  <th class="py-3 px-3">קבוצת חוץ</th>
+                  <th class="py-3 px-3">סטטוס / עולה</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#213356]">
+                ${cupMatches.map(m => {
+                  const isFin = m.status === 'finished';
+                  const isLive = m.status === 'live';
+                  const winner = (isFin && m.homeScore !== null && m.awayScore !== null && m.homeScore !== m.awayScore)
+                    ? (m.homeScore > m.awayScore ? m.home : m.away)
+                    : null;
+                  return `
+                    <tr>
+                      <td class="py-3 px-3 text-xs font-bold text-muted whitespace-nowrap">
+                        <div>${esc(m.dateLabel || '')}</div>
+                        ${m.stadium ? `<div class="text-[10px] opacity-75">${esc(m.stadium)}</div>` : ''}
+                      </td>
+                      <td class="py-3 px-3">
+                        <div class="flex items-center gap-2">
+                          ${renderTeamLogo(m.home, 'w-6 h-6')}
+                          <span class="font-black ${winner === m.home ? 'text-emerald-300' : 'text-ink'}">${esc(m.home)}</span>
+                          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-black">בית</span>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3 text-center font-black tabular-nums">
+                        ${isFin
+                          ? `<span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 text-xs">${m.homeScore}:${m.awayScore}</span>`
+                          : isLive
+                            ? `<span class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs animate-pulse">${m.homeScore ?? 0}:${m.awayScore ?? 0}</span>`
+                            : `<span class="text-xs text-[#E5C158]">VS</span>`
+                        }
+                      </td>
+                      <td class="py-3 px-3">
+                        <div class="flex items-center gap-2">
+                          ${renderTeamLogo(m.away, 'w-6 h-6')}
+                          <span class="font-black ${winner === m.away ? 'text-emerald-300' : 'text-ink'}">${esc(m.away)}</span>
+                          <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-black">חוץ</span>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3 text-xs font-black">
+                        ${winner
+                          ? `<span class="text-emerald-300">✅ ${esc(winner)} עלתה</span>`
+                          : isFin
+                            ? `<span class="text-muted">הסתיים</span>`
+                            : `<button type="button" onclick="window.__setLeague('${lv}');window.__setTab('dashboard')" class="px-2.5 py-1 rounded bg-[#D4AF37]/15 text-[#F2D27A] border border-[#D4AF37]/35 hover:bg-[#D4AF37]/25 transition">למשחקים ↗</button>`
+                        }
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>` : '';
       return `
         <div class="space-y-4">
           <div class="card-surface rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -5412,17 +5573,12 @@
               <p class="text-xs text-muted font-bold">${sub}${espnSyncState.lastSyncAt ? ' • סנכרון חי ' + espnSyncState.lastSyncAt : ''}</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
-              ${[
-                { id: 'ipl', label: 'ליגת העל' },
-                { id: 'ucl', label: 'ליגת האלופות' },
-                { id: 'epl', label: 'פרמייר ליג' },
-                { id: 'laliga', label: 'לה ליגה' },
-                { id: 'uel', label: 'הליגה האירופית' }
-              ].filter(t => enabledLeagues.includes(t.id)).map(t => `
+              ${tableTabs.map(t => `
                 <button onclick="window.__setLeagueTable('${t.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition ${lv === t.id ? 'rose-btn' : 'bg-cream text-ink border border-[#213356] hover:border-[#D4AF37]/50'}">${renderLeagueIcon(t.id, 'w-4 h-4')}<span>${t.label}</span></button>
               `).join('')}
             </div>
           </div>
+          ${isCup ? cupBodyHtml : `
           <div class="card-surface rounded-xl overflow-x-auto">
             <table class="w-full text-right text-xs sm:text-sm">
               <thead class="bg-cream text-muted font-black border-b border-[#213356]">
@@ -5468,7 +5624,7 @@
                 }).join('')}
               </tbody>
             </table>
-          </div>
+          </div>`}
         </div>
       `;
     }
