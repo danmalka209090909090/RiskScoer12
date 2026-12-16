@@ -4173,6 +4173,71 @@
       render();
     }
 
+    ui.notificationGateSkipped = false;
+
+    function needsNotificationGate() {
+      if (ui.notificationGateSkipped) return false;
+      if (typeof Notification === 'undefined') return false;
+      if (Notification.permission === 'granted') return false;
+      return true;
+    }
+
+    async function acceptNotificationGate() {
+      if (typeof Notification === 'undefined') {
+        ui.notificationGateSkipped = true;
+        render();
+        return;
+      }
+      let perm = Notification.permission;
+      if (perm === 'default' && typeof Notification.requestPermission === 'function') {
+        perm = await Notification.requestPermission();
+      }
+      if (perm === 'granted') {
+        ui.notificationsOn = true;
+        try { localStorage.setItem('rs_notify_on', '1'); } catch (e) {}
+        sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_welcome');
+        showToast('מעולה! ההתראות הופעלו 🔔', 'emerald');
+        render();
+      } else {
+        showToast('יש לאשר התראות בהגדרות הדפדפן כדי להמשיך.', 'rose');
+        render();
+      }
+    }
+
+    function skipNotificationGate() {
+      ui.notificationGateSkipped = true;
+      render();
+    }
+
+    function renderNotificationGate(member) {
+      const isDenied = typeof Notification !== 'undefined' && Notification.permission === 'denied';
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 bg-cream">
+          <div class="card-surface rounded-2xl max-w-md w-full p-7 text-center shadow-md space-y-4">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-[#162747] border border-[#D4AF37]/40 flex items-center justify-center text-2xl">🔔</div>
+            <div>
+              <h2 class="text-xl font-black text-ink">הפעל התראות אישיות לנייד</h2>
+              <p class="text-xs text-muted font-bold mt-2 leading-relaxed">
+                שלום ${esc(member.name)}! כדי שתקבל התראה אישית רק לעצמך בכל פעם שאתה שולח הימור, יוצא באמצע (Cash Out) או זוכה בסכום הסופי — יש לאשר התראות בדפדפן.
+              </p>
+            </div>
+            ${isDenied ? `
+              <div class="rounded-xl bg-rose-500/10 border border-rose-500/35 p-3 text-xs text-rose-200 font-bold leading-relaxed">
+                התראות חסומות כרגע בדפדפן. לחץ על סמל המנעול / הגדרות ליד כתובת האתר, שנה <strong>התראות → אפשר</strong>, ואז לחץ "בדוק שוב".
+              </div>
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="window.__acceptNotificationGate()" class="gold-btn w-full py-3 rounded-xl text-sm font-black">בדוק שוב 🔔</button>
+                <button type="button" onclick="window.__skipNotificationGate()" class="text-xs font-bold text-muted hover:text-ink py-1">המשך בלי התראות</button>
+              </div>
+            ` : `
+              <button type="button" onclick="window.__acceptNotificationGate()" class="gold-btn w-full py-3 rounded-xl text-sm font-black">אשר והפעל התראות עכשיו 🔔</button>
+              <div class="text-[11px] text-muted font-semibold">באייפון: מומלץ להוסיף את האתר למסך הבית (Share → Add to Home Screen).</div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
     function renderHeader(member) {
       const pendingApprovals = state.members.filter(m => m.status === 'pending').length;
       const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending').length;
@@ -6980,6 +7045,10 @@
         app.innerHTML = renderPendingScreen(member);
         return;
       }
+      if (needsNotificationGate()) {
+        app.innerHTML = renderNotificationGate(member);
+        return;
+      }
       checkAndGrantSafetyAllowance(member);
 
       let content = '';
@@ -7088,6 +7157,8 @@
     window.__replyChat = (id) => { ui.replyToMsgId = id; render(); };
     window.__react = toggleReaction;
         window.__toggleNotifications = togglePersonalNotifications;
+    window.__acceptNotificationGate = acceptNotificationGate;
+    window.__skipNotificationGate = skipNotificationGate;
     window.__toggleSound = () => { ui.soundOn = !ui.soundOn; render(); };
     window.__downloadHtml = downloadStandaloneHtml;
     window.__copyInvite = () => copyTextFallback(window.location.href.split('?')[0] + '?join=' + LEAGUE_ID, 'קישור ההזמנה הועתק!');
