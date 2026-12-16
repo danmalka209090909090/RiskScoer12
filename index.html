@@ -313,6 +313,364 @@
       "עירוני טבריה": [{ name: "קייס גאנם", goals: 6, odds: 2.55 }, { name: "מנסור באג'י", goals: 2, odds: 3.80 }]
     };
 
+
+    const ESPN_TEAM_HEB_MAP = {
+      // Israeli Premier League
+      'maccabi tel aviv': 'מכבי תל אביב',
+      'maccabi tel-aviv': 'מכבי תל אביב',
+      'hapoel beer sheva': 'הפועל באר שבע',
+      "hapoel be'er sheva": 'הפועל באר שבע',
+      'hapoel tel aviv': 'הפועל תל אביב',
+      'hapoel tel-aviv': 'הפועל תל אביב',
+      'beitar jerusalem': 'בית"ר ירושלים',
+      'maccabi haifa': 'מכבי חיפה',
+      'maccabi netanya': 'מכבי נתניה',
+      'bnei sakhnin': 'בני סכנין',
+      'hapoel haifa': 'הפועל חיפה',
+      'ironi tiberias': 'עירוני טבריה',
+      'hapoel jerusalem': 'הפועל ירושלים',
+      'fc ashdod': 'מ.ס. אשדוד',
+      'ashdod': 'מ.ס. אשדוד',
+      'maccabi bnei reineh': 'מכבי בני ריינה',
+      'bnei reineh': 'מכבי בני ריינה',
+      'hapoel petah tikva': 'הפועל פתח תקווה',
+      'ironi kiryat shmona': 'עירוני קריית שמונה',
+      'hapoel kiryat shmona': 'עירוני קריית שמונה',
+      // UEFA Champions League (36 clubs)
+      'real madrid': 'ריאל מדריד',
+      'barcelona': 'ברצלונה',
+      'fc barcelona': 'ברצלונה',
+      'paris saint-germain': "פריז סן-ז'רמן",
+      'paris saint germain': "פריז סן-ז'רמן",
+      'psg': "פריז סן-ז'רמן",
+      'como': 'קומו',
+      'como 1907': 'קומו',
+      'real betis': 'ריאל בטיס',
+      'betis': 'ריאל בטיס',
+      'borussia dortmund': 'דורטמונד',
+      'dortmund': 'דורטמונד',
+      'liverpool': 'ליברפול',
+      'sporting cp': 'ספורטינג ליסבון',
+      'sporting lisbon': 'ספורטינג ליסבון',
+      'arsenal': 'ארסנל',
+      'aston villa': 'אסטון וילה',
+      'manchester city': "מנצ'סטר סיטי",
+      'man city': "מנצ'סטר סיטי",
+      'galatasaray': 'גלאטסראיי',
+      'internazionale': 'אינטר',
+      'inter milan': 'אינטר',
+      'inter': 'אינטר',
+      'bayern munich': 'באיירן מינכן',
+      'fc bayern münchen': 'באיירן מינכן',
+      'bayern münchen': 'באיירן מינכן',
+      'atletico madrid': 'אתלטיקו מדריד',
+      'atlético madrid': 'אתלטיקו מדריד',
+      'bayer leverkusen': 'באייר לברקוזן',
+      'bayer 04 leverkusen': 'באייר לברקוזן',
+      'juventus': 'יובנטוס',
+      'ac milan': 'מילאן',
+      'milan': 'מילאן',
+      'atalanta': 'אטאלנטה',
+      'benfica': 'בנפיקה',
+      'sl benfica': 'בנפיקה',
+      'as monaco': 'מונאקו',
+      'monaco': 'מונאקו',
+      'lille': 'ליל',
+      'losc lille': 'ליל',
+      'psv eindhoven': 'פ.ס.וו איינדהובן',
+      'psv': 'פ.ס.וו איינדהובן',
+      'feyenoord': 'פיינורד',
+      'club brugge': 'קלאב ברוז׳',
+      'vfb stuttgart': 'שטוטגרט',
+      'stuttgart': 'שטוטגרט',
+      'celtic': 'סלטיק',
+      'dinamo zagreb': 'דינמו זאגרב',
+      'gnk dinamo zagreb': 'דינמו זאגרב',
+      'sparta prague': 'ספרטה פראג',
+      'ac sparta prague': 'ספרטה פראג',
+      'stade brestois': 'ברסט',
+      'stade brestois 29': 'ברסט',
+      'brest': 'ברסט',
+      'girona': 'ג׳ירונה',
+      'rb leipzig': 'לייפציג',
+      'red bull salzburg': 'זלצבורג',
+      'fc salzburg': 'זלצבורג',
+      'salzburg': 'זלצבורג',
+      'shakhtar donetsk': 'שחטאר דונצק',
+      'bologna': 'בולוניה',
+      'red star belgrade': 'הכוכב האדום בלגרד',
+      'fk crvena zvezda': 'הכוכב האדום בלגרד',
+      'sturm graz': 'שטורם גראץ',
+      'sk sturm graz': 'שטורם גראץ',
+      'young boys': 'יאנג בויז',
+      'bsc young boys': 'יאנג בויז',
+      'slovan bratislava': 'סלובן ברטיסלאבה',
+      'š.k. slovan bratislava': 'סלובן ברטיסלאבה',
+      'sk slovan bratislava': 'סלובן ברטיסלאבה'
+    };
+
+    const LIVE_STANDINGS = { ipl: null, ucl: null };
+    const LIVE_ESPN_MATCHES = { ipl: [], ucl: [] };
+    let espnSyncState = { loading: false, lastSyncAt: null, error: null, iplCount: 0, uclCount: 0, autoRoundPicked: false };
+
+    function getStandingsList(leagueId) {
+      if (leagueId === 'ucl') return (LIVE_STANDINGS.ucl && LIVE_STANDINGS.ucl.length) ? LIVE_STANDINGS.ucl : UCL_STANDINGS;
+      return (LIVE_STANDINGS.ipl && LIVE_STANDINGS.ipl.length) ? LIVE_STANDINGS.ipl : LEAGUE_STANDINGS;
+    }
+
+    function mapEspnTeam(teamObj) {
+      if (!teamObj) return 'קבוצה';
+      const rawName = String(teamObj.displayName || teamObj.name || teamObj.shortDisplayName || '').trim();
+      const key = rawName.toLowerCase();
+      const shortKey = String(teamObj.shortDisplayName || '').trim().toLowerCase();
+      const heb = ESPN_TEAM_HEB_MAP[key] || ESPN_TEAM_HEB_MAP[shortKey] || rawName;
+      const logoUrl = teamObj.logo || (Array.isArray(teamObj.logos) && teamObj.logos[0] ? teamObj.logos[0].href : '');
+      if (logoUrl && !TEAM_LOGOS[heb]) {
+        TEAM_LOGOS[heb] = logoUrl;
+      }
+      if (!TEAM_COLORS[heb] && teamObj.color) {
+        TEAM_COLORS[heb] = { bg: '#' + String(teamObj.color).replace('#', ''), abbr: heb.slice(0, 3) };
+      }
+      return heb;
+    }
+
+    function formatHebDateLabel(isoStr) {
+      try {
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '';
+        const days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+        const ilParts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jerusalem',
+          weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(d);
+        const getP = (t) => (ilParts.find(p => p.type === t) || {}).value || '';
+        const ilDate = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Jerusalem' }));
+        const dayName = days[ilDate.getDay()] || '';
+        return `${dayName} ${getP('day')}.${getP('month')} • ${getP('hour')}:${getP('minute')}`;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function espnDateRangeParam(daysBack, daysForward) {
+      const fmt = (dt) => {
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return `${y}${m}${d}`;
+      };
+      const now = Date.now();
+      return `${fmt(new Date(now - daysBack * 86400000))}-${fmt(new Date(now + daysForward * 86400000))}`;
+    }
+
+    function computeDynamicOdds(homeTeam, awayTeam, leagueId) {
+      const pool = getStandingsList(leagueId);
+      const hPos = (pool.find(s => s.team === homeTeam) || {}).pos || Math.ceil(pool.length / 2);
+      const aPos = (pool.find(s => s.team === awayTeam) || {}).pos || Math.ceil(pool.length / 2);
+      const diff = aPos - hPos; // positive means home is higher ranked
+      let hOdds = Math.max(1.25, Math.min(4.80, 2.25 - diff * 0.06));
+      let aOdds = Math.max(1.30, Math.min(5.20, 2.85 + diff * 0.06));
+      let dOdds = Math.max(2.90, Math.min(4.40, 3.30 + Math.abs(diff) * 0.03));
+      const r2 = (n) => Number(n.toFixed(2));
+      return {
+        home: r2(hOdds),
+        draw: r2(dOdds),
+        away: r2(aOdds),
+        bttsYes: 1.72,
+        bttsNo: 2.02,
+        over25: 1.78,
+        under25: 1.98
+      };
+    }
+
+    function parseEspnStandings(json, leagueId) {
+      const entries = (json && json.children && json.children[0] && json.children[0].standings && json.children[0].standings.entries)
+        || (json && json.standings && json.standings.entries)
+        || [];
+      if (!entries.length) return null;
+      const getStat = (stats, names) => {
+        if (!Array.isArray(stats)) return 0;
+        for (const nm of names) {
+          const f = stats.find(s => s.name === nm || s.abbreviation === nm);
+          if (f && f.value !== undefined && f.value !== null) return Number(f.value) || 0;
+        }
+        return 0;
+      };
+      const fallbackPool = leagueId === 'ucl' ? UCL_STANDINGS : LEAGUE_STANDINGS;
+      const parsed = entries.map((e, idx) => {
+        const team = mapEspnTeam(e.team);
+        const stats = e.stats || [];
+        const pos = getStat(stats, ['rank']) || (idx + 1);
+        const p = getStat(stats, ['gamesPlayed', 'GP']);
+        const w = getStat(stats, ['wins', 'W']);
+        const d = getStat(stats, ['ties', 'draws', 'D', 'T']);
+        const l = getStat(stats, ['losses', 'L']);
+        const gf = getStat(stats, ['pointsFor', 'GF', 'F']);
+        const ga = getStat(stats, ['pointsAgainst', 'GA', 'A']);
+        const gdVal = getStat(stats, ['pointDifferential', 'GD']) || (gf - ga);
+        const pts = getStat(stats, ['points', 'PTS', 'P']);
+        const fb = fallbackPool.find(x => x.team === team);
+        return {
+          pos,
+          team,
+          p,
+          w,
+          d,
+          l,
+          gf,
+          ga,
+          gd: gdVal > 0 ? `+${gdVal}` : `${gdVal}`,
+          pts,
+          form: (fb && fb.form) ? fb.form : ['נ', 'ת', 'נ', 'ה', 'נ'].slice(0, Math.min(5, Math.max(1, p)))
+        };
+      });
+      parsed.sort((a, b) => a.pos - b.pos);
+      return parsed;
+    }
+
+    function parseEspnScoreboard(json, leagueId) {
+      const events = (json && Array.isArray(json.events)) ? json.events : [];
+      if (!events.length) return [];
+      const sorted = [...events].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+      // Cluster events into rounds if ESPN week.number is absent
+      let clusterIdx = 1;
+      let prevTime = null;
+      const baseRound = leagueId === 'ucl' ? 6 : 14;
+      return sorted.map((ev) => {
+        const comp = (ev.competitions && ev.competitions[0]) || {};
+        const competitors = comp.competitors || [];
+        const homeComp = competitors.find(c => c.homeAway === 'home') || competitors[0] || {};
+        const awayComp = competitors.find(c => c.homeAway === 'away') || competitors[1] || {};
+        const home = mapEspnTeam(homeComp.team);
+        const away = mapEspnTeam(awayComp.team);
+        const evTime = new Date(ev.date || 0).getTime();
+        if (prevTime !== null && (evTime - prevTime) > 3.5 * 86400000) {
+          clusterIdx += 1;
+        }
+        prevTime = evTime;
+        const weekNum = Number(ev.week && ev.week.number) || (baseRound + clusterIdx - 1);
+        const stateType = String((ev.status && ev.status.type && ev.status.type.state) || 'pre');
+        const completed = Boolean(ev.status && ev.status.type && ev.status.type.completed);
+        const status = (completed || stateType === 'post') ? 'finished' : (stateType === 'in' ? 'live' : 'open');
+        const homeScore = status !== 'open' && homeComp.score !== undefined ? Number(homeComp.score) : null;
+        const awayScore = status !== 'open' && awayComp.score !== undefined ? Number(awayComp.score) : null;
+        const minute = status === 'live' ? (parseInt(String(ev.status && ev.status.displayClock || '').replace(/[^0-9]/g, ''), 10) || 45) : null;
+        return {
+          id: `espn_${leagueId}_${ev.id}`,
+          league: leagueId,
+          round: weekNum,
+          home,
+          away,
+          kickoffIso: ev.date,
+          dateLabel: formatHebDateLabel(ev.date),
+          stadium: (comp.venue && comp.venue.fullName) ? comp.venue.fullName : '',
+          featured: false,
+          status,
+          locked: status !== 'open',
+          homeScore: Number.isFinite(homeScore) ? homeScore : null,
+          awayScore: Number.isFinite(awayScore) ? awayScore : null,
+          minute,
+          odds: computeDynamicOdds(home, away, leagueId),
+          intel: leagueId === 'ucl' ? `ליגת האלופות • מחזור ${weekNum}` : `ליגת העל • מחזור ${weekNum}`,
+          fromEspn: true
+        };
+      });
+    }
+
+    function pickBestRound(matches, leagueId, fallbackRound) {
+      const pool = matches.filter(m => (m.league || 'ipl') === leagueId);
+      if (!pool.length) return fallbackRound;
+      const rounds = Array.from(new Set(pool.map(m => m.round))).sort((a, b) => a - b);
+      const active = rounds.find(r => pool.some(m => m.round === r && m.status !== 'finished'));
+      return active !== undefined ? active : rounds[rounds.length - 1];
+    }
+
+    function mergeAllMatches(cloudMatchesObj) {
+      const cloudMap = cloudMatchesObj || {};
+      const iplPool = LIVE_ESPN_MATCHES.ipl.length ? LIVE_ESPN_MATCHES.ipl : INITIAL_MATCHES.filter(m => (m.league || 'ipl') === 'ipl');
+      const uclPool = LIVE_ESPN_MATCHES.ucl.length ? LIVE_ESPN_MATCHES.ucl : INITIAL_MATCHES.filter(m => (m.league || 'ipl') === 'ucl');
+      const combined = [...iplPool, ...uclPool];
+      // Preserve any match that already has user bets even if not in current window
+      const betMatchIds = new Set((state.bets || []).map(b => b.matchId));
+      (state.matches || []).forEach(m => {
+        if (betMatchIds.has(m.id) && !combined.some(x => x.id === m.id)) {
+          combined.push(m);
+        }
+      });
+      return combined.map(m => {
+        const cm = cloudMap[m.id];
+        if (!cm) return m;
+        // If ESPN has live/finished score, keep ESPN score unless admin manually settled differently
+        if (m.fromEspn && m.status === 'finished' && cm.status !== 'finished') {
+          return { ...cm, ...m };
+        }
+        return { ...m, ...cm };
+      });
+    }
+
+    async function syncLiveEspnData(manual = false) {
+      if (espnSyncState.loading) return;
+      espnSyncState.loading = true;
+      espnSyncState.error = null;
+      if (manual) render();
+      try {
+        const uclRange = espnDateRangeParam(10, 50);
+        const iplRange = espnDateRangeParam(10, 25);
+        const urls = {
+          uclScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=${uclRange}`,
+          uclStand: `https://site.api.espn.com/apis/v2/sports/soccer/uefa.champions/standings`,
+          iplScores: `https://site.api.espn.com/apis/site/v2/sports/soccer/isr.1/scoreboard?dates=${iplRange}`,
+          iplStand: `https://site.api.espn.com/apis/v2/sports/soccer/isr.1/standings`
+        };
+        const [uclScRes, uclStRes, iplScRes, iplStRes] = await Promise.allSettled([
+          fetch(urls.uclScores).then(r => r.ok ? r.json() : null),
+          fetch(urls.uclStand).then(r => r.ok ? r.json() : null),
+          fetch(urls.iplScores).then(r => r.ok ? r.json() : null),
+          fetch(urls.iplStand).then(r => r.ok ? r.json() : null)
+        ]);
+        if (uclStRes.status === 'fulfilled' && uclStRes.value) {
+          const parsed = parseEspnStandings(uclStRes.value, 'ucl');
+          if (parsed && parsed.length) LIVE_STANDINGS.ucl = parsed;
+        }
+        if (iplStRes.status === 'fulfilled' && iplStRes.value) {
+          const parsed = parseEspnStandings(iplStRes.value, 'ipl');
+          if (parsed && parsed.length) LIVE_STANDINGS.ipl = parsed;
+        }
+        if (uclScRes.status === 'fulfilled' && uclScRes.value) {
+          const parsed = parseEspnScoreboard(uclScRes.value, 'ucl');
+          if (parsed.length) {
+            parsed[0].featured = true;
+            LIVE_ESPN_MATCHES.ucl = parsed;
+            espnSyncState.uclCount = parsed.length;
+          }
+        }
+        if (iplScRes.status === 'fulfilled' && iplScRes.value) {
+          const parsed = parseEspnScoreboard(iplScRes.value, 'ipl');
+          if (parsed.length) {
+            parsed[0].featured = true;
+            LIVE_ESPN_MATCHES.ipl = parsed;
+            espnSyncState.iplCount = parsed.length;
+          }
+        }
+        const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
+        state.matches = mergeAllMatches(prevMap);
+        if (!espnSyncState.autoRoundPicked) {
+          ui.selectedRound = pickBestRound(state.matches, 'ipl', ui.selectedRound);
+          ui.selectedUclRound = pickBestRound(state.matches, 'ucl', ui.selectedUclRound);
+          espnSyncState.autoRoundPicked = true;
+        }
+        espnSyncState.lastSyncAt = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+        saveLocalCache();
+        if (manual) showToast('המחזורים והטבלאות עודכנו מהרשת בהצלחה! ⚽', 'green');
+      } catch (err) {
+        espnSyncState.error = 'שגיאת סנכרון';
+        if (manual) showToast('לא הצלחנו להתחבר ל-ESPN כרגע — מוצג גיבוי מקומי', 'red');
+      } finally {
+        espnSyncState.loading = false;
+        render();
+      }
+    }
+
     const INITIAL_MATCHES = [
       // Round 14 (Completed Real Results)
       { id: "r14_1", round: 14, home: "הפועל פתח תקווה", away: "עירוני טבריה", dateLabel: "11.12 • 14:00", kickoffIso: "2026-12-11T14:00:00+02:00", stadium: "המושבה", status: "finished", homeScore: 3, awayScore: 3, odds: { home: 2.35, draw: 3.20, away: 2.85, over: 1.95, under: 1.80, bttsYes: 1.80, bttsNo: 1.95 }, intel: "תיקו רב-שערים במחזור ה-14." },
@@ -577,7 +935,7 @@
 
       // Merge cloud match overrides over seeded matches so new rounds are always present
       const cloudMatches = mtMap ? mtMap : Object.fromEntries((Array.isArray(data.matches) ? data.matches : []).map(m => [m.id, m]));
-      const matches = base.matches.map(m => cloudMatches[m.id] ? { ...m, ...cloudMatches[m.id] } : m);
+      const matches = mergeAllMatches(cloudMatches);
 
       chatMessages.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
       bailoutRequests.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
@@ -698,9 +1056,6 @@
           if (!Ctx) return;
           if (!audioCtx) audioCtx = new Ctx();
           if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        } catch (e) {}
-      }, { once: true, passive: true });
-    });
         } catch (e) {}
       }, { once: true, passive: true });
     });
@@ -2050,6 +2405,13 @@
                     <span class="text-xs font-black text-white">${esc(featured.away)}</span>
                   </div>
                 </div>
+                  </div>
+                  <span class="text-sm font-black text-gold-500">VS</span>
+                  <div class="flex flex-col items-center text-center flex-1">
+                    ${renderTeamLogo(featured.away, 'w-11 h-11 mb-1')}
+                    <span class="text-xs font-black text-white">${esc(featured.away)}</span>
+                  </div>
+                </div>
                 <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-black tabular-nums">
                   <div class="bg-zinc-900 rounded py-1.5 border border-zinc-800">1 • ${featured.odds.home.toFixed(2)}</div>
                   <div class="bg-zinc-900 rounded py-1.5 border border-zinc-800">X • ${featured.odds.draw.toFixed(2)}</div>
@@ -2092,16 +2454,35 @@
 
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5">
-              ${ui.selectedLeague !== 'ucl' ? [14, 15, 16].map(r => `
-                <button onclick="window.__setRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black ${ui.selectedRound === r ? 'gold-gradient' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700'}">
-                  ${ui.selectedLeague === 'all' ? '🇮🇱 ' : ''}מחזור ${r}${r === 14 ? ' (תוצאות)' : r === 15 ? ' (פעיל)' : ' (קרוב)'}
-                </button>
-              `).join('') : ''}
-              ${ui.selectedLeague !== 'ipl' ? [6, 7, 8].map(r => `
-                <button onclick="window.__setUclRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black ${ui.selectedUclRound === r ? 'gold-gradient' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700'}">
-                  ${ui.selectedLeague === 'all' ? '🏆 ' : ''}מחזור ${r}${r === 6 ? ' (תוצאות)' : r === 7 ? ' (פעיל)' : ' (קרוב)'}
-                </button>
-              `).join('') : ''}
+              ${(() => {
+                const getRounds = (lg) => Array.from(new Set(state.matches.filter(m => (m.league || 'ipl') === lg).map(m => m.round))).sort((a, b) => a - b);
+                const roundTag = (lg, r) => {
+                  const ms = state.matches.filter(m => (m.league || 'ipl') === lg && m.round === r);
+                  if (ms.some(m => m.status === 'live')) return ' (חי 🔴)';
+                  if (ms.every(m => m.status === 'finished')) return ' (תוצאות)';
+                  if (ms.some(m => !isMatchStarted(m))) return ' (פעיל)';
+                  return ' (קרוב)';
+                };
+                let html = '';
+                if (ui.selectedLeague !== 'ucl') {
+                  html += getRounds('ipl').map(r => `
+                    <button onclick="window.__setRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black ${ui.selectedRound === r ? 'gold-gradient' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700'}">
+                      ${ui.selectedLeague === 'all' ? '🇮🇱 ' : ''}מחזור ${r}${roundTag('ipl', r)}
+                    </button>
+                  `).join('');
+                }
+                if (ui.selectedLeague !== 'ipl') {
+                  html += getRounds('ucl').map(r => `
+                    <button onclick="window.__setUclRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-black ${ui.selectedUclRound === r ? 'gold-gradient' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700'}">
+                      ${ui.selectedLeague === 'all' ? '🏆 ' : ''}מחזור ${r}${roundTag('ucl', r)}
+                    </button>
+                  `).join('');
+                }
+                return html;
+              })()}
+              <button onclick="window.__syncLive()" class="px-3 py-2 rounded-lg text-xs font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25">
+                ${espnSyncState.loading ? '⏳ מסנכרן...' : `🔄 רענן לייב${espnSyncState.lastSyncAt ? ' • ' + espnSyncState.lastSyncAt : ''}`}
+              </button>
             </div>
 
             <div class="flex items-center gap-1.5 text-xs font-bold overflow-x-auto">
@@ -2132,7 +2513,7 @@
       const otherBets = matchBets.filter(b => b.uid !== member.uid);
       const intelOpen = Boolean(ui.expandedIntel[match.id]);
 
-      const standingsPool = (match.league || 'ipl') === 'ucl' ? UCL_STANDINGS : LEAGUE_STANDINGS;
+      const standingsPool = getStandingsList(match.league || 'ipl');
       const homeStanding = standingsPool.find(s => s.team === match.home);
       const awayStanding = standingsPool.find(s => s.team === match.away);
 
@@ -2432,13 +2813,13 @@
 
     function renderLeagueTableTab() {
       const isUcl = ui.leagueTableView === 'ucl';
-      const rows = isUcl ? UCL_STANDINGS : LEAGUE_STANDINGS;
+      const rows = getStandingsList(isUcl ? 'ucl' : 'ipl');
       return `
         <div class="space-y-4">
           <div class="card-surface gold-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-xl font-black text-white">${isUcl ? '🏆 טבלת ליגת האלופות' : '🇮🇱 טבלת ליגת העל 2026/27'}</h2>
-              <p class="text-xs text-zinc-400 font-bold">${isUcl ? 'שלב הליגה (36 קבוצות • מחזור 6) • 1–8: שמינית גמר (ירוק) • 9–24: פלייאוף (זהב/כחול) • 25–36: הדחה' : 'מעודכן לסיום מחזור 14 • קו ירוק: פלייאוף עליון (1–6)'}</p>
+              <p class="text-xs text-zinc-400 font-bold">${isUcl ? `שלב הליגה (${rows.length} קבוצות) • 1–8: שמינית גמר (ירוק) • 9–24: פלייאוף (זהב/כחול) • 25–36: הדחה` : 'קו ירוק: פלייאוף עליון (1–6)'}${espnSyncState.lastSyncAt ? ' • סנכרון חי ' + espnSyncState.lastSyncAt : ''}</p>
             </div>
             <div class="flex items-center gap-1.5 text-xs font-black">
               <button onclick="window.__setLeagueTable('ipl')" class="px-3.5 py-2 rounded-lg transition ${!isUcl ? 'gold-gradient' : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-700'}">🇮🇱 ליגת העל</button>
@@ -2825,7 +3206,10 @@
       copyTextFallback(r, 'חוקי האבטחה הועתקו!');
     };
 
+    window.__syncLive = () => syncLiveEspnData(true);
     initAuthListener();
+    syncLiveEspnData(false);
+    setInterval(() => syncLiveEspnData(false), 300000);
   </script>
 </body>
 </html>
