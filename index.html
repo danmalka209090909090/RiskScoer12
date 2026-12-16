@@ -1722,6 +1722,7 @@
         }
         const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
         state.matches = mergeAllMatches(prevMap);
+        checkLiveGoalAndBetNotifications(prevMap);
         autoSettleFinishedMatches();
         syncMatchInjuriesFromEspn();
         if (!espnSyncState.autoRoundPicked) {
@@ -2855,6 +2856,7 @@
       ledger.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
       const prevReady = ui.cloudHydrated;
+      const prevMatchesMap = prevReady ? Object.fromEntries((state.matches || []).map(m => [m.id, m])) : null;
       registerMyLeague(LEAGUE_ID, data.leagueName || state.leagueName || LEAGUE_ID);
       const myUid = ui.currentUser ? ui.currentUser.uid : null;
 
@@ -2886,6 +2888,7 @@
       const curPendingUids = new Set(curPending.map(m => m.uid));
 
       if (prevReady && myUid) {
+        if (prevMatchesMap) checkLiveGoalAndBetNotifications(prevMatchesMap);
         state.bets.forEach(b => {
           if (b.uid === myUid && b.settled && (b.payout || 0) > 0 && b.settledAt && !ui.notifiedWinIds.has(b.id)) {
             const ageMs = Date.now() - new Date(b.settledAt).getTime();
@@ -3095,6 +3098,102 @@
       if (n > 0) return `<span class="text-emerald-400 font-black tabular-nums inline-flex items-center gap-0.5">▲ +${n} ₪</span>`;
       if (n < 0) return `<span class="text-rose-400 font-black tabular-nums inline-flex items-center gap-0.5">▼ -${Math.abs(n)} ₪</span>`;
       return `<span class="text-muted font-black tabular-nums">0 ₪</span>`;
+    }
+
+    function checkLiveGoalAndBetNotifications(prevMatchesMap) {
+      const member = getActiveMember();
+      if (!member || !prevMatchesMap) return;
+      if (!ui.notifiedGoalKeys) ui.notifiedGoalKeys = new Set();
+      if (!ui.notifiedNearWinKeys) ui.notifiedNearWinKeys = new Set();
+
+      const myOpenBets = (state.bets || []).filter(b => b.uid === member.uid && !b.settled);
+      const myOpenH2H = (state.h2hChallenges || []).filter(c => c.status === 'accepted' && (c.challengerUid === member.uid || c.opponentUid === member.uid));
+      const myMatchIds = new Set();
+      myOpenBets.forEach(b => {
+        if (b.matchId) myMatchIds.add(b.matchId);
+        if (b.isParlay && Array.isArray(b.legs)) b.legs.forEach(l => l.matchId && myMatchIds.add(l.matchId));
+      });
+      myOpenH2H.forEach(c => c.matchId && myMatchIds.add(c.matchId));
+
+      (state.matches || []).forEach(m => {
+        if (!m || m.status !== 'live') return;
+        const prev = prevMatchesMap[m.id];
+        const hs = Number(m.homeScore ?? 0);
+        const as = Number(m.awayScore ?? 0);
+        const prevHs = prev ? Number(prev.homeScore ?? 0) : hs;
+        const prevAs = prev ? Number(prev.awayScore ?? 0) : as;
+        const scoreChanged = prev && (hs > prevHs || as > prevAs);
+
+        if (scoreChanged && myMatchIds.has(m.id)) {
+          const gKey = `goal_${m.id}_${hs}_${as}`;
+          if (!ui.notifiedGoalKeys.has(gKey)) {
+            ui.notifiedGoalKeys.add(gKey);
+            const scorerSide = hs > prevHs ? m.home : m.away;
+            playTone('win');
+            sendPersonalNotification(
+              `⚽ גול של ${scorerSide}!`,
+              `${m.home} ${hs}:${as} ${m.away} (דקה ${m.minute ?? 0}׳) — המשחק שבהימור שלך התעדכן!`,
+              gKey
+            );
+          }
+        }
+      });
+
+      // Check bets getting close to winning
+      myOpenBets.forEach(bet => {
+        const liveEval = evaluateLiveBetStatus(bet);
+        if (!liveEval) return;
+        if (bet.isParlay && Array.isArray(bet.legs)) {
+          if (liveEval.state === 'losing') return;
+          let winLegs = 0;
+          bet.legs.forEach(leg => {
+            const lm = state.matches.find(x => x.id === leg.matchId);
+            if (!lm || (lm.status !== 'live' && lm.status !== 'finished')) return;
+            const ok = Boolean(evaluateStandardBetWin({ market: leg.market, pick: leg.pick, matchId: leg.matchId }, Number(lm.homeScore ?? 0), Number(lm.awayScore ?? 0)));
+            if (ok) winLegs++;
+          });
+          if (bet.legs.length >= 2 && winLegs >= bet.legs.length - 1) {
+            const pKey = `parlay_near_${bet.id}_${winLegs}`;
+            if (!ui.notifiedNearWinKeys.has(pKey)) {
+              ui.notifiedNearWinKeys.add(pKey);
+              sendPersonalNotification(
+                '🔥 הקומבו שלך קרוב לזכייה!',
+                `${winLegs} מתוך ${bet.legs.length} משחקים תופסים כרגע • זכייה צפויה: ${fmtMoney(Math.round(bet.stake * bet.odds))}`,
+                pKey
+              );
+            }
+          }
+          return;
+        }
+
+        const m = state.matches.find(x => x.id === bet.matchId);
+        if (!m || m.status !== 'live') return;
+        const hs = Number(m.homeScore ?? 0);
+        const as = Number(m.awayScore ?? 0);
+        const min = Number(m.minute ?? 0);
+
+        if (liveEval.state === 'winning' && min >= 70) {
+          const nwKey = `nearwin_${bet.id}`;
+          if (!ui.notifiedNearWinKeys.has(nwKey)) {
+            ui.notifiedNearWinKeys.add(nwKey);
+            sendPersonalNotification(
+              '🔥 ההימור שלך מתקרב לזכייה!',
+              `${m.home} ${hs}:${as} ${m.away} (דקה ${min}׳) • ${bet.label} • צפי: ${fmtMoney(liveEval.projected)}`,
+              nwKey
+            );
+          }
+        } else if (bet.market === 'ou25' && bet.pick === 'over25' && (hs + as) === 2) {
+          const oKey = `oneaway_${bet.id}`;
+          if (!ui.notifiedNearWinKeys.has(oKey)) {
+            ui.notifiedNearWinKeys.add(oKey);
+            sendPersonalNotification(
+              '⚡ עוד שער אחד לזכייה!',
+              `${m.home} ${hs}:${as} ${m.away} — חסר שער אחד לאובר 2.5!`,
+              oKey
+            );
+          }
+        }
+      });
     }
 
     function checkUpcomingMatchReminders() {
@@ -5483,19 +5582,28 @@
 
     function sendPersonalNotification(title, body, tag) {
       let sentNative = false;
+      const nTag = tag || ('rs_' + Date.now());
       try {
         if (ui.notificationsOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          new Notification(title, { body, tag: tag || ('rs_' + Date.now()), dir: 'rtl', lang: 'he' });
-          sentNative = true;
+          const opts = { body, tag: nTag, dir: 'rtl', lang: 'he', vibrate: [150, 80, 150] };
+          if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.ready.then(reg => {
+              if (reg && typeof reg.showNotification === 'function') {
+                reg.showNotification(title, opts).catch(() => {});
+              }
+            }).catch(() => {});
+            sentNative = true;
+          } else {
+            new Notification(title, opts);
+            sentNative = true;
+          }
         }
       } catch (e) {}
-      if (!sentNative) {
-        try {
-          if (typeof showToast === 'function' && ui.currentUser) {
-            showToast(`${title} ${body ? '• ' + body : ''}`, 'gold');
-          }
-        } catch (e) {}
-      }
+      try {
+        if (typeof showToast === 'function' && ui.currentUser) {
+          showToast(`${title} ${body ? '• ' + body : ''}`, 'gold');
+        }
+      } catch (e) {}
       return sentNative;
     }
 
