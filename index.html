@@ -6665,32 +6665,7 @@
             </div>
 
             <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
-              <div class="w-full sm:w-auto sm:min-w-[225px] space-y-1.5">
-                ${(() => {
-                  const dyn = getDynamicOdds(match);
-                  const r1 = 1 / Math.max(1.01, Number(dyn.home || 2.2));
-                  const rX = 1 / Math.max(1.01, Number(dyn.draw || 3.2));
-                  const r2 = 1 / Math.max(1.01, Number(dyn.away || 3.0));
-                  const tot = r1 + rX + r2;
-                  const p1 = Math.round((r1 / tot) * 100);
-                  const pX = Math.round((rX / tot) * 100);
-                  const p2 = Math.max(1, 100 - p1 - pX);
-                  return `
-                    <div class="space-y-1">
-                      <div class="flex items-center justify-between text-[10px] font-medium tabular-nums text-muted px-0.5">
-                        <span class="text-[#38BDF8]">${p1}%</span>
-                        <span>${pX}%</span>
-                        <span class="text-emerald-400">${p2}%</span>
-                      </div>
-                      <div class="h-1.5 w-full rounded-full overflow-hidden flex bg-[#10161E]">
-                        <div style="width:${p1}%" class="bg-[#2E7CF6]"></div>
-                        <div style="width:${pX}%" class="bg-[#4B5563]"></div>
-                        <div style="width:${p2}%" class="bg-[#10B981]"></div>
-                      </div>
-                    </div>
-                  `;
-                })()}
-                <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold tabular-nums text-ink w-full sm:w-auto">
+              <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold tabular-nums text-ink w-full sm:w-auto">
                 ${['1', 'X', '2'].map(pk => {
                   const dyn = getDynamicOdds(match);
                   const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
@@ -6708,7 +6683,6 @@
                     ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="px-2.5 py-1.5 rounded-lg border transition inline-flex items-center justify-center ${inCombo ? 'bg-[#10B981] text-[#0D1117] border-[#10B981] shadow-sm' : 'bg-cream border-[#242E3D] hover:border-[#10B981]/60 text-ink'}">${pk}: ${val.toFixed(2)}${arrow}</button>`
                     : `<div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#242E3D] inline-flex items-center justify-center">${pk}: ${val.toFixed(2)}${arrow}</div>`;
                 }).join('')}
-              </div>
               </div>
               ${match.status !== 'finished' ? `
                 <div class="flex items-center gap-1.5">
