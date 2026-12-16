@@ -1542,6 +1542,7 @@
         matches: JSON.parse(JSON.stringify(INITIAL_MATCHES)),
         bets: [], // { id, uid, matchId, round, market, pick, label, odds, stake, trashTalk, createdAt, reactions: {}, settled: false, won: null, payout: 0 }
         h2hChallenges: [], // { id, challengerUid, opponentUid, matchId, stake, status: 'pending'|'accepted'|'declined'|'settled', winnerUid, createdAt }
+        tournament: null,
         bailoutRequests: [], // { id, uid, message, status: 'pending'|'approved'|'rejected', approvedAmount: 0, createdAt }
         ledger: [], // { id, uid, type, amount, note, actor, createdAt }
         chatMessages: [
@@ -1651,7 +1652,7 @@
       (state.matches || []).forEach(m => { if (m && m.id) matchesMap[m.id] = m; });
       const h2hMap = {};
       (state.h2hChallenges || []).forEach(c => { if (c && c.id) h2hMap[c.id] = c; });
-      return { leagueName: state.leagueName || 'ליגת החבר׳ה', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap, h2hMap };
+      return { leagueName: state.leagueName || 'ליגת החבר׳ה', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap, h2hMap, tournament: state.tournament || null };
     }
 
     function hydrateCloudState(data) {
@@ -1702,7 +1703,8 @@
         bailoutRequests,
         ledger: ledger.slice(0, 120),
         matches,
-        h2hChallenges
+        h2hChallenges,
+        tournament: data.tournament || null
       };
 
       // Detect new chat messages & new pending join requests after initial hydration
@@ -4116,6 +4118,7 @@
         { id: 'live', label: 'ערב משחקים', badge: state.matches.filter(m => m.status === 'live').length, isLive: true },
         { id: 'standings', label: 'טבלת חברים', badge: 0 },
         { id: 'league', label: 'טבלאות', badge: 0 },
+        { id: 'tournament', label: '🏆 טורניר', badge: (state.tournament && state.tournament.status !== 'completed') ? 1 : 0 },
         { id: 'chat', label: 'צ׳אט', badge: unreadChat },
         { id: 'rules', label: 'חוקים', badge: 0 },
         ...(isAdm ? [{ id: 'admin', label: 'ניהול', badge: adminBadgeCount }] : [])
@@ -5435,6 +5438,609 @@
       `;
     }
 
+
+    // Mid-Season Knockout Tournament Engine
+    function addLedger(uid, amount, note, type) {
+      const led = {
+        id: 'led_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        uid,
+        amount,
+        note,
+        type: type || 'tournament',
+        createdAt: new Date().toISOString()
+      };
+      if (!Array.isArray(state.ledger)) state.ledger = [];
+      state.ledger.unshift(led);
+      return led;
+    }
+
+    function getTournamentStageName(numPlayers) {
+      if (numPlayers <= 2) return 'גמר';
+      if (numPlayers <= 4) return 'חצי גמר';
+      if (numPlayers <= 8) return 'רבע גמר';
+      return 'שמינית גמר';
+    }
+
+    function getStageMatches(stage) {
+      if (!stage) return [];
+      const ids = new Set(stage.matchIds || []);
+      if (ids.size) {
+        return state.matches.filter(m => ids.has(m.id)).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+      }
+      return state.matches.filter(m => (m.league || 'ipl') === stage.leagueId && Number(m.round) === Number(stage.round))
+        .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+    }
+
+    function computeTournamentPickScore(picksObj, stageMatches) {
+      let hits = 0;
+      let finishedCount = 0;
+      (stageMatches || []).forEach(m => {
+        if (m.status !== 'finished' || m.homeScore === null || m.awayScore === null) return;
+        finishedCount++;
+        const actual = m.homeScore > m.awayScore ? '1' : (m.homeScore < m.awayScore ? '2' : 'X');
+        if (picksObj && picksObj[m.id] === actual) hits++;
+      });
+      return { hits, finishedCount };
+    }
+
+    function createTournament() {
+      if (!requireLiveAdmin()) return;
+      const title = (document.getElementById('trn-title')?.value || '').trim() || 'טורניר אמצע העונה';
+      const entryFee = Math.max(10, Math.floor(Number(document.getElementById('trn-fee')?.value) || 100));
+      const payoutMode = document.getElementById('trn-payout')?.value === 'split_70_30' ? 'split_70_30' : 'winner_all';
+      const requireAllOptIn = document.getElementById('trn-require-all')?.checked || false;
+      const compRoundRaw = document.getElementById('trn-comp-round')?.value || 'ipl:15';
+      const [leagueId, roundStr] = compRoundRaw.split(':');
+      const round = Number(roundStr) || 15;
+      const tiebreakerQuestion = (document.getElementById('trn-tb-q')?.value || '').trim() || 'כמה שערים יובקעו בסך הכל במשחקי הסיבוב?';
+
+      const stageMatches = state.matches.filter(m => (m.league || 'ipl') === leagueId && Number(m.round) === round)
+        .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+      if (!stageMatches.length) {
+        showToast('לא נמצאו משחקים במחזור שנבחר.', 'rose');
+        return;
+      }
+
+      state.tournament = {
+        id: 'trn_' + Date.now(),
+        title,
+        entryFee,
+        payoutMode,
+        requireAllOptIn,
+        leagueId,
+        round,
+        tiebreakerQuestion,
+        tiebreakerAnswer: null,
+        status: 'registration',
+        participants: [],
+        pot: 0,
+        currentStageIdx: 0,
+        stages: [],
+        winnerUid: null,
+        runnerUpUid: null,
+        createdAt: new Date().toISOString()
+      };
+      saveCloudPatch({ tournament: state.tournament });
+      showToast('הרשמה לטורניר האמצע נפתחה!', 'gold');
+      render();
+    }
+
+    function joinTournament() {
+      const member = ensureUserRecord(ui.currentUser);
+      const trn = state.tournament;
+      if (!member || !trn || trn.status !== 'registration') return;
+      if (trn.participants.includes(member.uid)) return;
+      if ((member.balance || 0) < trn.entryFee) {
+        showToast(`אין מספיק יתרה להצטרפות (${trn.entryFee} ₪).`, 'rose');
+        return;
+      }
+      member.balance = (member.balance || 0) - trn.entryFee;
+      trn.participants.push(member.uid);
+      trn.pot = (trn.pot || 0) + trn.entryFee;
+      const led = addLedger(member.uid, -trn.entryFee, `כניסה לטורניר: ${trn.title}`, 'tournament_entry');
+      saveCloudPatch({
+        tournament: trn,
+        membersMap: { [member.uid]: member },
+        ledgerMap: { [led.id]: led }
+      });
+      playTone('bet');
+      showToast(`נרשמת לטורניר! (${trn.entryFee} ₪ הועברו לקופה)`, 'emerald');
+      render();
+    }
+
+    function leaveTournament() {
+      const member = ensureUserRecord(ui.currentUser);
+      const trn = state.tournament;
+      if (!member || !trn || trn.status !== 'registration') return;
+      if (!trn.participants.includes(member.uid)) return;
+      trn.participants = trn.participants.filter(u => u !== member.uid);
+      member.balance = (member.balance || 0) + trn.entryFee;
+      trn.pot = Math.max(0, (trn.pot || 0) - trn.entryFee);
+      const led = addLedger(member.uid, trn.entryFee, `ביטול הרשמה לטורניר: ${trn.title}`, 'tournament_refund');
+      saveCloudPatch({
+        tournament: trn,
+        membersMap: { [member.uid]: member },
+        ledgerMap: { [led.id]: led }
+      });
+      showToast('ההרשמה בוטלה ודמי הכניסה הוחזרו.', 'gold');
+      render();
+    }
+
+    function buildStagePairings(uids, stageIdx) {
+      const pairings = [];
+      let idx = 0;
+      for (let i = 0; i < uids.length; i += 2) {
+        const p1 = uids[i];
+        const p2 = i + 1 < uids.length ? uids[i + 1] : null;
+        pairings.push({
+          id: `p_${stageIdx}_${idx++}`,
+          p1,
+          p2,
+          p1Picks: {},
+          p2Picks: {},
+          p1Tiebreaker: null,
+          p2Tiebreaker: null,
+          winnerUid: p2 ? null : p1,
+          settled: !p2,
+          byBye: !p2
+        });
+      }
+      return pairings;
+    }
+
+    function startTournamentBracket() {
+      if (!requireLiveAdmin()) return;
+      const trn = state.tournament;
+      if (!trn || trn.status !== 'registration') return;
+      const approvedCount = state.members.filter(m => m.status === 'approved').length;
+      if (trn.requireAllOptIn && trn.participants.length < approvedCount) {
+        showToast(`הוגדר שכל המשתתפים חייבים להסכים (${trn.participants.length}/${approvedCount} נרשמו).`, 'rose');
+        return;
+      }
+      if (trn.participants.length < 2) {
+        showToast('נדרשים לפחות 2 משתתפים כדי להתחיל טורניר.', 'rose');
+        return;
+      }
+      const shuffled = [...trn.participants].sort(() => Math.random() - 0.5);
+      const stageMatches = state.matches.filter(m => (m.league || 'ipl') === trn.leagueId && Number(m.round) === Number(trn.round))
+        .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+      trn.stages = [{
+        name: getTournamentStageName(shuffled.length),
+        leagueId: trn.leagueId,
+        round: trn.round,
+        matchIds: stageMatches.map(m => m.id),
+        tiebreakerQuestion: trn.tiebreakerQuestion,
+        tiebreakerAnswer: null,
+        pairings: buildStagePairings(shuffled, 0)
+      }];
+      trn.currentStageIdx = 0;
+      trn.status = 'active';
+      saveCloudPatch({ tournament: trn });
+      showToast('העץ הוגרל! הטורניר יצא לדרך 🏆', 'gold');
+      render();
+    }
+
+    function setTournamentPick(matchId, pick) {
+      const member = ensureUserRecord(ui.currentUser);
+      const trn = state.tournament;
+      if (!member || !trn || trn.status !== 'active') return;
+      const stage = trn.stages[trn.currentStageIdx];
+      if (!stage) return;
+      const match = state.matches.find(m => m.id === matchId);
+      if (!match || isMatchStarted(match)) {
+        showToast('המשחק כבר נפתח וננעל.', 'rose');
+        return;
+      }
+      const pair = (stage.pairings || []).find(pr => pr.p1 === member.uid || pr.p2 === member.uid);
+      if (!pair || pair.settled) return;
+      if (pair.p1 === member.uid) {
+        pair.p1Picks = { ...(pair.p1Picks || {}), [matchId]: pick };
+      } else {
+        pair.p2Picks = { ...(pair.p2Picks || {}), [matchId]: pick };
+      }
+      saveCloudPatch({ tournament: trn });
+      playTone('click');
+      render();
+    }
+
+    function saveTournamentTiebreaker() {
+      const member = ensureUserRecord(ui.currentUser);
+      const trn = state.tournament;
+      if (!member || !trn || trn.status !== 'active') return;
+      const stage = trn.stages[trn.currentStageIdx];
+      if (!stage) return;
+      const pair = (stage.pairings || []).find(pr => pr.p1 === member.uid || pr.p2 === member.uid);
+      if (!pair || pair.settled) return;
+      const val = Number(document.getElementById('trn-my-tb')?.value);
+      if (!Number.isFinite(val) || val < 0) {
+        showToast('הזן מספר תקין לשאלת שובר השוויון.', 'rose');
+        return;
+      }
+      if (pair.p1 === member.uid) pair.p1Tiebreaker = val;
+      else pair.p2Tiebreaker = val;
+      saveCloudPatch({ tournament: trn });
+      showToast('תשובת שובר השוויון נשמרה!', 'emerald');
+      render();
+    }
+
+    function settleTournamentStage() {
+      if (!requireLiveAdmin()) return;
+      const trn = state.tournament;
+      if (!trn || trn.status !== 'active') return;
+      const stage = trn.stages[trn.currentStageIdx];
+      if (!stage) return;
+      const stageMatches = getStageMatches(stage);
+      const actualGoals = stageMatches.reduce((acc, m) => acc + (m.status === 'finished' ? ((Number(m.homeScore) || 0) + (Number(m.awayScore) || 0)) : 0), 0);
+      const adminTbRaw = document.getElementById('trn-admin-tb-ans')?.value;
+      const tbAnswer = (adminTbRaw !== undefined && adminTbRaw !== '' && Number.isFinite(Number(adminTbRaw)))
+        ? Number(adminTbRaw)
+        : actualGoals;
+      stage.tiebreakerAnswer = tbAnswer;
+
+      const winners = [];
+      let runnerUpUid = null;
+      (stage.pairings || []).forEach(pr => {
+        if (pr.byBye || !pr.p2) {
+          pr.winnerUid = pr.p1;
+          pr.settled = true;
+          winners.push(pr.p1);
+          return;
+        }
+        const s1 = computeTournamentPickScore(pr.p1Picks, stageMatches).hits;
+        const s2 = computeTournamentPickScore(pr.p2Picks, stageMatches).hits;
+        let w = null;
+        if (s1 > s2) w = pr.p1;
+        else if (s2 > s1) w = pr.p2;
+        else {
+          const d1 = pr.p1Tiebreaker !== null && pr.p1Tiebreaker !== undefined ? Math.abs(Number(pr.p1Tiebreaker) - tbAnswer) : 9999;
+          const d2 = pr.p2Tiebreaker !== null && pr.p2Tiebreaker !== undefined ? Math.abs(Number(pr.p2Tiebreaker) - tbAnswer) : 9999;
+          w = d1 <= d2 ? pr.p1 : pr.p2;
+        }
+        pr.winnerUid = w;
+        pr.settled = true;
+        winners.push(w);
+        if (stage.pairings.length === 1) {
+          runnerUpUid = w === pr.p1 ? pr.p2 : pr.p1;
+        }
+      });
+
+      if (winners.length <= 1) {
+        const champUid = winners[0];
+        trn.status = 'completed';
+        trn.winnerUid = champUid;
+        trn.runnerUpUid = runnerUpUid;
+        const membersPatch = {};
+        const ledgerPatch = {};
+        const champ = state.members.find(m => m.uid === champUid);
+        if (trn.payoutMode === 'split_70_30' && runnerUpUid) {
+          const p1Prize = Math.round(trn.pot * 0.7);
+          const p2Prize = Math.max(0, trn.pot - p1Prize);
+          if (champ) {
+            champ.balance = (champ.balance || 0) + p1Prize;
+            membersPatch[champ.uid] = champ;
+            const l1 = addLedger(champ.uid, p1Prize, `זכייה במקום 1 בטורניר: ${trn.title}`, 'tournament_win');
+            ledgerPatch[l1.id] = l1;
+          }
+          const runUp = state.members.find(m => m.uid === runnerUpUid);
+          if (runUp && p2Prize > 0) {
+            runUp.balance = (runUp.balance || 0) + p2Prize;
+            membersPatch[runUp.uid] = runUp;
+            const l2 = addLedger(runUp.uid, p2Prize, `מקום 2 בטורניר: ${trn.title}`, 'tournament_win');
+            ledgerPatch[l2.id] = l2;
+          }
+        } else if (champ) {
+          champ.balance = (champ.balance || 0) + trn.pot;
+          membersPatch[champ.uid] = champ;
+          const l1 = addLedger(champ.uid, trn.pot, `אלוף הטורניר: ${trn.title}`, 'tournament_win');
+          ledgerPatch[l1.id] = l1;
+        }
+        saveCloudPatch({ tournament: trn, membersMap: membersPatch, ledgerMap: ledgerPatch });
+        try { if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 70 }); } catch (e) {}
+        showToast(`🏆 יש אלוף! ${champ ? champ.name : ''} זכה בטורניר!`, 'gold');
+        render();
+        return;
+      }
+
+      // Advance to next stage
+      const nextRaw = document.getElementById('trn-next-comp-round')?.value || `${stage.leagueId}:${Number(stage.round) + 1}`;
+      const [nextLeague, nextRoundStr] = nextRaw.split(':');
+      const nextRound = Number(nextRoundStr) || (Number(stage.round) + 1);
+      const nextMatches = state.matches.filter(m => (m.league || 'ipl') === nextLeague && Number(m.round) === nextRound)
+        .sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+      const nextTbQ = (document.getElementById('trn-next-tb-q')?.value || '').trim() || trn.tiebreakerQuestion;
+
+      trn.stages.push({
+        name: getTournamentStageName(winners.length),
+        leagueId: nextLeague,
+        round: nextRound,
+        matchIds: nextMatches.map(m => m.id),
+        tiebreakerQuestion: nextTbQ,
+        tiebreakerAnswer: null,
+        pairings: buildStagePairings(winners, trn.stages.length)
+      });
+      trn.currentStageIdx = trn.stages.length - 1;
+      saveCloudPatch({ tournament: trn });
+      showToast(`שלב ${stage.name} הוכרע! עוברים ל${trn.stages[trn.currentStageIdx].name}.`, 'gold');
+      render();
+    }
+
+    function resetTournament() {
+      if (!requireLiveAdmin()) return;
+      state.tournament = null;
+      saveCloudPatch({ tournament: null });
+      showToast('הטורניר אופס.', 'gold');
+      render();
+    }
+
+    function renderTournamentTab(member) {
+      const trn = state.tournament;
+      const isAdm = isAdminUser();
+      const enabledLeagues = getEnabledLeagues();
+      const roundOptions = [];
+      enabledLeagues.forEach(lg => {
+        const rounds = Array.from(new Set(state.matches.filter(m => (m.league || 'ipl') === lg).map(m => m.round))).sort((a, b) => a - b);
+        const lgLabel = lg === 'il_cup' ? 'גביע המדינה' : lg === 'cdr' ? 'גביע המלך' : lg === 'efl_cup' ? 'גביע הליגה' : lg === 'fa_cup' ? 'FA Cup' : lg === 'uel' ? 'ליגה אירופית' : lg === 'laliga' ? 'לה ליגה' : lg === 'epl' ? 'פרמייר ליג' : lg === 'ucl' ? 'ליגת האלופות' : 'ליגת העל';
+        rounds.forEach(r => {
+          const openCnt = state.matches.filter(m => (m.league || 'ipl') === lg && Number(m.round) === Number(r) && m.status === 'open').length;
+          if (openCnt > 0) roundOptions.push({ val: `${lg}:${r}`, label: `${lgLabel} — מחזור/שלב ${r} (${openCnt} פתוחים)` });
+        });
+      });
+
+      const createFormHtml = isAdm ? `
+        <div class="card-surface rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-black text-[#E5C158]">🏆 פתיחת טורניר אמצע חדש</h3>
+              <p class="text-xs text-muted font-bold">נוקאאוט 1 על 1 בין החברים — מבוסס על מחזורים ושאלות שובר שוויון.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold">
+            <div>
+              <label class="block text-muted mb-1">שם הטורניר</label>
+              <input id="trn-title" type="text" value="טורניר אמצע העונה" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold" />
+            </div>
+            <div>
+              <label class="block text-muted mb-1">דמי כניסה (₪)</label>
+              <input id="trn-fee" type="number" min="10" step="10" value="100" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold" />
+            </div>
+            <div>
+              <label class="block text-muted mb-1">חלוקת קופה</label>
+              <select id="trn-payout" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold">
+                <option value="winner_all">המנצח לוקח הכל (100%)</option>
+                <option value="split_70_30">מקום 1 (70%) + מקום 2 (30%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-muted mb-1">תחרות ומחזור פתיחה</label>
+              <select id="trn-comp-round" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold">
+                ${roundOptions.map(o => `<option value="${o.val}">${esc(o.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-muted mb-1">שאלת שובר שוויון</label>
+              <input id="trn-tb-q" type="text" value="כמה שערים יובקעו בסך הכל במשחקי הסיבוב?" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold" />
+            </div>
+            <label class="sm:col-span-2 flex items-center gap-2 cursor-pointer text-ink">
+              <input id="trn-require-all" type="checkbox" class="rounded" />
+              <span>התחל רק אם כל המשתתפים בליגה מצטרפים (הסכמה מלאה)</span>
+            </label>
+          </div>
+          <button type="button" onclick="window.__createTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">פתח הרשמה לטורניר 🏆</button>
+        </div>
+      ` : '';
+
+      if (!trn) {
+        return `
+          <div class="space-y-4">
+            <div class="card-surface rounded-2xl p-6 text-center space-y-2">
+              <div class="text-3xl">🏆</div>
+              <h2 class="text-xl font-black text-ink">אין טורניר אמצע פעיל כרגע</h2>
+              <p class="text-xs text-muted font-bold">כאשר מנהל הליגה יפתח הרשמה לטורניר נוקאאוט, תוכל להצטרף כאן ולהתמודד ראש בראש מול החברים.</p>
+            </div>
+            ${createFormHtml}
+          </div>
+        `;
+      }
+
+      const approvedMembers = state.members.filter(m => m.status === 'approved');
+      const isJoined = trn.participants.includes(member.uid);
+      const payoutLabel = trn.payoutMode === 'split_70_30' ? 'מקום 1 (70%) • מקום 2 (30%)' : 'המנצח לוקח הכל (100%)';
+
+      // Registration Phase
+      if (trn.status === 'registration') {
+        return `
+          <div class="space-y-4">
+            <div class="hero-surface card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F2D27A] text-xs font-black mb-2">הרשמה פתוחה</div>
+                <h2 class="text-2xl font-black text-ink">${esc(trn.title)}</h2>
+                <p class="text-xs text-muted font-bold mt-1">דמי כניסה: <strong>${trn.entryFee} ₪</strong> • ${payoutLabel} • ${trn.requireAllOptIn ? 'נדרשת הצטרפות של כל החברים' : 'פתוח לכל מי שרוצה להשתתף'}</p>
+              </div>
+              <div class="text-left sm:text-right">
+                <div class="text-xs text-muted font-bold">קופת הטורניר</div>
+                <div class="text-2xl font-black text-[#E5C158]">${trn.pot} ₪</div>
+                <div class="text-[11px] text-muted font-bold">${trn.participants.length}${trn.requireAllOptIn ? '/' + approvedMembers.length : ''} נרשמו</div>
+              </div>
+            </div>
+
+            <div class="card-surface rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="text-sm font-black text-ink">משתתפים שנרשמו:</div>
+                ${isJoined
+                  ? `<button type="button" onclick="window.__leaveTournament()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-black hover:bg-rose-500/25">בטל הצטרפות והחזר ${trn.entryFee} ₪</button>`
+                  : `<button type="button" onclick="window.__joinTournament()" class="gold-btn px-5 py-2.5 rounded-xl text-xs font-black">אני בפנים! הצטרף (${trn.entryFee} ₪)</button>`
+                }
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${trn.participants.length ? trn.participants.map(uid => {
+                  const u = state.members.find(m => m.uid === uid);
+                  return `<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-black text-ink">${renderAvatar(u, 'w-5 h-5 text-xs')}<span>${esc(u ? u.name : uid)}</span></span>`;
+                }).join('') : `<span class="text-xs text-muted font-bold">עדיין לא נרשמו שחקנים — היה הראשון!</span>`}
+              </div>
+              ${isAdm ? `
+                <div class="pt-3 border-t border-[#213356] flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="window.__startTournamentBracket()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-500">הגרל עץ והתחל טורניר! 🎲</button>
+                  <button type="button" onclick="window.__resetTournament()" class="px-3 py-2 rounded-xl bg-[#0B162C] border border-[#2A4270] text-muted text-xs font-bold hover:text-rose-300">בטל טורניר</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // Active or Completed Phase
+      const curStage = trn.stages[trn.currentStageIdx] || trn.stages[trn.stages.length - 1];
+      const stageMatches = getStageMatches(curStage);
+      const myPair = curStage ? (curStage.pairings || []).find(pr => pr.p1 === member.uid || pr.p2 === member.uid) : null;
+      const oppUid = myPair ? (myPair.p1 === member.uid ? myPair.p2 : myPair.p1) : null;
+      const oppUser = oppUid ? state.members.find(m => m.uid === oppUid) : null;
+      const myPicks = myPair ? (myPair.p1 === member.uid ? (myPair.p1Picks || {}) : (myPair.p2Picks || {})) : {};
+      const oppPicks = myPair ? (myPair.p1 === member.uid ? (myPair.p2Picks || {}) : (myPair.p1Picks || {})) : {};
+      const myTbVal = myPair ? (myPair.p1 === member.uid ? myPair.p1Tiebreaker : myPair.p2Tiebreaker) : null;
+
+      const champUser = trn.winnerUid ? state.members.find(m => m.uid === trn.winnerUid) : null;
+      const runUpUser = trn.runnerUpUid ? state.members.find(m => m.uid === trn.runnerUpUid) : null;
+
+      return `
+        <div class="space-y-4">
+          <div class="hero-surface card-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full ${trn.status === 'completed' ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-rose-500/15 border-rose-500/35 text-rose-300'} border text-xs font-black mb-2">
+                ${trn.status === 'completed' ? 'הטורניר הסתיים' : `שלב נוכחי: ${esc(curStage ? curStage.name : '')}`}
+              </div>
+              <h2 class="text-2xl font-black text-ink">${esc(trn.title)}</h2>
+              <p class="text-xs text-muted font-bold mt-1">${payoutLabel} • קופה: <strong class="text-[#E5C158]">${trn.pot} ₪</strong></p>
+            </div>
+            ${trn.status === 'completed' && champUser ? `
+              <div class="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-4 py-3 text-right">
+                <div class="text-xs font-black text-emerald-300">🏆 אלוף הטורניר: ${esc(champUser.name)}</div>
+                ${runUpUser ? `<div class="text-[11px] font-bold text-muted mt-0.5">🥈 מקום שני: ${esc(runUpUser.name)}</div>` : ''}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Bracket Overview -->
+          <div class="card-surface rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-black text-[#E5C158]">עץ הנוקאאוט</h3>
+            <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, Math.max(1, trn.stages.length))} gap-3">
+              ${trn.stages.map((st, sIdx) => {
+                const stMatches = getStageMatches(st);
+                return `
+                  <div class="rounded-xl bg-[#0B162C] border border-[#213356] p-3 space-y-2">
+                    <div class="text-xs font-black text-[#E5C158] flex items-center justify-between">
+                      <span>${esc(st.name)}</span>
+                      <span class="text-[10px] text-muted">מחזור ${st.round}</span>
+                    </div>
+                    ${(st.pairings || []).map(pr => {
+                      const u1 = state.members.find(m => m.uid === pr.p1);
+                      const u2 = pr.p2 ? state.members.find(m => m.uid === pr.p2) : null;
+                      const h1 = computeTournamentPickScore(pr.p1Picks, stMatches).hits;
+                      const h2 = pr.p2 ? computeTournamentPickScore(pr.p2Picks, stMatches).hits : 0;
+                      return `
+                        <div class="rounded-lg bg-[#101E3A] border ${pr.p1 === member.uid || pr.p2 === member.uid ? 'border-[#D4AF37]/60' : 'border-[#213356]'} p-2.5 text-xs space-y-1">
+                          <div class="flex items-center justify-between ${pr.winnerUid === pr.p1 ? 'text-emerald-300 font-black' : 'text-ink font-bold'}">
+                            <span>${esc(u1 ? u1.name : pr.p1)} ${pr.winnerUid === pr.p1 ? '✅' : ''}</span>
+                            <span class="tabular-nums">${h1}</span>
+                          </div>
+                          <div class="flex items-center justify-between ${pr.winnerUid === pr.p2 ? 'text-emerald-300 font-black' : 'text-muted font-bold'}">
+                            <span>${u2 ? esc(u2.name) : 'עלייה אוטומטית (BYE)'} ${pr.winnerUid === pr.p2 ? '✅' : ''}</span>
+                            <span class="tabular-nums">${u2 ? h2 : '-'}</span>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${trn.status === 'active' && myPair && !myPair.settled ? `
+            <div class="card-surface rounded-2xl p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-black text-ink">הדו-קרב שלך ב${esc(curStage.name)}: מול ${esc(oppUser ? oppUser.name : 'יריב')}</h3>
+                  <p class="text-xs text-muted font-bold">בחר מנצחת בכל משחק במחזור. סימוני היריב נחשפים בשריקת הפתיחה.</p>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-[#0B162C] border border-[#2A4270] text-xs font-black text-[#E5C158] tabular-nums">
+                  פגיעות: אתה ${computeTournamentPickScore(myPicks, stageMatches).hits} : ${computeTournamentPickScore(oppPicks, stageMatches).hits} יריב
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                ${stageMatches.map(m => {
+                  const started = isMatchStarted(m);
+                  const mp = myPicks[m.id];
+                  const op = started ? oppPicks[m.id] : null;
+                  return `
+                    <div class="rounded-xl bg-[#0B162C] border border-[#213356] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div class="text-xs font-black text-ink">
+                        <span>${esc(m.home)} vs ${esc(m.away)}</span>
+                        <span class="text-[11px] text-muted font-bold mr-2">${esc(m.dateLabel || '')}</span>
+                        ${m.status === 'finished' ? `<span class="text-emerald-300 mr-2">(${m.homeScore}:${m.awayScore})</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-1.5 text-xs font-black">
+                        ${['1', 'X', '2'].map(pk => `
+                          <button type="button" ${started ? 'disabled' : ''} onclick="window.__setTournamentPick('${m.id}', '${pk}')" class="px-3 py-1.5 rounded-lg border transition ${mp === pk ? 'gold-btn border-[#D4AF37]' : 'bg-[#101E3A] text-ink border-[#2A4270]'} ${started ? 'opacity-60 cursor-not-allowed' : 'hover:border-[#D4AF37]/60'}">
+                            ${pk === '1' ? esc(m.home) : pk === '2' ? esc(m.away) : 'תיקו'}
+                          </button>
+                        `).join('')}
+                        ${started && op ? `<span class="text-[10px] text-sky-300 font-bold mr-2">יריב: ${op}</span>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="rounded-xl bg-[#101E3A] border border-[#D4AF37]/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="text-xs font-bold text-ink">
+                  <span class="text-[#E5C158] font-black">שאלת שובר שוויון:</span> ${esc(curStage.tiebreakerQuestion || trn.tiebreakerQuestion)}
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="trn-my-tb" type="number" min="0" value="${myTbVal !== null && myTbVal !== undefined ? myTbVal : ''}" placeholder="תשובה" class="w-24 rounded-lg bg-[#0B162C] border border-[#2A4270] px-2.5 py-1.5 text-xs font-black text-ink" />
+                  <button type="button" onclick="window.__saveTournamentTiebreaker()" class="px-3 py-1.5 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F2D27A] text-xs font-black">שמור</button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${isAdm ? `
+            <div class="card-surface rounded-2xl p-4 space-y-3">
+              <h3 class="text-sm font-black text-[#E5C158]">ניהול טורניר (מנהל)</h3>
+              ${trn.status === 'active' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold">
+                  <div>
+                    <label class="block text-muted mb-1">תשובת שובר השוויון האמיתית (ריק = סה"כ שערים במשחקים שהסתיימו)</label>
+                    <input id="trn-admin-tb-ans" type="number" min="0" placeholder="אוטומטי" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold" />
+                  </div>
+                  ${curStage && curStage.pairings.length > 1 ? `
+                    <div>
+                      <label class="block text-muted mb-1">מחזור לשלב הבא</label>
+                      <select id="trn-next-comp-round" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold">
+                        ${roundOptions.map(o => `<option value="${o.val}">${esc(o.label)}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-muted mb-1">שאלת שובר שוויון לשלב הבא</label>
+                      <input id="trn-next-tb-q" type="text" value="${esc(trn.tiebreakerQuestion)}" class="w-full rounded-xl bg-[#0B162C] border border-[#2A4270] px-3 py-2 text-ink font-bold" />
+                    </div>
+                  ` : ''}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="window.__settleTournamentStage()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-500">הכרע שלב ועלה מנצחים</button>
+                  <button type="button" onclick="window.__resetTournament()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-black">אפס טורניר</button>
+                </div>
+              ` : `
+                <div class="space-y-3">
+                  <button type="button" onclick="window.__resetTournament()" class="px-4 py-2 rounded-xl bg-[#0B162C] border border-[#2A4270] text-muted text-xs font-black">נקה ופתח טורניר חדש</button>
+                </div>
+              `}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
     function renderLeagueTableTab() {
       const enabledLeagues = getEnabledLeagues();
       let lv = ui.leagueTableView || enabledLeagues[0];
@@ -6244,6 +6850,7 @@
       else if (ui.tab === 'live') content = renderLiveTab(member);
       else if (ui.tab === 'standings') content = renderStandingsTab(member);
       else if (ui.tab === 'league') content = renderLeagueTableTab();
+      else if (ui.tab === 'tournament') content = renderTournamentTab(member);
       else if (ui.tab === 'chat') content = renderChatTab(member);
       else if (ui.tab === 'rules') content = renderRulesTab();
       else if (ui.tab === 'admin') content = renderAdminTab();
@@ -6281,6 +6888,14 @@
     window.__setFaCupRound = (r) => { ui.selectedFaCupRound = r; render(); };
     window.__setLeague = (l) => { ui.selectedLeague = l; render(); };
     window.__setLeagueTable = (l) => { ui.leagueTableView = l; render(); };
+    window.__createTournament = createTournament;
+    window.__joinTournament = joinTournament;
+    window.__leaveTournament = leaveTournament;
+    window.__startTournamentBracket = startTournamentBracket;
+    window.__setTournamentPick = setTournamentPick;
+    window.__saveTournamentTiebreaker = saveTournamentTiebreaker;
+    window.__settleTournamentStage = settleTournamentStage;
+    window.__resetTournament = resetTournament;
     window.__setMatchFilter = (f) => { ui.matchFilter = f; render(); };
     window.__toggleIntel = (id) => { ui.expandedIntel[id] = !ui.expandedIntel[id]; render(); };
     window.__openBetModal = openBetModal;
