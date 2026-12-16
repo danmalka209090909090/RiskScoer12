@@ -295,22 +295,139 @@
       { pos: 36, team: "סלובן ברטיסלאבה", p: 6, w: 0, d: 0, l: 6, gf: 1, ga: 22, gd: "-21", pts: 0, form: ["ה", "ה", "ה", "ה", "ה"] }
     ];
 
-    // Top scorers grounded from Walla Sports 2026/27
+    // Top scorers & player prop baselines (shotsAvg = shots/game, gaAvg = goals+assists/game)
     const TEAM_SCORERS = {
-      "מכבי תל אביב": [{ name: "דור פרץ", goals: 12, odds: 2.35 }, { name: "אסטר סוקלר", goals: 7, odds: 2.50 }, { name: "אלעד מדמון", goals: 4, odds: 3.10 }],
-      "מכבי חיפה": [{ name: "ברוניניו", goals: 5, odds: 2.70 }, { name: "אנדריה נובאקוביץ'", goals: 5, odds: 2.60 }, { name: "איתן אזולאי", goals: 4, odds: 3.30 }],
-      "הפועל תל אביב": [{ name: "רועי אלקוקין", goals: 4, odds: 2.90 }, { name: "דניאל דאפה", goals: 4, odds: 2.85 }, { name: "דגלאס אווסו", goals: 3, odds: 3.20 }],
-      "הפועל באר שבע": [{ name: "איגור זלאטנוביץ'", goals: 5, odds: 2.40 }, { name: "אדריאן אוגריסה", goals: 2, odds: 3.20 }, { name: "אמיר גנאח", goals: 2, odds: 3.40 }],
-      "בית\"ר ירושלים": [{ name: "יוג'ין אנסה", goals: 5, odds: 2.65 }, { name: "עומר אצילי", goals: 3, odds: 2.95 }, { name: "ירדן שועה", goals: 1, odds: 3.10 }],
-      "מכבי נתניה": [{ name: "מתאוס דאבו", goals: 6, odds: 2.45 }, { name: "עוז בילו", goals: 5, odds: 2.75 }, { name: "מאור לוי", goals: 2, odds: 3.80 }],
-      "בני סכנין": [{ name: "אחמד סלמן", goals: 2, odds: 3.50 }, { name: "איתמר שבירו", goals: 1, odds: 3.70 }],
-      "הפועל חיפה": [{ name: "אלון תורג'מן", goals: 6, odds: 2.70 }, { name: "וויליאם אגאדה", goals: 2, odds: 3.30 }],
-      "מכבי פתח תקווה": [{ name: "חוסה קורטס", goals: 4, odds: 2.85 }, { name: "לירן חזן", goals: 3, odds: 3.20 }],
-      "הפועל ירושלים": [{ name: "נדים וראסנה", goals: 5, odds: 2.80 }, { name: "אנדרו אידוקו", goals: 5, odds: 2.90 }],
-      "הפועל רמת גן": [{ name: "לואן קמפוס", goals: 3, odds: 3.30 }, { name: "מקסים פלקושצ'נקו", goals: 1, odds: 4.10 }],
-      "עירוני קריית שמונה": [{ name: "אמאדו סאניה", goals: 3, odds: 3.20 }, { name: "אריאל שרצקי", goals: 2, odds: 3.60 }],
-      "הפועל פתח תקווה": [{ name: "אריק בילה", goals: 3, odds: 3.10 }, { name: "רועי לוי", goals: 2, odds: 3.60 }],
-      "עירוני טבריה": [{ name: "קייס גאנם", goals: 6, odds: 2.55 }, { name: "מנסור באג'י", goals: 2, odds: 3.80 }]
+      // Israeli Premier League (2026/27)
+      "מכבי תל אביב": [
+        { name: "דור פרץ", goals: 12, odds: 2.35, shotsAvg: 3.3, gaAvg: 0.78 },
+        { name: "אסטר סוקלר", goals: 7, odds: 2.50, shotsAvg: 2.9, gaAvg: 0.62 },
+        { name: "אלעד מדמון", goals: 4, odds: 3.10, shotsAvg: 2.3, gaAvg: 0.48 },
+        { name: "גבי קניקובסקי", goals: 3, odds: 3.40, shotsAvg: 1.9, gaAvg: 0.45 }
+      ],
+      "מכבי חיפה": [
+        { name: "ברוניניו", goals: 5, odds: 2.70, shotsAvg: 2.8, gaAvg: 0.56 },
+        { name: "אנדריה נובאקוביץ'", goals: 5, odds: 2.60, shotsAvg: 3.0, gaAvg: 0.58 },
+        { name: "איתן אזולאי", goals: 4, odds: 3.30, shotsAvg: 2.1, gaAvg: 0.42 },
+        { name: "דיא סבע", goals: 4, odds: 2.80, shotsAvg: 2.7, gaAvg: 0.54 }
+      ],
+      "הפועל תל אביב": [
+        { name: "רועי אלקוקין", goals: 4, odds: 2.90, shotsAvg: 2.4, gaAvg: 0.48 },
+        { name: "דניאל דאפה", goals: 4, odds: 2.85, shotsAvg: 2.6, gaAvg: 0.50 },
+        { name: "דגלאס אווסו", goals: 3, odds: 3.20, shotsAvg: 2.2, gaAvg: 0.44 }
+      ],
+      "הפועל באר שבע": [
+        { name: "איגור זלאטנוביץ'", goals: 5, odds: 2.40, shotsAvg: 3.1, gaAvg: 0.60 },
+        { name: "אדריאן אוגריסה", goals: 2, odds: 3.20, shotsAvg: 2.3, gaAvg: 0.42 },
+        { name: "אמיר גנאח", goals: 2, odds: 3.40, shotsAvg: 2.0, gaAvg: 0.40 }
+      ],
+      "בית\"ר ירושלים": [
+        { name: "יוג'ין אנסה", goals: 5, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.52 },
+        { name: "עומר אצילי", goals: 3, odds: 2.95, shotsAvg: 2.9, gaAvg: 0.55 },
+        { name: "ירדן שועה", goals: 1, odds: 3.10, shotsAvg: 2.4, gaAvg: 0.50 }
+      ],
+      "מכבי נתניה": [
+        { name: "מתאוס דאבו", goals: 6, odds: 2.45, shotsAvg: 3.0, gaAvg: 0.58 },
+        { name: "עוז בילו", goals: 5, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.50 },
+        { name: "מאור לוי", goals: 2, odds: 3.80, shotsAvg: 1.8, gaAvg: 0.34 }
+      ],
+      "בני סכנין": [
+        { name: "אחמד סלמן", goals: 2, odds: 3.50, shotsAvg: 2.1, gaAvg: 0.36 },
+        { name: "איתמר שבירו", goals: 1, odds: 3.70, shotsAvg: 1.9, gaAvg: 0.32 }
+      ],
+      "הפועל חיפה": [
+        { name: "אלון תורג'מן", goals: 6, odds: 2.70, shotsAvg: 2.8, gaAvg: 0.52 },
+        { name: "וויליאם אגאדה", goals: 2, odds: 3.30, shotsAvg: 2.2, gaAvg: 0.38 }
+      ],
+      "מכבי פתח תקווה": [
+        { name: "חוסה קורטס", goals: 4, odds: 2.85, shotsAvg: 2.5, gaAvg: 0.46 },
+        { name: "לירן חזן", goals: 3, odds: 3.20, shotsAvg: 2.1, gaAvg: 0.40 }
+      ],
+      "הפועל ירושלים": [
+        { name: "נדים וראסנה", goals: 5, odds: 2.80, shotsAvg: 2.6, gaAvg: 0.48 },
+        { name: "אנדרו אידוקו", goals: 5, odds: 2.90, shotsAvg: 2.4, gaAvg: 0.45 }
+      ],
+      "הפועל רמת גן": [
+        { name: "לואן קמפוס", goals: 3, odds: 3.30, shotsAvg: 2.2, gaAvg: 0.38 },
+        { name: "מקסים פלקושצ'נקו", goals: 1, odds: 4.10, shotsAvg: 1.7, gaAvg: 0.30 }
+      ],
+      "עירוני קריית שמונה": [
+        { name: "אמאדו סאניה", goals: 3, odds: 3.20, shotsAvg: 2.3, gaAvg: 0.40 },
+        { name: "אריאל שרצקי", goals: 2, odds: 3.60, shotsAvg: 1.9, gaAvg: 0.34 }
+      ],
+      "הפועל פתח תקווה": [
+        { name: "אריק בילה", goals: 3, odds: 3.10, shotsAvg: 2.4, gaAvg: 0.42 },
+        { name: "רועי לוי", goals: 2, odds: 3.60, shotsAvg: 1.9, gaAvg: 0.35 }
+      ],
+      "עירוני טבריה": [
+        { name: "קייס גאנם", goals: 6, odds: 2.55, shotsAvg: 2.9, gaAvg: 0.54 },
+        { name: "מנסור באג'י", goals: 2, odds: 3.80, shotsAvg: 1.8, gaAvg: 0.32 }
+      ],
+      // UEFA Champions League (2026/27)
+      "ריאל מדריד": [
+        { name: "קיליאן אמבפה", goals: 7, odds: 1.75, shotsAvg: 4.4, gaAvg: 0.95 },
+        { name: "ויניסיוס ג'וניור", goals: 5, odds: 2.05, shotsAvg: 3.6, gaAvg: 0.82 },
+        { name: "ג'וד בלינגהאם", goals: 3, odds: 2.60, shotsAvg: 2.6, gaAvg: 0.62 }
+      ],
+      "ברצלונה": [
+        { name: "רוברט לבנדובסקי", goals: 6, odds: 1.85, shotsAvg: 3.9, gaAvg: 0.85 },
+        { name: "לאמין ימאל", goals: 4, odds: 2.30, shotsAvg: 3.4, gaAvg: 0.78 },
+        { name: "ראפיניה", goals: 5, odds: 2.15, shotsAvg: 3.2, gaAvg: 0.74 }
+      ],
+      "מנצ'סטר סיטי": [
+        { name: "ארלינג האלאנד", goals: 7, odds: 1.65, shotsAvg: 4.6, gaAvg: 0.98 },
+        { name: "פיל פודן", goals: 3, odds: 2.55, shotsAvg: 3.0, gaAvg: 0.64 },
+        { name: "מתאו קובאצ'יץ'", goals: 1, odds: 5.50, shotsAvg: 1.5, gaAvg: 0.28 }
+      ],
+      "ארסנל": [
+        { name: "בוקאיו סאקה", goals: 4, odds: 2.35, shotsAvg: 3.1, gaAvg: 0.72 },
+        { name: "קאי האברץ", goals: 4, odds: 2.45, shotsAvg: 2.8, gaAvg: 0.60 },
+        { name: "מרטין אודגור", goals: 2, odds: 3.30, shotsAvg: 2.3, gaAvg: 0.56 }
+      ],
+      "ליברפול": [
+        { name: "מוחמד סלאח", goals: 6, odds: 1.90, shotsAvg: 3.8, gaAvg: 0.88 },
+        { name: "לואיס דיאס", goals: 3, odds: 2.65, shotsAvg: 2.7, gaAvg: 0.58 },
+        { name: "דומיניק סובוסלאי", goals: 2, odds: 3.40, shotsAvg: 2.3, gaAvg: 0.45 }
+      ],
+      "באיירן מינכן": [
+        { name: "הארי קיין", goals: 7, odds: 1.70, shotsAvg: 4.3, gaAvg: 0.94 },
+        { name: "ג'מאל מוסיאלה", goals: 4, odds: 2.40, shotsAvg: 3.0, gaAvg: 0.68 },
+        { name: "מייקל אוליסה", goals: 3, odds: 2.70, shotsAvg: 2.7, gaAvg: 0.60 }
+      ],
+      "פריז סן-ז'רמן": [
+        { name: "עוסמאן דמבלה", goals: 4, odds: 2.35, shotsAvg: 3.3, gaAvg: 0.70 },
+        { name: "בראדלי ברקולה", goals: 4, odds: 2.45, shotsAvg: 2.9, gaAvg: 0.64 },
+        { name: "ויטיניה", goals: 2, odds: 3.80, shotsAvg: 2.0, gaAvg: 0.42 }
+      ],
+      "אינטר": [
+        { name: "לאוטרו מרטינס", goals: 5, odds: 2.15, shotsAvg: 3.4, gaAvg: 0.74 },
+        { name: "מרכוס תוראם", goals: 4, odds: 2.35, shotsAvg: 2.9, gaAvg: 0.66 },
+        { name: "הקאן צ'להאנולו", goals: 2, odds: 3.50, shotsAvg: 2.1, gaAvg: 0.46 }
+      ],
+      "אינטר מילאנו": [
+        { name: "לאוטרו מרטינס", goals: 5, odds: 2.15, shotsAvg: 3.4, gaAvg: 0.74 },
+        { name: "מרכוס תוראם", goals: 4, odds: 2.35, shotsAvg: 2.9, gaAvg: 0.66 },
+        { name: "הקאן צ'להאנולו", goals: 2, odds: 3.50, shotsAvg: 2.1, gaAvg: 0.46 }
+      ],
+      "דורטמונד": [
+        { name: "סרהו גיראסי", goals: 5, odds: 2.10, shotsAvg: 3.3, gaAvg: 0.72 },
+        { name: "קארים אדיימי", goals: 3, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.52 }
+      ],
+      "בורוסיה דורטמונד": [
+        { name: "סרהו גיראסי", goals: 5, odds: 2.10, shotsAvg: 3.3, gaAvg: 0.72 },
+        { name: "קארים אדיימי", goals: 3, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.52 }
+      ],
+      "אתלטיקו מדריד": [
+        { name: "חוליאן אלברס", goals: 4, odds: 2.35, shotsAvg: 3.0, gaAvg: 0.66 },
+        { name: "אנטואן גריזמן", goals: 3, odds: 2.60, shotsAvg: 2.6, gaAvg: 0.62 }
+      ],
+      "נאפולי": [
+        { name: "רומלו לוקאקו", goals: 4, odds: 2.25, shotsAvg: 3.0, gaAvg: 0.68 },
+        { name: "סקוט מקטומיניי", goals: 2, odds: 3.50, shotsAvg: 2.1, gaAvg: 0.40 }
+      ],
+      "אסטון וילה": [
+        { name: "אולי ווטקינס", goals: 4, odds: 2.35, shotsAvg: 3.1, gaAvg: 0.66 },
+        { name: "מורגן רוג'רס", goals: 3, odds: 2.95, shotsAvg: 2.4, gaAvg: 0.50 }
+      ]
     };
 
 
@@ -678,6 +795,7 @@
         }
         const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
         state.matches = mergeAllMatches(prevMap);
+        autoSettleFinishedMatches();
         if (!espnSyncState.autoRoundPicked) {
           ui.selectedRound = pickBestRound(state.matches, 'ipl', ui.selectedRound);
           ui.selectedUclRound = pickBestRound(state.matches, 'ucl', ui.selectedUclRound);
@@ -1201,9 +1319,9 @@
       const sumP = p1 + pX + p2;
       const n1 = p1 / sumP, nX = pX / sumP, n2 = p2 / sumP;
 
-      const dc1X = Math.max(1.04, +(0.95 / Math.max(0.05, n1 + nX)).toFixed(2));
-      const dcX2 = Math.max(1.04, +(0.95 / Math.max(0.05, n2 + nX)).toFixed(2));
-      const dc12 = Math.max(1.04, +(0.95 / Math.max(0.05, n1 + n2)).toFixed(2));
+      const dc1X = Math.max(1.01, +(0.95 / Math.max(0.05, n1 + nX)).toFixed(2));
+      const dcX2 = Math.max(1.01, +(0.95 / Math.max(0.05, n2 + nX)).toFixed(2));
+      const dc12 = Math.max(1.03, +(0.95 / Math.max(0.05, n1 + n2)).toFixed(2));
 
       // Handicap (-1 means team needs to win by 2+ goals -> higher odds; +1 means team wins or draws -> lower odds)
       const hcpHomeMinus1 = Math.min(28.0, Math.max(1.45, +(o1 * 1.92 + 0.20).toFixed(2)));
@@ -1358,6 +1476,7 @@
             if (data) {
               hydrateCloudState(data);
               ui.cloudHydrated = true;
+              autoSettleFinishedMatches();
               ui.syncMode = 'cloud';
               if (ui.currentUser && !ui.currentUser.isLocal) {
                 ensureUserRecord(ui.currentUser);
@@ -1515,21 +1634,102 @@
       if (root) root.innerHTML = '';
     }
 
+    function poissonAtLeast(lambda, k) {
+      if (lambda <= 0) return 0;
+      let cdf = 0;
+      let term = Math.exp(-lambda);
+      for (let i = 0; i < k; i++) {
+        cdf += term;
+        term *= lambda / (i + 1);
+      }
+      return Math.max(0.005, Math.min(0.985, 1 - cdf));
+    }
+
+    function getTeamPlayers(teamName) {
+      if (TEAM_SCORERS[teamName]) return TEAM_SCORERS[teamName];
+      return [
+        { name: `חלוץ מוביל (${teamName})`, goals: 3, odds: 2.75, shotsAvg: 2.5, gaAvg: 0.45 },
+        { name: `קשר התקפי (${teamName})`, goals: 2, odds: 3.40, shotsAvg: 2.0, gaAvg: 0.36 }
+      ];
+    }
+
+    function getPlayerMatchFactors(match, teamName, oddsObj) {
+      const pool = getStandingsList(match.league || 'ipl');
+      const oppName = teamName === match.home ? match.away : match.home;
+      const oppSt = pool.find(s => s.team === oppName);
+      const validPool = pool.filter(s => s.p > 0);
+      const avgGaPerGame = validPool.length
+        ? validPool.reduce((acc, s) => acc + (s.ga / s.p), 0) / validPool.length
+        : 1.35;
+      const oppGaPerGame = (oppSt && oppSt.p > 0) ? (oppSt.ga / oppSt.p) : avgGaPerGame;
+      const defFactor = Math.min(1.32, Math.max(0.76, oppGaPerGame / Math.max(0.5, avgGaPerGame)));
+      const myOdds = teamName === match.home ? oddsObj.home : oddsObj.away;
+      const oppOdds = teamName === match.home ? oddsObj.away : oddsObj.home;
+      const domFactor = Math.min(1.24, Math.max(0.78, Math.pow(oppOdds / Math.max(1.05, myOdds), 0.14)));
+      const homeBoost = teamName === match.home ? 1.06 : 0.96;
+      return { defFactor, domFactor, homeBoost };
+    }
+
     function getMarketOptions(match) {
       const o = getDynamicOdds(match);
-      const homeScorers = TEAM_SCORERS[match.home] || [];
-      const awayScorers = TEAM_SCORERS[match.away] || [];
+      const homeScorers = getTeamPlayers(match.home);
+      const awayScorers = getTeamPlayers(match.away);
+
+      // Smart Double Chance: hide trivial favorite+draw if odds < 1.07
+      const dcOptions = [];
+      if (o.dc1X >= 1.07) dcOptions.push({ pick: '1X', label: `${match.home} או תיקו (1X)`, odds: o.dc1X });
+      if (o.dcX2 >= 1.07) dcOptions.push({ pick: 'X2', label: `${match.away} או תיקו (X2)`, odds: o.dcX2 });
+      dcOptions.push({ pick: '12', label: `${match.home} או ${match.away} (12)`, odds: o.dc12 });
+
+      // Player Over Shots (2+, 3+, 4+, 5+) & Player Score or Assist
+      const shotsOptions = [];
+      const scoreAssistOptions = [];
+      const buildPlayerProps = (players, teamName) => {
+        const { defFactor, domFactor, homeBoost } = getPlayerMatchFactors(match, teamName, o);
+        const mult = defFactor * domFactor * homeBoost;
+        players.forEach(p => {
+          const baseShots = p.shotsAvg || 2.2;
+          const adjShots = +(baseShots * mult).toFixed(2);
+          [2, 3, 4, 5].forEach(line => {
+            const prob = poissonAtLeast(adjShots, line);
+            const rawOdds = 0.94 / prob;
+            if (rawOdds <= 28 && prob >= 0.03) {
+              const finalOdds = Math.max(1.08, +rawOdds.toFixed(2));
+              shotsOptions.push({
+                pick: `${p.name}__${line}`,
+                player: p.name,
+                team: teamName,
+                line,
+                avg: adjShots,
+                label: `${p.name} (${teamName}) — ${line}+ בעיטות`,
+                odds: finalOdds
+              });
+            }
+          });
+
+          const baseGA = p.gaAvg || 0.42;
+          const adjGA = baseGA * mult;
+          const gaProb = Math.max(0.04, Math.min(0.88, 1 - Math.exp(-adjGA)));
+          const gaOdds = Math.min(22.0, Math.max(1.15, +(0.93 / gaProb).toFixed(2)));
+          scoreAssistOptions.push({
+            pick: `ga__${p.name}`,
+            player: p.name,
+            team: teamName,
+            label: `${p.name} (${teamName}) — שער או בישול`,
+            odds: gaOdds
+          });
+        });
+      };
+      buildPlayerProps(homeScorers, match.home);
+      buildPlayerProps(awayScorers, match.away);
+
       return {
         '1x2': [
           { pick: '1', label: `ניצחון ${match.home}`, odds: o.home },
           { pick: 'X', label: 'תיקו', odds: o.draw },
           { pick: '2', label: `ניצחון ${match.away}`, odds: o.away }
         ],
-        'dc': [
-          { pick: '1X', label: `${match.home} או תיקו (1X)`, odds: o.dc1X },
-          { pick: 'X2', label: `${match.away} או תיקו (X2)`, odds: o.dcX2 },
-          { pick: '12', label: `${match.home} או ${match.away} (12)`, odds: o.dc12 }
-        ],
+        'dc': dcOptions,
         'handicap': [
           { pick: 'home_-1', label: `(-1) ${match.home} — ניצחון ב-2 הפרש ומעלה`, odds: o.hcpHomeMinus1 },
           { pick: 'home_+1', label: `(+1) ${match.home} — ניצחון או תיקו`, odds: o.hcpHomePlus1 },
@@ -1544,6 +1744,8 @@
           { pick: 'yes', label: 'שתי הקבוצות יבקיעו (כן)', odds: o.bttsYes },
           { pick: 'no', label: 'לא יבקיעו יחד (לא)', odds: o.bttsNo }
         ],
+        'shots': shotsOptions,
+        'score_assist': scoreAssistOptions,
         'scorer': [...homeScorers.map(s => ({ pick: s.name, label: `${s.name} (${match.home})`, odds: s.odds })), ...awayScorers.map(s => ({ pick: s.name, label: `${s.name} (${match.away})`, odds: s.odds }))]
       };
     }
@@ -2005,6 +2207,103 @@
       saveCloudPatch({ matchesMap: { [match.id]: match } });
       showToast(`תוצאה חיה עודכנה (${hs}:${as}) — ערכי ה-Cash Out התעדכנו!`, 'gold');
       render();
+    }
+
+    function evaluateStandardBetWin(bet, hs, as) {
+      if (bet.market === '1x2') {
+        if (bet.pick === '1' && hs > as) return true;
+        if (bet.pick === 'X' && hs === as) return true;
+        if (bet.pick === '2' && as > hs) return true;
+      } else if (bet.market === 'ou25') {
+        if (bet.pick === 'over' && (hs + as) > 2.5) return true;
+        if (bet.pick === 'under' && (hs + as) < 2.5) return true;
+      } else if (bet.market === 'dc') {
+        if (bet.pick === '1X' && hs >= as) return true;
+        if (bet.pick === 'X2' && as >= hs) return true;
+        if (bet.pick === '12' && hs !== as) return true;
+      } else if (bet.market === 'handicap') {
+        if (bet.pick === 'home_-1' && (hs - as) >= 2) return true;
+        if (bet.pick === 'home_+1' && hs >= as) return true;
+        if (bet.pick === 'away_-1' && (as - hs) >= 2) return true;
+        if (bet.pick === 'away_+1' && as >= hs) return true;
+      } else if (bet.market === 'btts') {
+        if (bet.pick === 'yes' && hs > 0 && as > 0) return true;
+        if (bet.pick === 'no' && (hs === 0 || as === 0)) return true;
+      }
+      return null;
+    }
+
+    function autoSettleFinishedMatches() {
+      const AUTO_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
+      const patch = { matchesMap: {}, betsMap: {}, membersMap: {}, ledgerMap: {} };
+      let settledCount = 0;
+      let myWinCount = 0;
+      const activeMember = getActiveMember();
+
+      state.matches.forEach(match => {
+        if (match.status !== 'finished') return;
+        if (match.homeScore === null || match.awayScore === null || match.homeScore === undefined || match.awayScore === undefined) return;
+        const hs = Number(match.homeScore);
+        const as = Number(match.awayScore);
+        if (isNaN(hs) || isNaN(as)) return;
+
+        const openBets = state.bets.filter(b => b.matchId === match.id && !b.settled && AUTO_MARKETS.has(b.market));
+        if (!openBets.length) return;
+
+        match.manualLock = true;
+        patch.matchesMap[match.id] = match;
+
+        openBets.forEach(bet => {
+          const won = Boolean(evaluateStandardBetWin(bet, hs, as));
+          const member = state.members.find(m => m.uid === bet.uid);
+          bet.settled = true;
+          bet.won = won;
+          if (won) {
+            const payout = Math.round(bet.stake * bet.odds);
+            bet.payout = payout;
+            if (member) {
+              member.balance = (member.balance || 0) + payout;
+              member.totalWon = (member.totalWon || 0) + payout;
+              member.hits = (member.hits || 0) + 1;
+              member.streak = (member.streak || 0) + 1;
+              if (bet.odds >= 3.0) member.upsetHits = (member.upsetHits || 0) + 1;
+              patch.membersMap[member.uid] = member;
+              const ledObj = {
+                id: 'led_' + Date.now() + '_' + bet.id,
+                uid: member.uid,
+                type: 'payout',
+                amount: payout,
+                note: `זכייה אוטומטית: ${match.home} ${hs}:${as} ${match.away}`,
+                actor: 'מערכת',
+                createdAt: new Date().toISOString()
+              };
+              state.ledger.unshift(ledObj);
+              patch.ledgerMap[ledObj.id] = ledObj;
+              if (activeMember && member.uid === activeMember.uid) myWinCount++;
+            }
+          } else {
+            bet.payout = 0;
+            if (member) {
+              member.misses = (member.misses || 0) + 1;
+              member.streak = 0;
+              patch.membersMap[member.uid] = member;
+            }
+          }
+          patch.betsMap[bet.id] = bet;
+          settledCount++;
+        });
+      });
+
+      if (settledCount > 0) {
+        saveCloudPatch(patch);
+        if (myWinCount > 0) {
+          playTone('win');
+          if (typeof confetti === 'function') {
+            try { confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } }); } catch (e) {}
+          }
+          showToast(`🎉 נסגרו אוטומטית ${settledCount} הימורים — זכית ב-${myWinCount} מהם!`, 'green');
+        }
+      }
     }
 
     function settleMatchResult(matchId) {
@@ -2707,27 +3006,83 @@
               <button onclick="window.__closeModal()" class="text-zinc-400 hover:text-white text-2xl font-bold">&times;</button>
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5 mb-4 text-xs font-extrabold">
+            <div class="grid grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-extrabold">
               ${[
                 { id: '1x2', label: '1 / X / 2' },
                 { id: 'dc', label: 'דאבל צ׳אנס' },
                 { id: 'handicap', label: 'יתרון (-1/+1)' },
                 { id: 'ou25', label: 'אובר/אנדר' },
                 { id: 'btts', label: 'שתי הקבוצות' },
+                { id: 'shots', label: 'בעיטות שחקן' },
+                { id: 'score_assist', label: 'מבקיע/מבשל' },
                 { id: 'scorer', label: 'כובש שער' }
               ].map(m => `
-                <button onclick="window.__setDraftMarket('${m.id}')" class="py-2 rounded-lg border ${ui.draftMarket === m.id ? 'gold-gradient border-transparent' : 'bg-zinc-900 border-zinc-800 text-zinc-300'}">${m.label}</button>
+                <button onclick="window.__setDraftMarket('${m.id}')" class="py-2 px-1 rounded-lg border ${ui.draftMarket === m.id ? 'gold-gradient border-transparent' : 'bg-zinc-900 border-zinc-800 text-zinc-300'}">${m.label}</button>
               `).join('')}
             </div>
 
-            <div class="space-y-2 mb-4 max-h-52 overflow-y-auto scrollbar-thin">
-              ${opts.map(o => `
-                <button onclick="window.__setDraftPick('${esc(o.pick)}')" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-extrabold">
-                  <span>${esc(o.label)}</span>
-                  <span class="tabular-nums text-gold-400">${o.odds.toFixed(2)}</span>
-                </button>
-              `).join('')}
-            </div>
+            ${ui.draftMarket === 'shots' ? (() => {
+              const grouped = [];
+              const seen = new Map();
+              opts.forEach(o => {
+                const key = o.player + '||' + o.team;
+                if (!seen.has(key)) {
+                  const row = { player: o.player, team: o.team, avg: o.avg, lines: {} };
+                  seen.set(key, row);
+                  grouped.push(row);
+                }
+                seen.get(key).lines[o.line] = o;
+              });
+              return `
+                <div class="mb-4 max-h-60 overflow-y-auto scrollbar-thin rounded-xl border border-zinc-800 bg-zinc-950/70">
+                  <div class="text-[10px] text-zinc-400 font-bold px-3 py-1.5 border-b border-zinc-800 bg-zinc-900/70">
+                    היחסים מותאמים אוטומטית לממוצע הבעיטות של השחקן מול ההגנה של היריבה
+                  </div>
+                  <table class="w-full text-right text-xs">
+                    <thead class="bg-zinc-900/90 text-zinc-400 font-black border-b border-zinc-800">
+                      <tr>
+                        <th class="py-2 px-2.5">שחקן</th>
+                        <th class="py-2 px-1.5 text-center">2+</th>
+                        <th class="py-2 px-1.5 text-center">3+</th>
+                        <th class="py-2 px-1.5 text-center">4+</th>
+                        <th class="py-2 px-1.5 text-center">5+</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-800/70">
+                      ${grouped.map(g => `
+                        <tr>
+                          <td class="py-2 px-2.5">
+                            <div class="font-black text-white leading-tight">${esc(g.player)}</div>
+                            <div class="text-[10px] text-zinc-400 font-bold">${esc(g.team)} • ממוצע ${g.avg}</div>
+                          </td>
+                          ${[2, 3, 4, 5].map(ln => {
+                            const cell = g.lines[ln];
+                            if (!cell) return `<td class="py-1.5 px-1 text-center text-zinc-700">—</td>`;
+                            const isActive = ui.draftPick === cell.pick;
+                            return `
+                              <td class="py-1.5 px-1 text-center">
+                                <button onclick="window.__setDraftPick('${esc(cell.pick)}')" class="w-full py-1.5 px-1 rounded-md border font-black tabular-nums transition ${isActive ? 'gold-gradient border-transparent' : 'bg-zinc-900 border-zinc-800 text-gold-400 hover:border-gold-500/50'}">
+                                  ${cell.odds.toFixed(2)}
+                                </button>
+                              </td>
+                            `;
+                          }).join('')}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `;
+            })() : `
+              <div class="space-y-2 mb-4 max-h-52 overflow-y-auto scrollbar-thin">
+                ${opts.map(o => `
+                  <button onclick="window.__setDraftPick('${esc(o.pick)}')" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-extrabold">
+                    <span>${esc(o.label)}</span>
+                    <span class="tabular-nums text-gold-400">${o.odds.toFixed(2)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            `}
 
             <div class="mb-4">
               <label class="block text-xs font-black text-zinc-400 mb-1.5">סכום השקעה מהקופה (₪)</label>
