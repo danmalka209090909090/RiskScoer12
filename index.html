@@ -3712,6 +3712,15 @@
       ui.authLoading = false;
       render();
       loadFirebaseAsync();
+    registerAppServiceWorker();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncLiveEspnData();
+          checkUpcomingMatchReminders();
+        }
+      });
+    }
     }
 
     let unsubCloud = null;
@@ -5665,6 +5674,36 @@
       const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (typeof navigator !== 'undefined' && navigator.standalone === true);
       const supported = typeof Notification !== 'undefined';
       return { isIOS, isInApp, isStandalone, supported };
+    }
+
+    async function registerAppServiceWorker() {
+      try {
+        if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+        const reg = await navigator.serviceWorker.register('./sw.js');
+        if (reg && 'periodicSync' in reg) {
+          try {
+            const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
+            if (status && status.state === 'granted') {
+              await reg.periodicSync.register('rs-live-sync', { minInterval: 15 * 60 * 1000 });
+            }
+          } catch (e) {}
+        }
+        return reg;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function testAllNotifications() {
+      if (!ui.notificationsOn) {
+        togglePersonalNotifications();
+        return;
+      }
+      sendPersonalNotification(
+        '🔔 בדיקת התראות RiskScore',
+        'ההתראות פועלות! תקבל עדכון על גולים, 45 דקות לפני פתיחה וזכיות.',
+        'rs_test_' + Date.now()
+      );
     }
 
     function sendPersonalNotification(title, body, tag) {
@@ -9273,6 +9312,7 @@
     window.__replyChat = (id) => { ui.replyToMsgId = id; render(); };
     window.__react = toggleReaction;
         window.__toggleNotifications = togglePersonalNotifications;
+    window.__testNotification = testAllNotifications;
     window.__cycleChatMute = cycleChatMuteMode;
     window.__insertMention = insertChatMention;
     window.__acceptNotificationGate = acceptNotificationGate;
