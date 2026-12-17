@@ -2,48 +2,55 @@
 function renderAuthScreen() {
   const feat = state.matches.find(m => m.featured && m.round === 15) || state.matches[0];
   return `
-    <div class="min-h-screen bg-cream flex flex-col justify-between">
-      <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          ${renderBrandLogo('w-10 h-10')}
-          <span class="font-display font-semibold text-xl tracking-tight text-ink">RISK<span class="text-[#E4E4E7]">SCORE</span></span>
+    <div class="min-h-screen min-h-[100dvh] bg-cream flex flex-col justify-between">
+      <div class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 pt-[max(1rem,var(--safe-top))] flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          ${renderBrandLogo('w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
+          <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-ink whitespace-nowrap">RISK<span class="text-[#00E701]">SCORE</span></span>
         </div>
-        <button onclick="window.__openLeagueModal()" class="text-xs font-medium text-[#E4E4E7] bg-[#1B2330] border border-[#10B981]/40 px-3 py-1.5 rounded-full hover:bg-[#1B2330]">ליגה: ${esc(state.leagueName || LEAGUE_ID)} • החלף / צור</button>
+        <button type="button" onclick="window.__openLeagueModal()" class="touch-target min-w-0 max-w-[58%] sm:max-w-none text-xs font-semibold text-[#E4E4E7] bg-[#1B2330] border border-[#10B981]/40 px-3 py-2 rounded-full hover:border-[#00E701]/70 transition inline-flex items-center gap-1.5">
+          <span class="truncate">ליגה: ${esc(state.leagueName || LEAGUE_ID)}</span>
+          <span class="hidden sm:inline text-[#00E701] shrink-0">• החלף / צור</span>
+          <span class="sm:hidden text-[#00E701] shrink-0">▾</span>
+        </button>
       </div>
 
-      <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-7 space-y-6">
+      <div class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-center">
+        <div class="lg:col-span-7 space-y-4 sm:space-y-6">
           <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B2330] border border-[#10B981]/25 text-[#E4E4E7] text-xs font-medium mb-4">
-              <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B2330] border border-[#10B981]/25 text-[#E4E4E7] text-[11px] sm:text-xs font-semibold mb-3 sm:mb-4">
+              <span class="w-2 h-2 rounded-full bg-[#00E701] shrink-0"></span>
               <span>זירת הניחושים פתוחה עכשיו • עונת 2026/27</span>
             </div>
-            <h1 class="font-display text-4xl sm:text-6xl font-semibold text-ink leading-[1.05] tracking-tight">
-              תחזית.<br/>
-              תחרות.<br/>
-              <span class="text-[#E4E4E7]">ניצחון.</span>
+            <h1 class="font-display text-3xl sm:text-5xl lg:text-6xl font-black text-ink leading-[1.08] tracking-tight">
+              תחזית. <span class="sm:block">תחרות.</span> <span class="text-[#00E701]">ניצחון.</span>
             </h1>
-            <p class="text-sm sm:text-base text-muted max-w-md mt-4 leading-relaxed">
+            <p class="text-xs sm:text-base text-muted max-w-md mt-2.5 sm:mt-4 leading-relaxed">
               ליגת החיזוי הפרטית שלכם. הימורים על קופה וירטואלית, זכיות אוטומטיות בסיום, וחשיפת סימונים רק בשריקת הפתיחה של כל משחק.
             </p>
           </div>
 
-
-
-          <div class="flex flex-wrap gap-6 pt-1 text-xs">
-            <div><div class="text-muted font-bold">חשיפת סימונים</div><div class="text-ink font-semibold text-sm mt-0.5">בשריקת הפתיחה</div></div>
-            <div class="w-px bg-[#242E3D]"></div>
-            <div><div class="text-muted font-bold">חישוב זכיות</div><div class="text-ink font-semibold text-sm mt-0.5">אוטומטי לקופה</div></div>
-            <div class="w-px bg-[#242E3D]"></div>
-            <div><div class="text-muted font-bold">ליגות פעילות</div><div class="text-ink font-semibold text-sm mt-0.5">10 מפעלים • ישראל ואירופה</div></div>
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-1 text-[11px] sm:text-xs">
+            <div class="rounded-xl bg-[#1A2C38]/70 border border-[#2F4553]/80 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+              <div class="text-muted font-semibold">חשיפת סימונים</div>
+              <div class="text-ink font-bold text-xs sm:text-sm mt-0.5 leading-snug">בשריקת הפתיחה</div>
+            </div>
+            <div class="rounded-xl bg-[#1A2C38]/70 border border-[#2F4553]/80 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+              <div class="text-muted font-semibold">חישוב זכיות</div>
+              <div class="text-ink font-bold text-xs sm:text-sm mt-0.5 leading-snug">אוטומטי לקופה</div>
+            </div>
+            <div class="rounded-xl bg-[#1A2C38]/70 border border-[#2F4553]/80 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+              <div class="text-muted font-semibold">ליגות פעילות</div>
+              <div class="text-ink font-bold text-xs sm:text-sm mt-0.5 leading-snug">10 מפעלים • אירופה וישראל</div>
+            </div>
           </div>
         </div>
 
         <div class="lg:col-span-5">
-          <div class="card-surface rounded-2xl p-6 sm:p-7 shadow-md">
-            <div class="mb-5">
-              <h2 class="text-xl font-semibold text-ink">כניסה לליגה</h2>
-              <p class="text-xs text-muted font-semibold mt-0.5">התחבר עם האימייל שלך או חשבון Google</p>
+          <div class="card-surface rounded-2xl p-4 sm:p-7 shadow-md">
+            <div class="mb-4 sm:mb-5">
+              <h2 class="text-lg sm:text-xl font-bold text-ink">כניסה לליגה</h2>
+              <p class="text-xs text-muted font-medium mt-0.5">התחבר עם האימייל שלך או חשבון Google</p>
             </div>
 
             ${(() => {
@@ -55,7 +62,7 @@ function renderAuthScreen() {
                 return `
                   <div class="mb-4 p-3 rounded-xl bg-[#1B2330]/80 border border-[#10B981]/40">
                     <div class="text-[11px] font-bold text-[#E4E4E7] mb-1.5">משתמש מאושר שמור במכשיר</div>
-                    <button type="button" onclick="window.__quickResumeLogin()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-l from-[#10B981] to-[#059669] text-[#0D1117] font-semibold text-xs shadow-sm hover:opacity-95 transition flex items-center justify-between gap-2">
+                    <button type="button" onclick="window.__quickResumeLogin()" class="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-gradient-to-l from-[#10B981] to-[#059669] text-[#0D1117] font-semibold text-xs shadow-sm hover:opacity-95 transition flex items-center justify-between gap-2">
                       <span class="truncate">המשך בתור ${esc(rem.displayName || rem.email)}</span>
                       <span class="text-[10px] font-bold opacity-80 truncate" dir="ltr">${esc(rem.email)}</span>
                     </button>
@@ -64,54 +71,54 @@ function renderAuthScreen() {
               } catch (e) { return ''; }
             })()}
 
-            <div class="flex rounded-xl bg-cream p-1 mb-5 border border-[#242E3D] text-xs font-bold">
-              <button onclick="window.__setAuthMode('login')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'login' ? 'rose-btn' : 'text-muted hover:text-ink'}">התחברות</button>
-              <button onclick="window.__setAuthMode('register')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'register' ? 'rose-btn' : 'text-muted hover:text-ink'}">הרשמה</button>
-              <button onclick="window.__setAuthMode('magic')" class="flex-1 py-2 rounded-lg transition ${ui.authMode === 'magic' ? 'rose-btn' : 'text-muted hover:text-ink'}">קישור למייל</button>
+            <div class="flex rounded-xl bg-cream p-1 mb-4 sm:mb-5 border border-[#2F4553] text-xs font-bold gap-1">
+              <button type="button" onclick="window.__setAuthMode('login')" class="flex-1 min-h-[40px] py-2 rounded-lg transition ${ui.authMode === 'login' ? 'rose-btn' : 'text-muted hover:text-ink'}">התחברות</button>
+              <button type="button" onclick="window.__setAuthMode('register')" class="flex-1 min-h-[40px] py-2 rounded-lg transition ${ui.authMode === 'register' ? 'rose-btn' : 'text-muted hover:text-ink'}">הרשמה</button>
+              <button type="button" onclick="window.__setAuthMode('magic')" class="flex-1 min-h-[40px] py-2 rounded-lg transition ${ui.authMode === 'magic' ? 'rose-btn' : 'text-muted hover:text-ink'}">קישור למייל</button>
             </div>
 
-            <form onsubmit="window.__handleEmailAuth(event)" class="space-y-3.5">
+            <form onsubmit="window.__handleEmailAuth(event)" class="space-y-3 sm:space-y-3.5">
               ${ui.authMode === 'register' ? `
                 <div>
                   <label class="block text-xs font-bold text-muted mb-1">שם תצוגה בליגה</label>
-                  <input id="auth-name" type="text" placeholder="למשל: דן / רוני / איתי" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" />
+                  <input id="auth-name" type="text" autocomplete="name" placeholder="למשל: דן / רוני / איתי" class="w-full min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3.5 py-2.5 text-sm text-ink font-semibold focus:outline-none focus:border-[#00E701]" />
                 </div>
               ` : ''}
               <div>
                 <label class="block text-xs font-bold text-muted mb-1">אימייל</label>
-                <input id="auth-email" type="email" autocomplete="email" required value="${esc((() => { try { return localStorage.getItem(SAVED_EMAIL_KEY) || ''; } catch (e) { return ''; } })())}" placeholder="name@gmail.com" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" dir="ltr" />
+                <input id="auth-email" type="email" autocomplete="email" inputmode="email" required value="${esc((() => { try { return localStorage.getItem(SAVED_EMAIL_KEY) || ''; } catch (e) { return ''; } })())}" placeholder="name@gmail.com" class="w-full min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3.5 py-2.5 text-sm text-ink font-semibold focus:outline-none focus:border-[#00E701]" dir="ltr" />
               </div>
               ${ui.authMode !== 'magic' ? `
                 <div>
                   <label class="block text-xs font-bold text-muted mb-1">סיסמה</label>
-                  <input id="auth-pass" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3.5 py-2.5 text-sm text-ink font-bold focus:outline-none focus:border-[#C8185D]" dir="ltr" />
+                  <input id="auth-pass" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3.5 py-2.5 text-sm text-ink font-semibold focus:outline-none focus:border-[#00E701]" dir="ltr" />
                 </div>
               ` : ''}
-              <button type="submit" class="w-full rose-btn font-semibold py-3 rounded-xl text-sm shadow-sm">
+              <button type="submit" class="w-full min-h-[46px] rose-btn font-bold py-3 rounded-xl text-sm shadow-sm">
                 ${ui.authMode === 'magic' ? 'שלח קישור התחברות למייל' : ui.authMode === 'register' ? 'הרשמה ושליחת אימות' : 'התחבר'}
               </button>
             </form>
 
-            <div class="my-4 flex items-center gap-3 text-xs text-muted font-bold">
-              <div class="flex-1 h-px bg-[#242E3D]"></div><span>או</span><div class="flex-1 h-px bg-[#242E3D]"></div>
+            <div class="my-3.5 sm:my-4 flex items-center gap-3 text-xs text-muted font-semibold">
+              <div class="flex-1 h-px bg-[#2F4553]"></div><span>או</span><div class="flex-1 h-px bg-[#2F4553]"></div>
             </div>
 
-            <button onclick="window.__handleGoogleLogin()" class="w-full py-2.5 rounded-xl bg-[#10B981] text-[#0D1117] font-medium text-sm flex items-center justify-center gap-2.5 hover:bg-[#059669] transition">
-              <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/></svg>
+            <button type="button" onclick="window.__handleGoogleLogin()" class="w-full min-h-[46px] py-2.5 rounded-xl bg-[#10B981] text-[#0D1117] font-bold text-sm flex items-center justify-center gap-2.5 hover:bg-[#059669] transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/></svg>
               <span>המשך עם Google</span>
             </button>
 
             ${!firebaseReady ? `
-              <div class="mt-4 pt-3 border-t border-[#242E3D] flex items-center justify-between text-[11px] text-muted">
-                <button onclick="window.__localLogin(true)" class="hover:text-[#E4E4E7] transition font-semibold">תצוגה מקומית (מנהל)</button>
-                <button onclick="window.__localLogin(false)" class="hover:text-ink transition font-semibold">תצוגה מקומית (שחקן)</button>
+              <div class="mt-4 pt-3 border-t border-[#2F4553] flex items-center justify-between gap-2 text-xs text-muted">
+                <button type="button" onclick="window.__localLogin(true)" class="py-1.5 hover:text-[#E4E4E7] transition font-semibold">תצוגה מקומית (מנהל)</button>
+                <button type="button" onclick="window.__localLogin(false)" class="py-1.5 hover:text-ink transition font-semibold">תצוגה מקומית (שחקן)</button>
               </div>
             ` : ''}
           </div>
         </div>
       </div>
 
-      <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-4 text-[11px] text-muted flex items-center justify-between">
+      <div class="max-w-6xl w-full mx-auto px-3.5 sm:px-6 pb-[max(1rem,var(--safe-bottom))] pt-2 text-[11px] text-muted flex items-center justify-between gap-2">
         <span>RISKSCORE • ליגת החברים</span>
         <span>משחק וירטואלי בלבד</span>
       </div>
@@ -414,15 +421,15 @@ function renderSidebarDrawer(member, navItems) {
     <div class="fixed inset-0 z-50 flex justify-start" role="dialog" aria-modal="true">
       <div onclick="window.__closeSidebar()" class="fixed inset-0 bg-black/65 backdrop-blur-sm"></div>
       <aside class="relative z-10 w-72 max-w-[85vw] h-full bg-[#10161E] border-l border-[#242E3D] shadow-2xl flex flex-col">
-        <div class="px-4 h-16 flex items-center justify-between border-b border-[#242E3D] shrink-0">
+        <div class="px-4 min-h-[4rem] flex items-center justify-between border-b border-[#242E3D] shrink-0">
           <div class="flex items-center gap-2.5">
             ${renderBrandLogo('w-8 h-8')}
             <div>
-              <div class="font-display font-semibold text-base leading-none text-ink">RISK<span class="text-[#E4E4E7]">SCORE</span></div>
+              <div class="font-display font-extrabold text-base leading-none text-ink">RISK<span class="text-[#00E701]">SCORE</span></div>
               <div class="text-[10px] font-bold text-muted mt-0.5">תפריט ראשי</div>
             </div>
           </div>
-          <button type="button" onclick="window.__closeSidebar()" class="w-8 h-8 rounded-lg bg-[#1B2330] border border-[#242E3D] text-muted hover:text-ink flex items-center justify-center text-sm font-semibold">✕</button>
+          <button type="button" onclick="window.__closeSidebar()" aria-label="סגור תפריט" class="modal-close-btn">✕</button>
         </div>
 
         <div class="p-3.5 border-b border-[#242E3D] bg-[#1B2330]/60 shrink-0">
@@ -437,29 +444,62 @@ function renderSidebarDrawer(member, navItems) {
                 </div>
               </div>
             </div>
-            <div onclick="window.__setTab('portfolio')" class="cursor-pointer px-2.5 py-1 rounded-lg bg-[#10B981] text-[#0D1117] text-xs font-semibold tabular-nums shrink-0">${fmtMoney(member.balance)}</div>
+            <button type="button" onclick="window.__setTab('portfolio')" class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#10B981] text-[#0D1117] text-xs font-bold tabular-nums shrink-0">${fmtMoney(member.balance)}</button>
           </div>
         </div>
 
-        <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <nav class="flex-1 overflow-y-auto p-3 space-y-1 scrollbar-thin">
           ${navItems.map(n => `
-            <button type="button" onclick="window.__setTab('${n.id}')" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-between gap-2 ${ui.tab === n.id ? 'text-[#E4E4E7] bg-[#1B2330] border border-[#10B981]/35 shadow-sm' : 'text-muted hover:text-ink hover:bg-[#1B2330]/60 border border-transparent'}">
+            <button type="button" onclick="window.__setTab('${n.id}')" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-between gap-2 ${ui.tab === n.id ? 'text-[#00E701] bg-[#1B2330] border border-[#00E701]/40 shadow-sm' : 'text-muted hover:text-ink hover:bg-[#1B2330]/60 border border-transparent'}">
               <span class="flex items-center gap-2.5">
                 <span class="text-base leading-none">${n.icon}</span>
                 <span>${n.label}</span>
                 ${n.isLive && n.badge > 0 ? `<span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>` : ''}
               </span>
-              ${n.badge > 0 ? `<span class="px-2 py-0.5 rounded-full ${n.isLive ? 'bg-rose-500 text-white' : 'bg-[#10B981] text-[#0D1117]'} text-[11px] font-semibold leading-none tabular-nums">${n.badge}</span>` : ''}
+              ${n.badge > 0 ? `<span class="px-2 py-0.5 rounded-full ${n.isLive ? 'bg-rose-500 text-white' : 'bg-[#00E701] text-[#071A12]'} text-[11px] font-bold leading-none tabular-nums">${n.badge}</span>` : ''}
             </button>
           `).join('')}
         </nav>
 
         <div class="p-3 border-t border-[#242E3D] grid grid-cols-2 gap-2 shrink-0">
-          <button type="button" onclick="window.__closeSidebar();window.__openLeagueModal()" class="px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-medium text-[#E4E4E7] hover:border-[#10B981]/50">🏆 החלף ליגה</button>
-          <button type="button" onclick="window.__closeSidebar();window.__logout()" class="px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-bold text-muted hover:text-ink">🚪 התנתק</button>
+          <button type="button" onclick="window.__closeSidebar();window.__openLeagueModal()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-semibold text-[#E4E4E7] hover:border-[#10B981]/50">🏆 החלף ליגה</button>
+          <button type="button" onclick="window.__closeSidebar();window.__logout()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-bold text-muted hover:text-ink">🚪 התנתק</button>
         </div>
       </aside>
     </div>
+  `;
+}
+
+function renderDesktopSidebar(member, navItems) {
+  return `
+    <aside class="hidden xl:flex flex-col w-60 shrink-0 desktop-rail card-surface rounded-2xl p-3 space-y-3 self-start" aria-label="ניווט ראשי למחשב">
+      <div class="p-3 rounded-xl bg-[#0F212E] border border-[#2F4553]/80 flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-[#1A2C38] border border-[#00E701]/40 flex items-center justify-center text-lg shrink-0">${esc(member.avatar || '⚽')}</div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-ink truncate">${esc(member.name)}</div>
+          <div class="text-[11px] font-semibold text-muted truncate">${esc(state.leagueName || 'ליגת החבר׳ה')}</div>
+        </div>
+      </div>
+
+      <nav class="space-y-1">
+        ${navItems.map(n => `
+          <button type="button" onclick="window.__setTab('${n.id}')" class="w-full px-3 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-between gap-2 ${ui.tab === n.id ? 'text-[#00E701] bg-[#0F212E] border border-[#00E701]/45 shadow-sm' : 'text-muted hover:text-ink hover:bg-[#0F212E]/60 border border-transparent'}">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base leading-none shrink-0">${n.icon}</span>
+              <span class="truncate">${n.label}</span>
+              ${n.isLive && n.badge > 0 ? `<span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0"></span>` : ''}
+            </span>
+            ${n.badge > 0 ? `<span class="px-2 py-0.5 rounded-full ${n.isLive ? 'bg-rose-500 text-white' : 'bg-[#00E701] text-[#071A12]'} text-[11px] font-bold leading-none tabular-nums shrink-0">${n.badge}</span>` : ''}
+          </button>
+        `).join('')}
+      </nav>
+
+      <div class="pt-2 border-t border-[#2F4553]/70 grid grid-cols-1 gap-1.5">
+        <button type="button" onclick="window.__openLeagueModal()" class="w-full px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-semibold text-[#E4E4E7] hover:border-[#FFDF1B]/60 transition text-right flex items-center gap-2">
+          <span>🏆</span><span class="truncate">החלף / נהל ליגה</span>
+        </button>
+      </div>
+    </aside>
   `;
 }
 
@@ -469,17 +509,17 @@ function renderHeader(member) {
   const totalAlerts = navItems.reduce((acc, n) => acc + (n.badge || 0), 0);
 
   return `
-    <header class="sticky top-0 z-40 bg-[#1A2C38]/95 backdrop-blur border-b border-[#2F4553] shadow-lg">
-      <div class="max-w-6xl mx-auto px-3 sm:px-5 h-15 sm:h-16 flex items-center justify-between gap-2">
+    <header class="app-header sticky top-0 z-40 bg-[#1A2C38]/95 border-b border-[#2F4553] shadow-lg">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 min-h-[3.75rem] py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 flex items-center justify-center text-lg text-white shrink-0 transition">
+          <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="xl:hidden relative w-10 h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 flex items-center justify-center text-lg text-white shrink-0 transition">
             <span>☰</span>
             ${totalAlerts > 0 ? `<span class="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#1A2C38]"></span>` : ''}
           </button>
           <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="window.__setTab('dashboard')">
-            ${renderBrandLogo('w-8 h-8 sm:w-9 sm:h-9')}
-            <div>
-              <div class="font-display font-black text-base sm:text-lg leading-none tracking-tight text-white">RISK<span class="text-[#00E701]">SCORE</span></div>
+            ${renderBrandLogo('w-8 h-8 sm:w-9 sm:h-9 shrink-0')}
+            <div class="min-w-0">
+              <div class="font-display font-black text-sm sm:text-lg leading-none tracking-tight text-white whitespace-nowrap">RISK<span class="text-[#00E701]">SCORE</span></div>
               <div class="text-[10px] font-bold text-[#94A8B8] flex items-center gap-1 mt-0.5">
                 <span class="w-1.5 h-1.5 rounded-full ${ui.syncMode === 'cloud' ? 'bg-[#00E701]' : 'bg-amber-400'}"></span>
                 <span class="hidden sm:inline">${ui.syncMode === 'cloud' ? 'ענן חי 24/7' : 'מצב מקומי'}</span>
@@ -487,24 +527,24 @@ function renderHeader(member) {
               </div>
             </div>
           </div>
-          <button type="button" onclick="window.__toggleSidebar()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-extrabold text-white hover:border-[#00E701]/50 truncate transition">
+          <button type="button" onclick="window.__toggleSidebar()" class="hidden sm:inline-flex xl:hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-extrabold text-white hover:border-[#00E701]/50 truncate transition">
             <span>${activeNav.icon}</span>
             <span>${activeNav.label}</span>
           </button>
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="stake-wallet cursor-pointer rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 hover:border-[#00E701]/60 transition">
-            <span class="text-xs sm:text-sm font-black text-white tabular-nums">${fmtMoney(member.balance)}</span>
-            <span class="px-2 py-1 rounded-lg bg-[#00E701] text-[#071A12] text-[11px] font-black leading-none">קופה</span>
-          </div>
+          <button type="button" onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="stake-wallet cursor-pointer rounded-xl pl-1.5 pr-2.5 sm:pr-3 py-1.5 min-h-[38px] sm:min-h-[40px] flex items-center gap-1.5 sm:gap-2 hover:border-[#00E701]/60 transition">
+            <span class="text-xs sm:text-sm font-black text-white tabular-nums whitespace-nowrap">${fmtMoney(member.balance)}</span>
+            <span class="px-1.5 sm:px-2 py-1 rounded-lg bg-[#00E701] text-[#071A12] text-[10px] sm:text-[11px] font-black leading-none">קופה</span>
+          </button>
           ${member.balance <= 0 ? `
-            <button onclick="window.__openBailout()" class="px-2.5 py-1.5 rounded-lg gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
+            <button type="button" onclick="window.__openBailout()" class="min-h-[38px] px-2.5 py-1.5 rounded-xl gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
           ` : ''}
-          <button onclick="window.__openLeagueModal()" title="החלף ליגה" class="hidden sm:inline-flex px-2.5 py-2 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-white hover:border-[#FFDF1B]/60">🏆 ליגה</button>
-          <button onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-xs sm:text-sm hover:border-[#00E701]/50">${ui.notificationsOn ? '🔔' : '🔕'}</button>
-          <button onclick="window.__toggleSound()" title="צלילים" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-xs sm:text-sm hover:border-[#00E701]/50">${ui.soundOn ? '🔊' : '🔇'}</button>
-          <button onclick="window.__logout()" title="התנתק" class="hidden sm:inline-flex px-2.5 py-2 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-[#94A8B8] hover:text-white">יציאה</button>
+          <button type="button" onclick="window.__openLeagueModal()" title="החלף ליגה" class="hidden sm:inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-white hover:border-[#FFDF1B]/60 transition">🏆 ליגה</button>
+          <button type="button" onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" aria-label="התראות" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-sm hover:border-[#00E701]/50 transition">${ui.notificationsOn ? '🔔' : '🔕'}</button>
+          <button type="button" onclick="window.__toggleSound()" title="צלילים" aria-label="צלילים" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-sm hover:border-[#00E701]/50 transition">${ui.soundOn ? '🔊' : '🔇'}</button>
+          <button type="button" onclick="window.__logout()" title="התנתק" class="hidden sm:inline-flex items-center min-h-[40px] px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-[#94A8B8] hover:text-white transition">יציאה</button>
         </div>
       </div>
       ${renderLiveTicker()}
@@ -524,7 +564,7 @@ function renderMobileBottomNav(member) {
     { id: 'chat', icon: '💬', label: 'צ׳אט', badge: unreadChat }
   ];
   return `
-    <nav class="mobile-bottom-nav fixed bottom-0 inset-x-0 z-40 sm:hidden px-2 pt-1.5" aria-label="ניווט מובייל">
+    <nav class="mobile-bottom-nav fixed bottom-0 inset-x-0 z-40 sm:hidden pt-1.5" aria-label="ניווט מובייל">
       <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
         ${items.map(it => `
           <button type="button" onclick="window.__setTab('${it.id}')" class="mobile-nav-item ${ui.tab === it.id ? 'active' : ''}">
@@ -609,18 +649,18 @@ function renderParlayBar(member) {
   const stake = Math.max(0, Number(ui.parlayStake) || 0);
   const potential = Math.round(stake * combinedOdds);
   return `
-    <div class="fixed bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:w-96 z-40">
-      <div class="card-surface rounded-2xl border-2 border-[#10B981]/70 shadow-2xl overflow-hidden">
-        <div class="px-4 py-3 bg-[#10161E] flex items-center justify-between cursor-pointer" onclick="window.__toggleParlayOpen()">
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full bg-[#10B981] text-[#0D1117] text-xs font-semibold tabular-nums">${ui.parlayLegs.length}</span>
-            <span class="text-sm font-semibold text-ink">טופס קומבו (משולב)</span>
-            <span class="text-xs font-semibold text-[#E4E4E7] tabular-nums">• יחס ${combinedOdds.toFixed(2)}</span>
+    <div class="parlay-floating fixed left-3 right-3 sm:left-6 sm:right-auto sm:w-96 z-40">
+      <div class="card-surface rounded-2xl border-2 border-[#00E701]/70 shadow-2xl overflow-hidden">
+        <button type="button" class="w-full px-4 py-3 min-h-[48px] bg-[#10161E] flex items-center justify-between cursor-pointer text-right" onclick="window.__toggleParlayOpen()">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-full bg-[#00E701] text-[#071A12] text-xs font-black tabular-nums shrink-0">${ui.parlayLegs.length}</span>
+            <span class="text-sm font-bold text-ink truncate">טופס קומבו (משולב)</span>
+            <span class="text-xs font-bold text-[#FFDF1B] tabular-nums shrink-0">• יחס ${combinedOdds.toFixed(2)}</span>
           </div>
-          <span class="text-xs font-medium text-muted">${ui.parlayOpen ? 'מזער ▼' : 'פתח ▲'}</span>
-        </div>
+          <span class="text-xs font-semibold text-muted shrink-0 mr-2">${ui.parlayOpen ? 'מזער ▼' : 'פתח ▲'}</span>
+        </button>
         ${ui.parlayOpen ? `
-          <div class="p-4 space-y-3 bg-[#1B2330] max-h-[65vh] max-h-[65dvh] overflow-y-auto scrollbar-thin">
+          <div class="p-4 space-y-3 bg-[#1B2330] max-h-[60dvh] overflow-y-auto scrollbar-thin">
             <div class="rounded-xl bg-[#10B981]/10 border border-[#10B981]/35 px-3 py-2 text-[11px] font-bold text-[#F4F4F5] leading-snug">
               חוק הקומבו: חייב לפגוע ב<strong>כל ${ui.parlayLegs.length} המשחקים</strong> כדי לזכות — פספוס אחד מפסיד את כל הטופס.
             </div>
@@ -631,27 +671,27 @@ function renderParlayBar(member) {
                     <div class="text-xs font-semibold text-ink truncate">${esc(leg.matchLabel)}</div>
                     <div class="text-[11px] font-bold text-[#E4E4E7]">${esc(leg.label)} • יחס ${Number(leg.odds).toFixed(2)}</div>
                   </div>
-                  <button onclick="window.__removeParlayLeg('${leg.matchId}')" class="text-muted hover:text-rose-300 text-base font-semibold px-1">&times;</button>
+                  <button type="button" onclick="window.__removeParlayLeg('${leg.matchId}')" aria-label="הסר משחק" class="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-rose-300 text-lg font-bold shrink-0">&times;</button>
                 </div>
               `).join('')}
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="grid grid-cols-4 gap-1.5">
               ${[50, 100, 250, 500].map(amt => `
-                <button onclick="window.__setParlayStake(${amt})" class="flex-1 py-1.5 rounded-lg text-xs font-semibold border ${Number(ui.parlayStake) === amt ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-[#10161E] text-ink border-[#2B374A]'}">${amt}</button>
+                <button type="button" onclick="window.__setParlayStake(${amt})" class="min-h-[38px] py-1.5 rounded-lg text-xs font-bold border ${Number(ui.parlayStake) === amt ? 'bg-[#00E701] text-[#071A12] border-[#00E701]' : 'bg-[#10161E] text-ink border-[#2B374A]'}">${amt}</button>
               `).join('')}
             </div>
             <div class="flex items-center gap-2">
-              <input type="number" min="1" value="${stake}" oninput="window.__onParlayStakeInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#10161E] border border-[#2B374A] text-sm font-semibold text-ink tabular-nums" placeholder="סכום הימור" />
+              <input type="number" inputmode="numeric" min="1" value="${stake}" oninput="window.__onParlayStakeInput(this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#10161E] border border-[#2B374A] text-sm font-semibold text-ink tabular-nums" placeholder="סכום הימור" />
               <div class="shrink-0 text-left">
                 <div class="text-[10px] text-muted font-bold">זכייה צפויה</div>
-                <div class="text-sm font-semibold text-[#E4E4E7] tabular-nums">${fmtMoney(potential)}</div>
+                <div class="text-sm font-bold text-[#00E701] tabular-nums">${fmtMoney(potential)}</div>
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="window.__submitParlay()" class="rose-btn flex-1 py-2.5 rounded-xl text-sm font-semibold" ${ui.parlayLegs.length < 2 ? 'disabled style="opacity:0.5"' : ''}>
+              <button type="button" onclick="window.__submitParlay()" class="rose-btn flex-1 min-h-[44px] py-2.5 rounded-xl text-sm font-bold" ${ui.parlayLegs.length < 2 ? 'disabled style="opacity:0.5"' : ''}>
                 ${ui.parlayLegs.length < 2 ? 'בחר עוד משחק אחד לפחות' : `שלח קומבו (${ui.parlayLegs.length} משחקים)`}
               </button>
-              <button onclick="window.__clearParlay()" class="px-3 py-2.5 rounded-xl bg-[#10161E] border border-[#2B374A] text-xs font-bold text-muted hover:text-rose-300">נקה</button>
+              <button type="button" onclick="window.__clearParlay()" class="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#10161E] border border-[#2B374A] text-xs font-bold text-muted hover:text-rose-300">נקה</button>
             </div>
           </div>
         ` : ''}
@@ -787,8 +827,8 @@ function renderH2HPanel(member) {
 
   return `
     <section class="card-surface rounded-2xl p-4 border border-amber-400/25 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-base font-semibold text-ink">⚔️ אתגרי ראש בראש (H2H) ומו״מ</span>
           ${actionNeededCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-semibold animate-pulse">${actionNeededCount} ממתין לתגובתך</span>` : ''}
         </div>
@@ -812,7 +852,7 @@ function renderH2HPanel(member) {
             <div class="rounded-xl bg-[#10161E] border ${isMyTurn ? 'border-amber-400/60' : 'border-[#242E3D]'} p-3.5 space-y-2.5">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-semibold text-ink truncate">${esc(match.home)} - ${esc(match.away)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
                   ch.status === 'pending' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                   : ch.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                   : 'bg-slate-700/60 text-slate-300'
@@ -820,10 +860,10 @@ function renderH2HPanel(member) {
                   ${ch.status === 'pending' ? 'במו״מ' : ch.status === 'accepted' ? 'נעול • קופה ' + fmtMoney(ch.pot) : 'הסתיים'}
                 </span>
               </div>
-              <div class="flex items-center justify-between text-xs bg-[#1B2330] rounded-lg px-2.5 py-2 border border-[#242E3D]">
-                <div><span class="font-semibold text-ink">${esc(challenger.name)}</span> <span class="px-1.5 py-0.5 rounded bg-[#1B2330] text-[#E4E4E7] font-semibold">${esc(ch.challengerPick)}</span></div>
-                <span class="text-muted font-semibold text-[11px]">VS</span>
-                <div><span class="px-1.5 py-0.5 rounded bg-[#1B2330] text-amber-300 font-semibold">${esc(ch.opponentPick)}</span> <span class="font-semibold text-ink">${esc(opponent.name)}</span></div>
+              <div class="flex items-center justify-between gap-1.5 text-xs bg-[#1B2330] rounded-lg px-2.5 py-2 border border-[#242E3D]">
+                <div class="min-w-0 truncate"><span class="font-semibold text-ink">${esc(challenger.name)}</span> <span class="px-1.5 py-0.5 rounded bg-[#1B2330] text-[#E4E4E7] font-semibold">${esc(ch.challengerPick)}</span></div>
+                <span class="text-muted font-semibold text-[11px] shrink-0">VS</span>
+                <div class="min-w-0 truncate"><span class="px-1.5 py-0.5 rounded bg-[#1B2330] text-amber-300 font-semibold">${esc(ch.opponentPick)}</span> <span class="font-semibold text-ink">${esc(opponent.name)}</span></div>
               </div>
               ${ch.note ? `<div class="text-[11px] text-amber-200/90 italic">"${esc(ch.note)}"</div>` : ''}
               ${hist.length > 0 ? `
@@ -842,21 +882,21 @@ function renderH2HPanel(member) {
                       <div class="flex items-center gap-1.5 text-[11px]">
                         <span class="text-muted font-bold">הסימון שלך:</span>
                         ${availOppPicks.map(pk => `
-                          <button type="button" onclick="window.__setH2HOppPick('${ch.id}', '${pk}')" class="px-2 py-0.5 rounded font-semibold border ${ch.opponentPick === pk ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-cream text-ink border-[#242E3D]'}">${pk}</button>
+                          <button type="button" onclick="window.__setH2HOppPick('${ch.id}', '${pk}')" class="min-w-[34px] min-h-[32px] px-2 py-0.5 rounded font-semibold border ${ch.opponentPick === pk ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-cream text-ink border-[#242E3D]'}">${pk}</button>
                         `).join('')}
                       </div>
                     ` : ''}
-                    <div class="flex items-center gap-1.5">
-                      <input id="h2h-counter-${ch.id}" type="number" min="10" max="${Math.max(10, member.balance)}" value="${ch.stake}" class="w-24 rounded-lg bg-cream border border-[#242E3D] px-2 py-1.5 text-xs font-semibold text-ink tabular-nums" />
-                      <button type="button" onclick="window.__counterH2H('${ch.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] text-xs font-semibold hover:border-[#10B981]">הצע סכום</button>
-                      <button type="button" onclick="window.__acceptH2H('${ch.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">קבל (${fmtMoney(ch.stake)})</button>
-                      <button type="button" onclick="window.__declineH2H('${ch.id}')" class="px-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30">דחה</button>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <input id="h2h-counter-${ch.id}" type="number" inputmode="numeric" min="10" max="${Math.max(10, member.balance)}" value="${ch.stake}" class="w-24 min-h-[40px] rounded-lg bg-cream border border-[#242E3D] px-2 py-1.5 text-xs font-semibold text-ink tabular-nums" />
+                      <button type="button" onclick="window.__counterH2H('${ch.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] text-xs font-semibold hover:border-[#10B981]">הצע סכום</button>
+                      <button type="button" onclick="window.__acceptH2H('${ch.id}')" class="flex-1 min-w-[110px] min-h-[40px] py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">קבל (${fmtMoney(ch.stake)})</button>
+                      <button type="button" onclick="window.__declineH2H('${ch.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30">דחה</button>
                     </div>
                   </div>
                 ` : `
-                  <div class="flex items-center justify-between pt-1 border-t border-[#242E3D] text-[11px]">
+                  <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#242E3D] text-[11px]">
                     <span class="text-amber-300 font-bold">ממתין לתגובת ${esc(otherMember.name)} על ${fmtMoney(ch.stake)}...</span>
-                    <button type="button" onclick="window.__declineH2H('${ch.id}')" class="text-rose-300 hover:text-rose-200 font-bold">בטל הצעה</button>
+                    <button type="button" onclick="window.__declineH2H('${ch.id}')" class="text-rose-300 hover:text-rose-200 font-bold shrink-0 py-1">בטל הצעה</button>
                   </div>
                 `
               ) : ch.status === 'settled' ? `
@@ -1036,7 +1076,7 @@ function renderDashboard(member) {
         </div>
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin text-xs font-semibold">
+      <div class="flex items-center gap-2 overflow-x-auto touch-scroll-x pb-1 scrollbar-thin text-xs font-semibold">
         ${[
           ...(enabledLeagues.length > 1 ? [{ id: 'all', label: 'הכול (ווינר)' }] : []),
           ...[
@@ -1052,14 +1092,14 @@ function renderDashboard(member) {
             { id: 'fa_cup', label: 'FA Cup' }
           ].filter(lg => enabledLeagues.includes(lg.id))
         ].map(lg => `
-          <button onclick="window.__setLeague('${lg.id}')" class="px-3.5 py-2 rounded-xl whitespace-nowrap transition inline-flex items-center gap-2 ${ui.selectedLeague === lg.id ? 'rose-btn shadow-md' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">
-            ${renderLeagueIcon(lg.id, 'w-4 h-4')}
+          <button type="button" onclick="window.__setLeague('${lg.id}')" class="shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl whitespace-nowrap transition inline-flex items-center gap-2 ${ui.selectedLeague === lg.id ? 'rose-btn shadow-md' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">
+            ${renderLeagueIcon(lg.id, 'w-4 h-4 shrink-0')}
             <span>${lg.label}</span>
           </button>
         `).join('')}
       </div>
 
-      <div class="flex items-center gap-1.5 overflow-x-auto bg-[#1B2330]/80 border border-[#242E3D] rounded-xl p-2 text-xs font-semibold scrollbar-thin">
+      <div class="flex items-center gap-1.5 overflow-x-auto touch-scroll-x bg-[#1B2330]/80 border border-[#242E3D] rounded-xl p-2 text-xs font-semibold scrollbar-thin">
         <span class="text-muted px-1 whitespace-nowrap shrink-0">📅 יום:</span>
         ${[
           { id: 'today', label: 'היום', count: todayCount },
@@ -1067,7 +1107,7 @@ function renderDashboard(member) {
           { id: 'week', label: 'השבוע הקרוב', count: weekCount },
           { id: 'all', label: 'כל הימים', count: allDaysCount }
         ].map(d => `
-          <button onclick="window.__setDayFilter('${d.id}')" class="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition inline-flex items-center gap-1.5 ${dayFilter === d.id ? 'bg-[#10B981] text-[#0D1117] shadow-sm' : 'bg-[#10161E] text-muted border border-[#242E3D] hover:text-ink'}">
+          <button type="button" onclick="window.__setDayFilter('${d.id}')" class="shrink-0 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition inline-flex items-center gap-1.5 ${dayFilter === d.id ? 'bg-[#10B981] text-[#0D1117] shadow-sm' : 'bg-[#10161E] text-muted border border-[#242E3D] hover:text-ink'}">
             <span>${d.label}</span>
             <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold tabular-nums ${dayFilter === d.id ? 'bg-[#0D1117]/20 text-[#0D1117]' : 'bg-[#1B2330] text-ink'}">${d.count}</span>
           </button>
@@ -1099,38 +1139,38 @@ function renderDashboard(member) {
             return `<span class="px-3 py-2 rounded-lg text-xs font-medium bg-[#1B2330] border border-[#242E3D] text-muted">${labelText}</span>`;
           }
           if (ui.selectedLeague === 'ipl') {
-            return getRounds('ipl').map(r => `<button onclick="window.__setRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('ipl', r)}</button>`).join('');
+            return getRounds('ipl').map(r => `<button type="button" onclick="window.__setRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('ipl', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'leumit') {
-            return getRounds('leumit').map(r => `<button onclick="window.__setLeumitRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedLeumitRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('leumit', r)}</button>`).join('');
+            return getRounds('leumit').map(r => `<button type="button" onclick="window.__setLeumitRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedLeumitRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('leumit', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'ucl') {
-            return getRounds('ucl').map(r => `<button onclick="window.__setUclRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedUclRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('ucl', r)}</button>`).join('');
+            return getRounds('ucl').map(r => `<button type="button" onclick="window.__setUclRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedUclRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('ucl', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'epl') {
-            return getRounds('epl').map(r => `<button onclick="window.__setEplRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedEplRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('epl', r)}</button>`).join('');
+            return getRounds('epl').map(r => `<button type="button" onclick="window.__setEplRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedEplRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('epl', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'laliga') {
-            return getRounds('laliga').map(r => `<button onclick="window.__setLaligaRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedLaligaRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('laliga', r)}</button>`).join('');
+            return getRounds('laliga').map(r => `<button type="button" onclick="window.__setLaligaRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedLaligaRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('laliga', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'uel') {
-            return getRounds('uel').map(r => `<button onclick="window.__setUelRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedUelRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('uel', r)}</button>`).join('');
+            return getRounds('uel').map(r => `<button type="button" onclick="window.__setUelRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedUelRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">מחזור ${r}${roundTag('uel', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'il_cup') {
-            return getRounds('il_cup').map(r => `<button onclick="window.__setIlCupRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedIlCupRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">סיבוב ${r}${roundTag('il_cup', r)}</button>`).join('');
+            return getRounds('il_cup').map(r => `<button type="button" onclick="window.__setIlCupRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedIlCupRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">סיבוב ${r}${roundTag('il_cup', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'cdr') {
-            return getRounds('cdr').map(r => `<button onclick="window.__setCdrRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedCdrRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">שלב ${r}${roundTag('cdr', r)}</button>`).join('');
+            return getRounds('cdr').map(r => `<button type="button" onclick="window.__setCdrRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedCdrRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">שלב ${r}${roundTag('cdr', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'efl_cup') {
-            return getRounds('efl_cup').map(r => `<button onclick="window.__setEflCupRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedEflCupRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">רבע גמר${roundTag('efl_cup', r)}</button>`).join('');
+            return getRounds('efl_cup').map(r => `<button type="button" onclick="window.__setEflCupRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedEflCupRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">רבע גמר${roundTag('efl_cup', r)}</button>`).join('');
           }
           if (ui.selectedLeague === 'fa_cup') {
-            return getRounds('fa_cup').map(r => `<button onclick="window.__setFaCupRound(${r})" class="px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedFaCupRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">סיבוב ${r}${roundTag('fa_cup', r)}</button>`).join('');
+            return getRounds('fa_cup').map(r => `<button type="button" onclick="window.__setFaCupRound(${r})" class="min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold transition ${ui.selectedFaCupRound === r ? 'bg-[#10B981] text-[#0D1117]' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">סיבוב ${r}${roundTag('fa_cup', r)}</button>`).join('');
           }
           return '';
         })()}
-        <button onclick="window.__syncLive()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/20 inline-flex items-center gap-2">
+        <button type="button" onclick="window.__syncLive()" class="min-h-[36px] px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/20 inline-flex items-center gap-2">
           <span class="rs-live-dot"></span>
           <span data-sync-age>${espnSyncState.loading ? 'מסנכרן...' : formatSyncAgeLabel()}</span>
         </button>
@@ -1145,7 +1185,7 @@ function renderDashboard(member) {
               ${dayFilter === 'today' ? 'אין משחקים להיום בסינון הנוכחי.' : 'אין משחקים תואמים לסינון זה.'}
             </div>
             ${dayFilter !== 'all' && allDaysCount > 0 ? `
-              <button type="button" onclick="window.__setDayFilter('all')" class="gold-btn px-4 py-2 rounded-xl text-xs font-semibold">הצג את כל הימים (${allDaysCount})</button>
+              <button type="button" onclick="window.__setDayFilter('all')" class="gold-btn min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold">הצג את כל הימים (${allDaysCount})</button>
             ` : ''}
           </div>
         ` : filtered.map(m => renderMatchCard(m, member)).join('')}
@@ -1167,7 +1207,7 @@ function renderLiveStatsStrip(match) {
   const evs = Array.isArray(match.keyEvents) ? match.keyEvents.slice(-4) : [];
   return `
     <div class="mt-3 pt-2.5 border-t border-[#242E3D]/80 space-y-2">
-      <div class="flex items-center justify-between text-[11px] font-bold">
+      <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold">
         <span class="text-emerald-300">📊 ${domLeader}</span>
         <span class="text-muted tabular-nums">החזקה ${st.possessionHome ?? 50}% — ${st.possessionAway ?? 50}%</span>
       </div>
@@ -1246,12 +1286,12 @@ function renderMatchCard(match, member) {
   return `
     <div class="card-surface rounded-xl p-3.5 sm:p-4 border-r-4 ${borderClr} transition">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-bold text-muted">
           <span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${lgBadgeCls}">${lgLabel}</span>
           <span>${esc(getMatchDateLabel(match))}</span>
-          ${match.stadium ? `<span>•</span><span>${esc(match.stadium)}</span>` : ''}
+          ${match.stadium ? `<span class="hidden sm:inline">•</span><span class="hidden sm:inline">${esc(match.stadium)}</span>` : ''}
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           ${match.status === 'finished'
             ? `<span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 text-xs font-extrabold tabular-nums">הסתיים ${match.homeScore}:${match.awayScore}</span>`
             : match.postponed
@@ -1277,41 +1317,41 @@ function renderMatchCard(match, member) {
           ${(match.injuryImpact && (Number(match.injuryImpact.homeLevel || 0) > 0 || Number(match.injuryImpact.awayLevel || 0) > 0))
             ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[11px] font-semibold" title="היחסים עודכנו דינמית בעקבות פציעות/חיסורים">🏥 פציעות</span>`
             : ''}
-          <button type="button" onclick="window.__toggleIntel('${match.id}')" class="px-2.5 py-1 rounded-md bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-ink hover:border-[#FFDF1B]/60 transition">
+          <button type="button" onclick="window.__toggleIntel('${match.id}')" class="min-h-[32px] px-2.5 py-1 rounded-md bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-ink hover:border-[#FFDF1B]/60 transition">
             ${intelOpen ? 'סגור ▲' : 'מידע ▼'}
           </button>
         </div>
       </div>
 
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-        <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0">
-          <div class="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial sm:min-w-[155px]">
+        <div class="grid grid-cols-[1fr_auto_1fr] sm:flex sm:items-center sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0 items-center">
+          <div class="flex flex-col sm:flex-row items-center text-center sm:text-right gap-1.5 sm:gap-2.5 min-w-0 sm:flex-1 sm:max-w-[220px]">
             ${renderTeamLogo(match.home, 'w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm sm:text-base font-black text-white truncate">${esc(match.home)}</span>
+            <div class="min-w-0 w-full">
+              <div class="flex items-center justify-center sm:justify-start gap-1 flex-wrap">
+                <span class="text-xs sm:text-base font-black text-white leading-tight break-words sm:truncate">${esc(match.home)}</span>
                 ${redBadge(homeReds)}
-                <span class="px-1.5 py-0.5 rounded bg-[#00E701]/15 text-[#00E701] border border-[#00E701]/30 text-[10px] font-extrabold shrink-0">בית</span>
+                <span class="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#00E701]/15 text-[#00E701] border border-[#00E701]/30 text-[10px] font-extrabold shrink-0">בית</span>
               </div>
-              ${homeStanding ? `<div class="text-[11px] text-muted font-bold truncate">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
+              ${homeStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate mt-0.5">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
             </div>
           </div>
-          <div class="text-xs font-black text-[#FFDF1B] bg-[#0F212E] border border-[#2F4553] px-2 py-1 rounded-lg shrink-0 tabular-nums">${liveNow || match.status === 'finished' ? `${match.homeScore ?? 0} : ${match.awayScore ?? 0}` : 'VS'}</div>
-          <div class="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial sm:min-w-[155px]">
+          <div class="text-xs font-black text-[#FFDF1B] bg-[#0F212E] border border-[#2F4553] px-2.5 py-1.5 rounded-lg shrink-0 tabular-nums text-center">${liveNow || match.status === 'finished' ? `${match.homeScore ?? 0} : ${match.awayScore ?? 0}` : 'VS'}</div>
+          <div class="flex flex-col sm:flex-row items-center text-center sm:text-right gap-1.5 sm:gap-2.5 min-w-0 sm:flex-1 sm:max-w-[220px]">
             ${renderTeamLogo(match.away, 'w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-sm sm:text-base font-black text-white truncate">${esc(match.away)}</span>
+            <div class="min-w-0 w-full">
+              <div class="flex items-center justify-center sm:justify-start gap-1 flex-wrap">
+                <span class="text-xs sm:text-base font-black text-white leading-tight break-words sm:truncate">${esc(match.away)}</span>
                 ${redBadge(awayReds)}
-                <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-extrabold shrink-0">חוץ</span>
+                <span class="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-extrabold shrink-0">חוץ</span>
               </div>
-              ${awayStanding ? `<div class="text-[11px] text-muted font-bold truncate">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
+              ${awayStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate mt-0.5">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
             </div>
           </div>
         </div>
 
         <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
-          <div class="grid grid-cols-3 gap-2 text-center tabular-nums w-full sm:w-auto">
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center tabular-nums w-full sm:w-auto">
             ${['1', 'X', '2'].map(pk => {
               const dyn = getDynamicOdds(match);
               const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
@@ -1331,16 +1371,16 @@ function renderMatchCard(match, member) {
             }).join('')}
           </div>
           ${match.status !== 'finished' && !endedPending && !match.postponed && (!started || liveNow) ? `
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
               ${!started ? `
-                <button type="button" onclick="window.__openH2HModal('${match.id}')" class="px-2.5 py-2.5 rounded-xl bg-[#0F212E] border border-[#FFDF1B]/45 text-[#FFDF1B] hover:bg-[#213743] font-extrabold text-xs whitespace-nowrap transition" title="זרוק אתגר ראש בראש לחבר">
+                <button type="button" onclick="window.__openH2HModal('${match.id}')" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#0F212E] border border-[#FFDF1B]/45 text-[#FFDF1B] hover:bg-[#213743] font-extrabold text-xs whitespace-nowrap transition" title="זרוק אתגר ראש בראש לחבר">
                   ⚔️ אתגר
                 </button>
-                <button type="button" onclick="window.__openBetModal('${match.id}', true)" class="px-2.5 py-2.5 rounded-xl bg-[#0F212E] border border-[#2F4553] text-white hover:border-[#00E701]/60 font-extrabold text-xs whitespace-nowrap transition" title="הוסף משחק זה לטופס קומבו">
+                <button type="button" onclick="window.__openBetModal('${match.id}', true)" class="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-white hover:border-[#00E701]/60 font-extrabold text-xs whitespace-nowrap transition" title="הוסף משחק זה לטופס קומבו">
                   ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבו' : '+ קומבו'}
                 </button>
               ` : ''}
-              <button onclick="window.__openBetModal('${match.id}')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl ${liveNow ? 'bg-gradient-to-b from-rose-500 to-rose-700 hover:brightness-110 text-white shadow-lg shadow-rose-900/40' : 'rose-btn'} font-black text-xs sm:text-sm whitespace-nowrap">
+              <button type="button" onclick="window.__openBetModal('${match.id}')" class="flex-1 sm:flex-initial min-h-[42px] px-4 py-2 rounded-xl ${liveNow ? 'bg-gradient-to-b from-rose-500 to-rose-700 hover:brightness-110 text-white shadow-lg shadow-rose-900/40' : 'rose-btn'} font-black text-xs sm:text-sm whitespace-nowrap">
                 ${liveNow ? '🔴 הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
               </button>
             </div>
@@ -1423,18 +1463,18 @@ function renderBetModal() {
 
   const root = document.getElementById('modal-root');
   root.innerHTML = `
-    <div class="fixed inset-0 z-50 bg-[#030712]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div class="card-surface rounded-2xl max-w-lg w-full p-5 max-h-[90vh] max-h-[90dvh] overflow-y-auto scrollbar-thin shadow-xl">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="text-lg font-semibold text-ink">${esc(match.home)} נגד ${esc(match.away)}</h3>
-            <div class="text-xs text-muted font-bold">יתרה זמינה: <span class="text-[#E4E4E7] tabular-nums font-semibold">${fmtMoney(maxAvailable)}</span></div>
+    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div class="card-surface modal-panel rounded-2xl max-w-lg w-full p-4 sm:p-5 overflow-y-auto scrollbar-thin shadow-xl">
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-bold text-ink leading-snug">${esc(match.home)} נגד ${esc(match.away)}</h3>
+            <div class="text-xs text-muted font-bold mt-0.5">יתרה זמינה: <span class="text-[#00E701] tabular-nums font-bold">${fmtMoney(maxAvailable)}</span></div>
             ${existingBet ? `<div class="text-[11px] font-bold text-amber-300 mt-0.5">כבר יש הימור פתוח בשוק זה (${fmtMoney(existingBet.stake)}) — שליחה תחליף אותו</div>` : ''}
           </div>
-          <button onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-medium">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-semibold">
           ${[
             { id: '1x2', label: '1 / X / 2' },
             { id: 'dc', label: 'דאבל צ׳אנס' },
@@ -1445,7 +1485,7 @@ function renderBetModal() {
             { id: 'score_assist', label: 'מבקיע/מבשל' },
             { id: 'scorer', label: 'כובש שער' }
           ].map(m => `
-            <button onclick="window.__setDraftMarket('${m.id}')" class="py-2 px-1 rounded-lg border ${ui.draftMarket === m.id ? 'rose-btn border-[#C8185D]' : 'bg-cream border-[#242E3D] text-ink'}">${m.label}</button>
+            <button type="button" onclick="window.__setDraftMarket('${m.id}')" class="min-h-[38px] py-2 px-1.5 rounded-lg border transition ${ui.draftMarket === m.id ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-ink'}">${m.label}</button>
           `).join('')}
         </div>
 
@@ -1489,7 +1529,7 @@ function renderBetModal() {
                         const isActive = ui.draftPick === cell.pick;
                         return `
                           <td class="py-1.5 px-1 text-center">
-                            <button data-pick="${esc(cell.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full py-1.5 px-1 rounded-md border font-semibold tabular-nums transition ${isActive ? 'rose-btn border-[#C8185D]' : 'bg-cream border-[#242E3D] text-[#E4E4E7] hover:border-[#C8185D]'}">
+                            <button type="button" data-pick="${esc(cell.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full min-h-[36px] py-1.5 px-1 rounded-md border font-semibold tabular-nums transition ${isActive ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-[#E4E4E7] hover:border-[#FFDF1B]'}">
                               ${cell.odds.toFixed(2)}
                             </button>
                           </td>
@@ -1504,7 +1544,7 @@ function renderBetModal() {
         })() : `
           <div class="space-y-2 mb-4 max-h-52 overflow-y-auto scrollbar-thin">
             ${opts.map(o => `
-              <button data-pick="${esc(o.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-medium">
+              <button type="button" data-pick="${esc(o.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-medium">
                 <span>${esc(o.label)}</span>
                 <span class="odds-val tabular-nums text-[#E4E4E7]">${o.odds.toFixed(2)}</span>
               </button>
@@ -1513,9 +1553,9 @@ function renderBetModal() {
         `}
 
         ${!isMatchStarted(match) ? `
-          <div class="flex rounded-xl bg-cream p-1 mb-3 border border-[#242E3D] text-xs font-bold">
-            <button type="button" onclick="window.__setBetModalComboMode(false)" class="flex-1 py-1.5 rounded-lg transition ${!ui.betModalComboMode ? 'rose-btn' : 'text-muted hover:text-ink'}">הימור רגיל</button>
-            <button type="button" onclick="window.__setBetModalComboMode(true)" class="flex-1 py-1.5 rounded-lg transition ${ui.betModalComboMode ? 'bg-[#10B981] text-[#0D1117] font-semibold' : 'text-muted hover:text-[#E4E4E7]'}">הוספה לקומבו</button>
+          <div class="flex rounded-xl bg-cream p-1 mb-3 border border-[#2F4553] text-xs font-bold gap-1">
+            <button type="button" onclick="window.__setBetModalComboMode(false)" class="flex-1 min-h-[38px] py-1.5 rounded-lg transition ${!ui.betModalComboMode ? 'rose-btn' : 'text-muted hover:text-ink'}">הימור רגיל</button>
+            <button type="button" onclick="window.__setBetModalComboMode(true)" class="flex-1 min-h-[38px] py-1.5 rounded-lg transition ${ui.betModalComboMode ? 'bg-[#10B981] text-[#0D1117] font-semibold' : 'text-muted hover:text-[#E4E4E7]'}">הוספה לקומבו</button>
           </div>
         ` : ''}
 
@@ -1528,35 +1568,35 @@ function renderBetModal() {
           <label class="block text-xs font-semibold text-muted mb-1.5">סכום השקעה מהקופה (₪)</label>
           <div class="flex flex-wrap gap-1.5 mb-2">
             ${[50, 100, 250, 500].map(amt => `
-              <button onclick="window.__setDraftStake(${amt})" class="px-3 py-1.5 rounded-lg bg-cream border border-[#242E3D] text-xs font-semibold text-ink hover:border-[#C8185D] tabular-nums">${amt} ₪</button>
+              <button type="button" onclick="window.__setDraftStake(${amt})" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-cream border border-[#2F4553] text-xs font-semibold text-ink hover:border-[#00E701] tabular-nums">${amt} ₪</button>
             `).join('')}
-            <button onclick="window.__setDraftStake(${maxAvailable})" class="px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/30 text-xs font-semibold text-[#E4E4E7]">All-In (${fmtMoney(maxAvailable)})</button>
+            <button type="button" onclick="window.__setDraftStake(${maxAvailable})" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/30 text-xs font-semibold text-[#E4E4E7]">All-In (${fmtMoney(maxAvailable)})</button>
           </div>
-          <input id="draft-stake-input" type="number" min="1" max="${maxAvailable}" value="${ui.draftStake}" oninput="window.__onStakeInput(this.value)" class="w-full rounded-lg bg-cream border border-[#242E3D] px-3 py-2 text-sm font-semibold text-ink tabular-nums focus:outline-none focus:border-[#C8185D]" />
+          <input id="draft-stake-input" type="number" inputmode="numeric" min="1" max="${maxAvailable}" value="${ui.draftStake}" oninput="window.__onStakeInput(this.value)" class="w-full min-h-[44px] rounded-lg bg-cream border border-[#2F4553] px-3 py-2 text-sm font-semibold text-ink tabular-nums focus:outline-none focus:border-[#00E701]" />
         </div>
 
         <div class="mb-4">
           <label class="block text-xs font-bold text-muted mb-1">עקיצה / טראש-טוק למשחק (ייחשף בשריקה)</label>
-          <input id="draft-trash-input" type="text" value="${esc(ui.draftTrash)}" oninput="ui.draftTrash=this.value" placeholder="למשל: באנקר של החיים, מי ששם תיקו לא מבין כדורגל" class="w-full rounded-lg bg-cream border border-[#242E3D] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#C8185D]" />
+          <input id="draft-trash-input" type="text" value="${esc(ui.draftTrash)}" oninput="ui.draftTrash=this.value" placeholder="למשל: באנקר של החיים, מי ששם תיקו לא מבין כדורגל" class="w-full min-h-[44px] rounded-lg bg-cream border border-[#2F4553] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
         </div>
 
-        <div class="rounded-lg bg-cream border border-[#242E3D] p-3 flex items-center justify-between mb-4 text-sm">
+        <div class="rounded-lg bg-cream border border-[#2F4553] p-3 flex items-center justify-between mb-4 text-sm">
           <span class="font-bold text-muted">זכייה צפויה:</span>
-          <span id="draft-potential-val" class="font-semibold text-emerald-300 tabular-nums text-base">${fmtMoney(potential)}</span>
+          <span id="draft-potential-val" class="font-bold text-[#00E701] tabular-nums text-base">${fmtMoney(potential)}</span>
         </div>
         `}
 
         ${ui.betModalComboMode ? `
-          <button type="button" onclick="window.__addToParlay()" class="w-full py-3 rounded-xl text-sm font-semibold bg-gradient-to-l from-[#10B981] to-[#059669] text-[#0D1117] shadow-md hover:opacity-95 transition">
+          <button type="button" onclick="window.__addToParlay()" class="w-full min-h-[46px] py-3 rounded-xl text-sm font-bold bg-gradient-to-l from-[#10B981] to-[#059669] text-[#0D1117] shadow-md hover:opacity-95 transition">
             + הוסף לטופס קומבו (${ui.parlayLegs.length} משחקים בטופס)
           </button>
         ` : `
           <div class="space-y-2">
-            <button onclick="window.__submitBet()" class="w-full rose-btn font-semibold py-3 rounded-xl text-sm">
+            <button type="button" onclick="window.__submitBet()" class="w-full min-h-[46px] rose-btn font-bold py-3 rounded-xl text-sm">
               ${existingBet ? 'עדכן הימור' : 'נעל ושלח הימור'}
             </button>
             ${!isMatchStarted(match) ? `
-              <button type="button" onclick="window.__addToParlay()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] hover:border-[#10B981] transition">
+              <button type="button" onclick="window.__addToParlay()" class="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-semibold bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] hover:border-[#10B981] transition">
                 + הוסף בחירה זו לטופס קומבו
               </button>
             ` : ''}
@@ -1565,6 +1605,7 @@ function renderBetModal() {
       </div>
     </div>
   `;
+  if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
 }
 
 
@@ -1777,26 +1818,27 @@ function renderRoundWrappedModal() {
   const root = document.getElementById('modal-root');
   if (!root) return;
   root.innerHTML = `
-    <div class="fixed inset-0 z-50 bg-[#030712]/85 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-md rounded-3xl bg-gradient-to-br ${slideThemes[slide]} border-2 p-5 shadow-2xl space-y-4">
+    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/85 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div class="w-full max-w-md modal-panel overflow-y-auto scrollbar-thin rounded-3xl bg-gradient-to-br ${slideThemes[slide]} border-2 p-5 shadow-2xl space-y-4">
         <div class="grid grid-cols-4 gap-1.5">
-          ${[0, 1, 2, 3].map(i => `<button type="button" onclick="window.__setWrappedSlide(${i})" class="h-1.5 rounded-full transition ${i <= slide ? 'bg-[#E4E4E7]' : 'bg-white/20'}"></button>`).join('')}
+          ${[0, 1, 2, 3].map(i => `<button type="button" onclick="window.__setWrappedSlide(${i})" aria-label="שקופית ${i + 1}" class="h-2 rounded-full transition ${i <= slide ? 'bg-[#E4E4E7]' : 'bg-white/20'}"></button>`).join('')}
         </div>
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-[#E4E4E7] tracking-wider">RISKSCORE WRAPPED</span>
-          <button type="button" onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold leading-none">&times;</button>
+          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
         </div>
         ${bodyHtml}
         <div class="flex items-center justify-between gap-2 pt-2">
-          <button type="button" onclick="window.__setWrappedSlide(${Math.max(0, slide - 1)})" ${slide === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-[#10161E]/80 border border-[#2B374A] text-xs font-semibold text-ink disabled:opacity-40">הקודם</button>
+          <button type="button" onclick="window.__setWrappedSlide(${Math.max(0, slide - 1)})" ${slide === 0 ? 'disabled' : ''} class="min-h-[42px] px-4 py-2 rounded-xl bg-[#10161E]/80 border border-[#2B374A] text-xs font-semibold text-ink disabled:opacity-40">הקודם</button>
           <span class="text-[11px] font-bold text-muted">${slide + 1} / 4</span>
           ${slide < 3
-            ? `<button type="button" onclick="window.__setWrappedSlide(${slide + 1})" class="rose-btn px-5 py-2 rounded-xl text-xs font-semibold">הבא ←</button>`
-            : `<button type="button" onclick="window.__closeModal()" class="rose-btn px-5 py-2 rounded-xl text-xs font-semibold">סגור ✓</button>`}
+            ? `<button type="button" onclick="window.__setWrappedSlide(${slide + 1})" class="rose-btn min-h-[42px] px-5 py-2 rounded-xl text-xs font-semibold">הבא ←</button>`
+            : `<button type="button" onclick="window.__closeModal()" class="rose-btn min-h-[42px] px-5 py-2 rounded-xl text-xs font-semibold">סגור ✓</button>`}
         </div>
       </div>
     </div>
   `;
+  if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
 }
 
 function openMemberProfileModal(uid) {
@@ -1806,17 +1848,17 @@ function openMemberProfileModal(uid) {
   const badges = getMemberBadges(m);
   const root = document.getElementById('modal-root');
   root.innerHTML = `
-    <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="card-surface rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-[#10B981]/35 max-h-[88vh] max-h-[88dvh] overflow-y-auto scrollbar-thin">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-3">
-            ${renderAvatar(m, 'w-12 h-12 text-xl')}
-            <div>
-              <h3 class="text-lg font-semibold text-ink">${esc(m.name)}</h3>
-              <div class="text-xs font-bold text-[#E4E4E7]">${getPlayerRank(m)} • קופה: ${fmtMoney(m.balance)}</div>
+    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div class="card-surface modal-panel rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-[#10B981]/35 overflow-y-auto scrollbar-thin">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-3 min-w-0">
+            ${renderAvatar(m, 'w-12 h-12 text-xl shrink-0')}
+            <div class="min-w-0">
+              <h3 class="text-lg font-bold text-ink truncate">${esc(m.name)}</h3>
+              <div class="text-xs font-bold text-[#E4E4E7] truncate">${getPlayerRank(m)} • קופה: ${fmtMoney(m.balance)}</div>
             </div>
           </div>
-          <button type="button" onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
         </div>
         ${badges.length ? `
           <div class="flex flex-wrap gap-1.5 mb-4">
@@ -1862,6 +1904,7 @@ function openMemberProfileModal(uid) {
       </div>
     </div>
   `;
+  if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
 }
 
 function renderLiveTicker() {
@@ -1989,37 +2032,37 @@ function renderPortfolioTab(member) {
       <!-- Top 2 Polymarket-Style Cards -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- Portfolio Balance Card -->
-        <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-4">
-          <div class="flex items-start justify-between gap-3">
+        <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
               <div class="flex items-center gap-2 text-xs font-bold text-muted">
                 <span>התיק שלי</span>
-                <button type="button" onclick="window.__togglePortfolioHide()" class="hover:text-ink" title="הסתר/הצג יתרה">${hide ? '🙈' : '👁️'}</button>
+                <button type="button" onclick="window.__togglePortfolioHide()" aria-label="הסתר או הצג יתרה" class="hover:text-ink px-1 py-0.5">${hide ? '🙈' : '👁️'}</button>
               </div>
               <div class="text-3xl sm:text-4xl font-semibold text-ink tabular-nums mt-1">${maskVal(totalPortfolio)}</div>
               <div class="text-xs font-bold mt-1 ${dayPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'} tabular-nums">
                 ${dayPnl >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(Math.round(dayPnl))} (${dayPnl >= 0 ? '+' : ''}${dayPct}%) <span class="text-muted">ב-24 השעות האחרונות</span>
               </div>
             </div>
-            <div class="text-left">
+            <div class="sm:text-left pt-2 sm:pt-0 border-t sm:border-t-0 border-[#242E3D]">
               <div class="text-xs font-bold text-muted">זמין להימור</div>
               <div class="text-xl sm:text-2xl font-semibold text-[#E4E4E7] tabular-nums mt-0.5">${maskVal(availableCash)}</div>
               <div class="text-[11px] font-bold text-muted mt-1">בפוזיציות פתוחות: ${maskVal(Math.round(openValue))}</div>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2.5 pt-2">
-            <button type="button" onclick="window.__openBailout()" class="gold-btn py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+            <button type="button" onclick="window.__openBailout()" class="gold-btn min-h-[44px] py-2.5 px-3 sm:px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
               <span>⬇️</span><span>בקש טעינה</span>
             </button>
-            <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="py-2.5 px-4 rounded-xl bg-[#10161E] border border-[#2B374A] text-ink text-xs font-semibold hover:border-[#10B981]/50 flex items-center justify-center gap-1.5">
+            <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="min-h-[44px] py-2.5 px-3 sm:px-4 rounded-xl bg-[#10161E] border border-[#2B374A] text-ink text-xs font-semibold hover:border-[#10B981]/50 flex items-center justify-center gap-1.5">
               <span>⬆️</span><span>תנועות קופה</span>
             </button>
           </div>
         </div>
 
         <!-- Profit / Loss Chart Card -->
-        <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-3">
-          <div class="flex items-start justify-between gap-2">
+        <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-1.5 text-xs font-bold text-muted">
                 <span class="w-2 h-2 rounded-full ${rangePnl >= 0 ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
@@ -2031,7 +2074,7 @@ function renderPortfolioTab(member) {
             </div>
             <div class="flex items-center gap-1 bg-[#10161E] border border-[#242E3D] rounded-xl p-1 text-[11px] font-semibold">
               ${['1D', '1W', '1M', 'ALL'].map(rng => `
-                <button type="button" onclick="window.__setPortfolioRange('${rng}')" class="px-2.5 py-1 rounded-lg transition ${ui.portfolioRange === rng ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">${rng}</button>
+                <button type="button" onclick="window.__setPortfolioRange('${rng}')" class="min-h-[32px] px-2.5 py-1 rounded-lg transition ${ui.portfolioRange === rng ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">${rng}</button>
               `).join('')}
             </div>
           </div>
@@ -2044,12 +2087,12 @@ function renderPortfolioTab(member) {
       <!-- Bottom Positions / Open / History Table -->
       <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-1.5 bg-[#10161E] border border-[#242E3D] rounded-xl p-1 text-xs font-semibold w-fit">
-            <button type="button" onclick="window.__setPortfolioSubTab('open')" class="px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'open' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">פוזיציות פתוחות (${openBets.length})</button>
-            <button type="button" onclick="window.__setPortfolioSubTab('history')" class="px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'history' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">היסטוריה (${settledBets.length})</button>
-            <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'ledger' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">תנועות (${myLedger.length})</button>
+          <div class="flex items-center gap-1.5 bg-[#10161E] border border-[#242E3D] rounded-xl p-1 text-xs font-semibold w-full sm:w-fit overflow-x-auto touch-scroll-x scrollbar-thin">
+            <button type="button" onclick="window.__setPortfolioSubTab('open')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'open' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">פוזיציות פתוחות (${openBets.length})</button>
+            <button type="button" onclick="window.__setPortfolioSubTab('history')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'history' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">היסטוריה (${settledBets.length})</button>
+            <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'ledger' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">תנועות (${myLedger.length})</button>
           </div>
-          <input type="text" value="${esc(ui.portfolioSearch || '')}" oninput="window.__onPortfolioSearch(this.value)" placeholder="חיפוש משחק או שוק..." class="w-full sm:w-64 rounded-xl bg-[#10161E] border border-[#2B374A] px-3.5 py-2 text-xs font-bold text-ink" />
+          <input type="text" value="${esc(ui.portfolioSearch || '')}" oninput="window.__onPortfolioSearch(this.value)" placeholder="חיפוש משחק או שוק..." class="w-full sm:w-64 min-h-[42px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3.5 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
         </div>
 
         ${ui.portfolioSubTab === 'ledger' ? `
@@ -2803,7 +2846,7 @@ function renderTournamentTab(member) {
       <!-- Bracket Overview -->
       <div class="card-surface rounded-2xl p-4 space-y-3">
         <h3 class="text-sm font-semibold text-[#E4E4E7]">עץ הנוקאאוט</h3>
-        <div class="grid grid-cols-1 md:grid-cols-${Math.min(3, Math.max(1, trn.stages.length))} gap-3">
+        <div class="grid grid-cols-1 ${['md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][Math.min(2, Math.max(0, trn.stages.length - 1))]} gap-3">
           ${trn.stages.map((st, sIdx) => {
             const stMatches = getStageMatches(st);
             return `
@@ -3153,18 +3196,18 @@ function renderChatTab(member) {
   const replyUser = replyTarget ? state.members.find(u => u.uid === replyTarget.uid) : null;
 
   return `
-    <div class="card-surface rounded-2xl flex flex-col h-[72vh] h-[72dvh] min-h-[400px]">
-      <div class="p-4 border-b border-[#242E3D] flex flex-wrap items-center justify-between gap-2">
+    <div class="card-surface rounded-2xl flex flex-col h-[calc(100dvh-11.75rem)] sm:h-[calc(100dvh-9.5rem)] min-h-[380px] max-h-[780px]">
+      <div class="p-3.5 sm:p-4 border-b border-[#242E3D] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-semibold text-ink">צ׳אט הטראש-טוק של הליגה</h2>
+          <h2 class="text-base sm:text-lg font-bold text-ink">צ׳אט הטראש-טוק של הליגה</h2>
           <p class="text-xs text-muted font-bold">יורדים אחד על השני, מצטטים ומתייגים חברים (@שם)</p>
         </div>
-        <button type="button" onclick="window.__cycleChatMute()" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${ui.chatMuteMode === 'all' ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : ui.chatMuteMode === 'mentions' ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#F4F4F5]' : 'bg-rose-500/15 border-rose-500/35 text-rose-300'}">
+        <button type="button" onclick="window.__cycleChatMute()" class="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${ui.chatMuteMode === 'all' ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : ui.chatMuteMode === 'mentions' ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#F4F4F5]' : 'bg-rose-500/15 border-rose-500/35 text-rose-300'}">
           ${ui.chatMuteMode === 'all' ? '🔔 התראות: הכל' : ui.chatMuteMode === 'mentions' ? '📣 מושתק (חוץ מתיוג @)' : '🔇 מושתק לגמרי'}
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin bg-[#151B24]/60">
+      <div class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 scrollbar-thin bg-[#151B24]/60">
         ${state.chatMessages.map(msg => {
           const u = state.members.find(x => x.uid === msg.uid);
           const isMe = msg.uid === member.uid;
@@ -3172,16 +3215,16 @@ function renderChatTab(member) {
           const quotedUser = quoted ? state.members.find(x => x.uid === quoted.uid) : null;
           return `
             <div class="flex ${isMe ? 'justify-start' : 'justify-end'}">
-              <div class="max-w-[85%] sm:max-w-[70%] rounded-xl p-3 ${isMe ? 'bg-[#1B2330] border border-[#10B981]/30' : 'bg-[#1B2330] border border-[#242E3D]'}">
+              <div class="max-w-[88%] sm:max-w-[70%] rounded-xl p-3 ${isMe ? 'bg-[#1B2330] border border-[#10B981]/30' : 'bg-[#1B2330] border border-[#242E3D]'}">
                 <div class="flex items-center justify-between gap-3 mb-1">
                   <div class="flex items-center gap-1.5">
                     ${renderAvatar(u, 'w-5 h-5 text-[10px]')}
                     <span class="text-xs font-semibold ${isMe ? 'text-[#E4E4E7]' : 'text-ink'}">${esc(u ? u.name : 'שחקן')}</span>
                   </div>
-                  <button onclick="window.__replyChat('${msg.id}')" class="text-[10px] font-bold text-muted hover:text-[#E4E4E7]">צטט ↩</button>
+                  <button type="button" onclick="window.__replyChat('${msg.id}')" class="text-[11px] font-bold text-muted hover:text-[#E4E4E7] py-0.5 px-1">צטט ↩</button>
                 </div>
                 ${quoted ? `
-                  <div class="text-[11px] bg-cream border-r-2 border-[#C8185D] pr-2 py-1 mb-1.5 text-muted rounded">
+                  <div class="text-[11px] bg-cream border-r-2 border-[#00E701] pr-2 py-1 mb-1.5 text-muted rounded">
                     <span class="font-bold text-ink">${esc(quotedUser ? quotedUser.name : '')}:</span> ${esc(quoted.text)}
                   </div>
                 ` : ''}
@@ -3189,7 +3232,7 @@ function renderChatTab(member) {
                 <div class="flex items-center gap-1 mt-2">
                   ${['🔥', '😂', '💀', '🤡'].map(em => {
                     const c = (msg.reactions && msg.reactions[em]) ? msg.reactions[em].length : 0;
-                    return `<button onclick="window.__react('chat', '${msg.id}', '${em}')" class="px-1.5 py-0.5 rounded bg-cream border border-[#242E3D] hover:border-[#C8185D] text-[11px] font-bold">${em}${c > 0 ? c : ''}</button>`;
+                    return `<button type="button" onclick="window.__react('chat', '${msg.id}', '${em}')" class="min-w-[30px] min-h-[28px] px-1.5 py-0.5 rounded bg-cream border border-[#2F4553] hover:border-[#00E701] text-[11px] font-bold">${em}${c > 0 ? c : ''}</button>`;
                   }).join('')}
                 </div>
               </div>
@@ -3200,25 +3243,25 @@ function renderChatTab(member) {
 
       <div class="p-3 border-t border-[#242E3D] bg-[#1B2330] rounded-b-2xl space-y-2">
         ${replyTarget ? `
-          <div class="flex items-center justify-between bg-cream rounded px-3 py-1.5 text-xs text-ink border border-[#242E3D]">
-            <span>מצטט את <strong>${esc(replyUser ? replyUser.name : '')}</strong>: "${esc(replyTarget.text.slice(0, 45))}"</span>
-            <button onclick="window.__replyChat(null)" class="text-rose-300 font-semibold">&times;</button>
+          <div class="flex items-center justify-between gap-2 bg-cream rounded-lg px-3 py-1.5 text-xs text-ink border border-[#2F4553]">
+            <span class="truncate">מצטט את <strong>${esc(replyUser ? replyUser.name : '')}</strong>: "${esc(replyTarget.text.slice(0, 45))}"</span>
+            <button type="button" onclick="window.__replyChat(null)" aria-label="בטל ציטוט" class="w-7 h-7 flex items-center justify-center text-rose-300 font-semibold shrink-0">&times;</button>
           </div>
         ` : ''}
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-          <span class="text-[10px] font-semibold text-muted whitespace-nowrap">תייג:</span>
+        <div class="flex items-center gap-1.5 overflow-x-auto touch-scroll-x pb-1 scrollbar-thin">
+          <span class="text-[10px] font-semibold text-muted whitespace-nowrap shrink-0">תייג:</span>
           ${state.members.filter(u => u.status === 'approved' && u.uid !== member.uid).map(u => `
-            <button type="button" data-mention="${esc(u.name)}" onclick="window.__insertMention(this.dataset.mention)" class="px-2 py-0.5 rounded-full bg-[#1B2330] border border-[#10B981]/30 text-[11px] font-semibold text-[#E4E4E7] whitespace-nowrap hover:border-[#10B981]">@${esc(String(u.name || '').split(/[\s(]+/)[0])}</button>
+            <button type="button" data-mention="${esc(u.name)}" onclick="window.__insertMention(this.dataset.mention)" class="shrink-0 min-h-[30px] px-2.5 py-0.5 rounded-full bg-[#1B2330] border border-[#10B981]/30 text-[11px] font-semibold text-[#E4E4E7] whitespace-nowrap hover:border-[#10B981]">@${esc(String(u.name || '').split(/[\s(]+/)[0])}</button>
           `).join('')}
         </div>
-        <div class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+        <div class="flex gap-1.5 overflow-x-auto touch-scroll-x pb-1 scrollbar-thin">
           ${QUICK_ROASTS.map(r => `
-            <button onclick="window.__quickRoast('${esc(r)}')" class="px-2.5 py-1 rounded-full bg-cream border border-[#242E3D] text-[11px] font-bold text-ink whitespace-nowrap hover:border-[#C8185D]">${esc(r)}</button>
+            <button type="button" onclick="window.__quickRoast('${esc(r)}')" class="shrink-0 min-h-[32px] px-2.5 py-1 rounded-full bg-cream border border-[#2F4553] text-[11px] font-bold text-ink whitespace-nowrap hover:border-[#00E701]">${esc(r)}</button>
           `).join('')}
         </div>
         <div class="flex gap-2">
-          <input id="chat-input" type="text" placeholder="זרוק עקיצה לצ׳אט..." onkeydown="if(event.key==='Enter') window.__sendChat()" class="flex-1 rounded-xl bg-cream border border-[#242E3D] px-3 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-[#C8185D]" />
-          <button onclick="window.__sendChat()" class="px-5 py-2.5 rounded-xl rose-btn font-semibold text-sm">שלח</button>
+          <input id="chat-input" type="text" placeholder="זרוק עקיצה לצ׳אט..." onkeydown="if(event.key==='Enter') window.__sendChat()" class="flex-1 min-w-0 min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3 py-2.5 text-sm font-bold text-ink focus:outline-none focus:border-[#00E701]" />
+          <button type="button" onclick="window.__sendChat()" class="min-h-[44px] px-5 py-2.5 rounded-xl rose-btn font-bold text-sm shrink-0">שלח</button>
         </div>
       </div>
     </div>
@@ -3348,13 +3391,13 @@ function renderAdminTab() {
         ${ui.confirmRemoveUid ? (() => {
           const target = state.members.find(x => x.uid === ui.confirmRemoveUid);
           return `
-            <div class="fixed inset-0 z-50 bg-[#030712]/75 backdrop-blur-xs flex items-center justify-center p-4">
-              <div class="card-surface rounded-xl max-w-sm w-full p-5 text-center space-y-4 shadow-xl">
+            <div onclick="if(event.target===this) window.__cancelRemoveMember()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true">
+              <div class="card-surface rounded-2xl max-w-sm w-full p-5 text-center space-y-4 shadow-xl">
                 <h4 class="text-base font-semibold text-ink">להסיר את ${esc(target ? target.name : 'השחקן')} מהליגה?</h4>
                 <p class="text-xs text-muted font-bold">השחקן יוסר מרשימת חברי הליגה ולא יוכל להמר עד שיאושר מחדש.</p>
                 <div class="flex gap-2">
-                  <button onclick="window.__confirmRemoveMember()" class="flex-1 py-2.5 rounded-lg bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800">כן, הסר שחקן</button>
-                  <button onclick="window.__cancelRemoveMember()" class="flex-1 py-2.5 rounded-lg bg-cream border border-[#242E3D] text-ink text-xs font-bold">ביטול</button>
+                  <button type="button" onclick="window.__confirmRemoveMember()" class="flex-1 min-h-[44px] py-2.5 rounded-lg bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800">כן, הסר שחקן</button>
+                  <button type="button" onclick="window.__cancelRemoveMember()" class="flex-1 min-h-[44px] py-2.5 rounded-lg bg-cream border border-[#242E3D] text-ink text-xs font-bold">ביטול</button>
                 </div>
               </div>
             </div>
@@ -3624,12 +3667,13 @@ function createNewLeague(nameInput, enabledLeaguesInput) {
 function renderLeagueModal() {
   if (!ui.leagueModalOpen) return '';
   const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
+  const canCreate = isSuperAdmin();
   return `
-    <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div class="card-surface rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-[#10B981]/40">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-semibold text-ink">ליגות פרטיות — יצירה והצטרפות</h3>
-          <button onclick="window.__closeLeagueModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+    <div onclick="if(event.target===this) window.__closeLeagueModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div class="card-surface modal-panel rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-2xl border border-[#10B981]/40 overflow-y-auto scrollbar-thin">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base sm:text-lg font-bold text-ink">${canCreate ? 'ליגות פרטיות — יצירה והצטרפות' : 'ליגות פרטיות — מעבר והצטרפות'}</h3>
+          <button type="button" onclick="window.__closeLeagueModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
         </div>
 
         <div class="space-y-1.5">
@@ -3638,41 +3682,41 @@ function renderLeagueModal() {
             ${getMyLeagues().map(lg => {
               const isActive = lg.id === LEAGUE_ID;
               return `
-                <button onclick="window.__switchLeague('${esc(lg.id)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-right transition ${isActive ? 'bg-[#10B981]/15 border-[#10B981] text-[#F4F4F5]' : 'bg-[#10161E] border-[#242E3D] text-ink hover:border-[#10B981]/50'}">
+                <button type="button" onclick="window.__switchLeague('${esc(lg.id)}')" class="w-full min-h-[48px] flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-right transition ${isActive ? 'bg-[#10B981]/15 border-[#10B981] text-[#F4F4F5]' : 'bg-[#10161E] border-[#242E3D] text-ink hover:border-[#10B981]/50'}">
                   <div class="min-w-0">
                     <div class="text-xs font-semibold truncate">${esc(lg.name)}</div>
                     <div class="text-[10px] text-muted font-bold tabular-nums">${esc(lg.id)}</div>
                   </div>
-                  <span class="text-[11px] font-semibold shrink-0 ${isActive ? 'text-[#E4E4E7]' : 'text-muted'}">${isActive ? 'פעילה ✓' : 'עבור →'}</span>
+                  <span class="text-[11px] font-semibold shrink-0 ${isActive ? 'text-[#00E701]' : 'text-muted'}">${isActive ? 'פעילה ✓' : 'עבור →'}</span>
                 </button>
               `;
             }).join('')}
           </div>
         </div>
 
-        <div class="bet-tray rounded-xl p-3 space-y-1.5">
+        <div class="bet-tray rounded-xl p-3 space-y-2">
           <div class="text-xs font-bold text-muted">הליגה הפעילה כרגע: <strong class="text-[#E4E4E7]">${esc(state.leagueName || 'ליגת החבר׳ה')}</strong></div>
-          <div class="flex items-center gap-2">
-            <input type="text" readonly value="${esc(inviteUrl)}" class="flex-1 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2.5 py-1.5 text-[11px] font-bold text-ink" dir="ltr" />
-            <button onclick="window.__copyInvite()" class="px-3 py-1.5 rounded-lg rose-btn text-xs font-semibold shrink-0">העתק</button>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input type="text" readonly value="${esc(inviteUrl)}" onclick="this.select()" class="flex-1 min-w-0 min-h-[44px] rounded-xl bg-[#1B2330] border border-[#2F4553] px-3 py-2 text-xs font-bold text-ink" dir="ltr" />
+            <button type="button" onclick="window.__copyInvite()" class="min-h-[44px] px-4 py-2 rounded-xl rose-btn text-xs font-bold shrink-0">העתק קישור</button>
           </div>
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 pt-0.5">
             <div class="text-[11px] text-muted font-bold">קוד ליגה: <span class="text-ink font-semibold tabular-nums">${esc(LEAGUE_ID)}</span></div>
-            ${isSuperAdmin() && LEAGUE_ID !== DEFAULT_LEAGUE_ID ? (
+            ${canCreate && LEAGUE_ID !== DEFAULT_LEAGUE_ID ? (
               ui.confirmDeleteLeague
                 ? `<div class="flex items-center gap-1.5">
-                     <button onclick="window.__deleteCurrentLeague()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold">אשר מחיקה</button>
-                     <button onclick="window.__cancelDeleteLeague()" class="px-2 py-1 rounded-lg bg-[#1B2330] text-muted text-[11px] font-bold">ביטול</button>
+                     <button type="button" onclick="window.__deleteCurrentLeague()" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold">אשר מחיקה</button>
+                     <button type="button" onclick="window.__cancelDeleteLeague()" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#1B2330] text-muted text-[11px] font-bold">ביטול</button>
                    </div>`
-                : `<button onclick="window.__askDeleteLeague()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11px] font-semibold hover:bg-rose-500/25">מחק ליגה</button>`
+                : `<button type="button" onclick="window.__askDeleteLeague()" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11px] font-semibold hover:bg-rose-500/25">מחק ליגה</button>`
             ) : ''}
           </div>
         </div>
 
-        ${isSuperAdmin() ? `
+        ${canCreate ? `
           <div class="border-t border-[#242E3D] pt-3 space-y-2.5">
             <div class="text-xs font-semibold text-[#E4E4E7]">צור ליגה חדשה</div>
-            <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full rounded-xl bg-[#10161E] border border-[#2B374A] px-3 py-2 text-xs font-bold text-ink" />
+            <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full min-h-[44px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
             <div class="space-y-1.5">
               <div class="text-[11px] font-bold text-muted">בחר אילו ליגות יהיו פתוחות להימור:</div>
               <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
@@ -3688,23 +3732,23 @@ function renderLeagueModal() {
                   { id: 'efl_cup', label: 'גביע הליגה' },
                   { id: 'fa_cup', label: 'FA Cup' }
                 ].map(opt => `
-                  <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-[#10161E] border border-[#242E3D] hover:border-[#10B981]/50 cursor-pointer select-none">
-                    <input type="checkbox" value="${opt.id}" checked class="new-league-cb accent-[#10B981] w-4 h-4 rounded" />
-                    ${renderLeagueIcon(opt.id, 'w-4 h-4')}
+                  <label class="flex items-center gap-2 min-h-[40px] px-2.5 py-2 rounded-xl bg-[#10161E] border border-[#242E3D] hover:border-[#10B981]/50 cursor-pointer select-none">
+                    <input type="checkbox" value="${opt.id}" checked class="new-league-cb accent-[#10B981] w-4 h-4 rounded shrink-0" />
+                    ${renderLeagueIcon(opt.id, 'w-4 h-4 shrink-0')}
                     <span class="truncate">${opt.label}</span>
                   </label>
                 `).join('')}
               </div>
             </div>
-            <button onclick="window.__submitCreateLeague()" class="rose-btn w-full py-2.5 rounded-xl text-xs font-semibold">צור ליגה וקבל קישור הזמנה</button>
+            <button type="button" onclick="window.__submitCreateLeague()" class="rose-btn w-full min-h-[46px] py-2.5 rounded-xl text-xs font-bold">צור ליגה וקבל קישור הזמנה</button>
           </div>
         ` : ''}
 
         <div class="border-t border-[#242E3D] pt-3 space-y-2">
           <div class="text-xs font-semibold text-ink">הצטרף לליגה קיימת</div>
-          <div class="flex items-center gap-2">
-            <input id="join-league-input" type="text" placeholder="הדבק קוד ליגה או קישור הזמנה" class="flex-1 rounded-xl bg-[#10161E] border border-[#2B374A] px-3 py-2 text-xs font-bold text-ink" dir="ltr" />
-            <button onclick="window.__switchLeague(document.getElementById('join-league-input').value)" class="px-4 py-2 rounded-xl bg-[#1B2330] border border-[#10B981]/50 text-[#E4E4E7] text-xs font-semibold hover:bg-[#1E355E]">הצטרף</button>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input id="join-league-input" type="text" placeholder="קוד ליגה או קישור הזמנה" class="flex-1 min-w-0 min-h-[44px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" dir="ltr" />
+            <button type="button" onclick="window.__switchLeague(document.getElementById('join-league-input').value)" class="min-h-[44px] px-5 py-2 rounded-xl bg-[#1B2330] border border-[#10B981]/50 text-[#E4E4E7] text-xs font-bold hover:bg-[#1E355E] shrink-0">הצטרף</button>
           </div>
         </div>
       </div>
@@ -3882,26 +3926,31 @@ function render() {
   if (!app) return;
 
   if (ui.authLoading) {
-    app.innerHTML = `<div class="min-h-screen flex items-center justify-center text-[#E4E4E7] font-semibold text-lg bg-cream">טוען את RiskScore...</div>`;
+    app.innerHTML = `<div class="min-h-screen min-h-[100dvh] flex items-center justify-center text-[#E4E4E7] font-semibold text-lg bg-cream">טוען את RiskScore...</div>`;
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     return;
   }
 
   if (!ui.currentUser) {
     app.innerHTML = renderAuthScreen() + renderLeagueModal();
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     return;
   }
 
   const member = ensureUserRecord(ui.currentUser);
   if (!member) {
-    app.innerHTML = `<div class="min-h-screen flex items-center justify-center text-[#E4E4E7] font-semibold text-lg bg-cream">טוען נתוני ליגה...</div>`;
+    app.innerHTML = `<div class="min-h-screen min-h-[100dvh] flex items-center justify-center text-[#E4E4E7] font-semibold text-lg bg-cream">טוען נתוני ליגה...</div>`;
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     return;
   }
   if (member.status !== 'approved' && !isAdminUser()) {
     app.innerHTML = renderPendingScreen(member);
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     return;
   }
   if (needsNotificationGate()) {
     app.innerHTML = renderNotificationGate(member);
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     return;
   }
   checkAndGrantSafetyAllowance(member);
@@ -3918,18 +3967,23 @@ function render() {
   else if (ui.tab === 'admin') content = renderAdminTab();
   else content = renderDashboard(member);
 
+  const navItems = getNavItems(member);
   const totalBadges = (ui.unreadChatCount || 0) + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
   document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore — הודעה חדשה` : 'RiskScore — זירת הניחושים של החברים 2026/27';
 
   app.innerHTML = `
     ${renderHeader(member)}
-    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 pb-24 sm:pb-16">
-      ${content}
-    </main>
+    <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 pb-[calc(5.5rem+var(--safe-bottom))] sm:pb-16 xl:flex xl:items-start xl:gap-5">
+      ${renderDesktopSidebar(member, navItems)}
+      <main class="flex-1 min-w-0">
+        ${content}
+      </main>
+    </div>
     ${renderParlayBar(member)}
     ${renderMobileBottomNav(member)}
     ${renderLeagueModal()}
   `;
+  if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
 }
 
 // Global Window Bindings for Event Handlers

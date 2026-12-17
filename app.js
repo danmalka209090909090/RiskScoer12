@@ -1114,7 +1114,7 @@ async function handleGoogleLogin() {
   try {
     await fbAuthMod.signInWithPopup(auth, provider);
   } catch (err) {
-    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
+    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request' || err.code === 'auth/operation-not-supported-in-this-environment')) {
       try { await fbAuthMod.signInWithRedirect(auth, provider); } catch (e2) { showToast('שגיאת התחברות: ' + (e2.code || e2.message || ''), 'red'); }
     } else if (err && err.code === 'auth/unauthorized-domain') {
       showToast('הדומיין הזה לא מאושר ב-Firebase (הוסף אותו ב-Authorized Domains)', 'red');
@@ -1264,10 +1264,20 @@ function openBetModal(matchId, comboMode = false) {
   renderBetModal();
 }
 
+function syncBodyScrollLock() {
+  try {
+    const modalRoot = document.getElementById('modal-root');
+    const hasModal = Boolean(modalRoot && modalRoot.children && modalRoot.children.length > 0);
+    const shouldLock = hasModal || Boolean(ui && (ui.sidebarOpen || ui.leagueModalOpen || ui.confirmRemoveUid));
+    document.body.classList.toggle('modal-open', shouldLock);
+  } catch (e) {}
+}
+
 function closeBetModal() {
   ui.selectedBetMatchId = null;
   const root = document.getElementById('modal-root');
   if (root) root.innerHTML = '';
+  syncBodyScrollLock();
 }
 
 function poissonAtLeast(lambda, k) {
@@ -1925,11 +1935,11 @@ function openH2HModal(matchId) {
   ui.h2hMatchId = matchId;
   const root = document.getElementById('modal-root');
   root.innerHTML = `
-    <div class="fixed inset-0 z-50 bg-[#030712]/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="card-surface rounded-2xl max-w-md w-full p-5 shadow-2xl border border-[#10B981]/35">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-semibold text-ink">⚔️ אתגר ראש בראש (H2H)</h3>
-          <button type="button" onclick="window.__closeModal()" class="text-muted hover:text-ink text-2xl font-bold">&times;</button>
+    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div class="card-surface modal-panel rounded-2xl max-w-md w-full p-4 sm:p-5 overflow-y-auto scrollbar-thin shadow-2xl border border-[#10B981]/35">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-base sm:text-lg font-bold text-ink">⚔️ אתגר ראש בראש (H2H)</h3>
+          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
         </div>
         <div class="bg-[#10161E] border border-[#242E3D] rounded-xl p-3 mb-4 text-center">
           <div class="text-[11px] font-bold text-[#E4E4E7] mb-1">${esc(getMatchDateLabel(match))}</div>
@@ -1939,7 +1949,7 @@ function openH2HModal(matchId) {
         <div class="space-y-3.5">
           <div>
             <label class="block text-xs font-medium text-muted mb-1">בחר חבר לאתגר</label>
-            <select id="h2h-opponent" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3 py-2.5 text-sm font-bold text-ink">
+            <select id="h2h-opponent" class="w-full min-h-[44px] rounded-xl bg-cream border border-[#242E3D] px-3 py-2.5 text-sm font-bold text-ink">
               ${opponents.map(o => `<option value="${esc(o.uid)}">${esc(o.avatar || '⚽')} ${esc(o.name)} (קופה: ${fmtMoney(o.balance)})</option>`).join('')}
             </select>
           </div>
@@ -1948,39 +1958,40 @@ function openH2HModal(matchId) {
             <div class="grid grid-cols-3 gap-2">
               <label class="cursor-pointer">
                 <input type="radio" name="h2h-pick" value="1" checked class="peer hidden" />
-                <div class="peer-checked:bg-[#10B981] peer-checked:text-[#0D1117] peer-checked:border-[#10B981] bg-cream border border-[#242E3D] rounded-xl py-2 text-center text-xs font-semibold text-ink transition">1 (${esc(match.home)})</div>
+                <div class="peer-checked:bg-[#10B981] peer-checked:text-[#0D1117] peer-checked:border-[#10B981] bg-cream border border-[#242E3D] rounded-xl min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center text-xs font-semibold text-ink transition truncate">1 (${esc(match.home)})</div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="h2h-pick" value="X" class="peer hidden" />
-                <div class="peer-checked:bg-[#10B981] peer-checked:text-[#0D1117] peer-checked:border-[#10B981] bg-cream border border-[#242E3D] rounded-xl py-2 text-center text-xs font-semibold text-ink transition">X (תיקו)</div>
+                <div class="peer-checked:bg-[#10B981] peer-checked:text-[#0D1117] peer-checked:border-[#10B981] bg-cream border border-[#242E3D] rounded-xl min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center text-xs font-semibold text-ink transition">X (תיקו)</div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="h2h-pick" value="2" class="peer hidden" />
-                <div class="peer-checked:bg-[#10B981] peer-checked:text-[#0D1117] peer-checked:border-[#10B981] bg-cream border border-[#242E3D] rounded-xl py-2 text-center text-xs font-semibold text-ink transition">2 (${esc(match.away)})</div>
+                <div class="peer-checked:bg-[#10B981] peer-checked:text-[#0D1117] peer-checked:border-[#10B981] bg-cream border border-[#242E3D] rounded-xl min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center text-xs font-semibold text-ink transition truncate">2 (${esc(match.away)})</div>
               </label>
             </div>
           </div>
           <div>
             <label class="block text-xs font-medium text-muted mb-1">הצעת סכום פותחת (₪) — יתרה שלך: ${fmtMoney(member.balance)}</label>
-            <div class="flex gap-1.5 mb-2">
+            <div class="grid grid-cols-4 gap-1.5 mb-2">
               ${[50, 100, 200, 500].map(amt => `
-                <button type="button" onclick="document.getElementById('h2h-stake').value=${amt}" class="flex-1 py-1.5 rounded-lg bg-cream border border-[#242E3D] text-xs font-semibold text-ink hover:border-[#10B981]">${amt} ₪</button>
+                <button type="button" onclick="document.getElementById('h2h-stake').value=${amt}" class="min-h-[38px] py-1.5 rounded-lg bg-cream border border-[#242E3D] text-xs font-semibold text-ink hover:border-[#10B981]">${amt} ₪</button>
               `).join('')}
             </div>
-            <input id="h2h-stake" type="number" min="10" max="${Math.max(10, member.balance)}" value="${Math.min(100, Math.max(10, member.balance))}" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3 py-2 text-sm font-semibold text-ink tabular-nums" />
+            <input id="h2h-stake" type="number" inputmode="numeric" min="10" max="${Math.max(10, member.balance)}" value="${Math.min(100, Math.max(10, member.balance))}" class="w-full min-h-[44px] rounded-xl bg-cream border border-[#242E3D] px-3 py-2 text-sm font-semibold text-ink tabular-nums" />
           </div>
           <div>
             <label class="block text-xs font-medium text-muted mb-1">הודעה לחבר (אופציונלי)</label>
-            <input id="h2h-note" type="text" maxlength="90" placeholder="למשל: 100 ₪ שמכבי מנצחת — אתה לוקח?" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3 py-2 text-xs font-bold text-ink" />
+            <input id="h2h-note" type="text" maxlength="90" placeholder="למשל: 100 ₪ שמכבי מנצחת — אתה לוקח?" class="w-full min-h-[44px] rounded-xl bg-cream border border-[#242E3D] px-3 py-2 text-xs font-bold text-ink" />
           </div>
         </div>
         <div class="flex gap-2 mt-5">
-          <button type="button" onclick="window.__submitH2H()" class="flex-1 rose-btn font-semibold py-2.5 rounded-xl text-sm">שלח אתגר ⚔️</button>
-          <button type="button" onclick="window.__closeModal()" class="px-4 py-2.5 rounded-xl bg-sand text-ink font-bold text-sm">ביטול</button>
+          <button type="button" onclick="window.__submitH2H()" class="flex-1 min-h-[46px] rose-btn font-bold py-2.5 rounded-xl text-sm">שלח אתגר ⚔️</button>
+          <button type="button" onclick="window.__closeModal()" class="min-h-[46px] px-4 py-2.5 rounded-xl bg-sand text-ink font-bold text-sm">ביטול</button>
         </div>
       </div>
     </div>
   `;
+  syncBodyScrollLock();
 }
 
 function submitH2HChallenge() {
@@ -2249,21 +2260,22 @@ function openBailoutModal() {
   if (!member) return;
   const root = document.getElementById('modal-root');
   root.innerHTML = `
-    <div class="fixed inset-0 z-50 bg-[#030712]/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="card-surface rounded-2xl max-w-md w-full p-5 shadow-xl">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-semibold text-ink">בקשת טעינת קופה</h3>
-          <button onclick="window.__closeModal()" class="text-muted hover:text-ink text-xl font-bold">&times;</button>
+    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div class="card-surface modal-panel rounded-2xl max-w-md w-full p-4 sm:p-5 overflow-y-auto scrollbar-thin shadow-xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-base sm:text-lg font-bold text-ink">בקשת טעינת קופה</h3>
+          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
         </div>
         <p class="text-sm text-muted mb-3">הקופה שלך התרוקנה ל-0 ₪. שלח בקשה למנהל הליגה כדי שיטעין לך תקציב חדש.</p>
-        <textarea id="bailout-msg" rows="3" placeholder="תן תירוץ טוב למנהל (למשל: מכבי חיפה הפילו אותי בדקה 90...)" class="w-full rounded-xl bg-cream border border-[#242E3D] p-3 text-sm text-ink focus:outline-none focus:border-[#C8185D] mb-4"></textarea>
+        <textarea id="bailout-msg" rows="3" placeholder="תן תירוץ טוב למנהל (למשל: מכבי חיפה הפילו אותי בדקה 90...)" class="w-full rounded-xl bg-cream border border-[#2F4553] p-3 text-sm text-ink focus:outline-none focus:border-[#00E701] mb-4"></textarea>
         <div class="flex gap-2">
-          <button onclick="window.__submitBailout()" class="flex-1 rose-btn font-semibold py-2.5 rounded-xl text-sm">שלח בקשה למנהל</button>
-          <button onclick="window.__closeModal()" class="px-4 py-2.5 rounded-xl bg-sand text-ink font-bold text-sm">ביטול</button>
+          <button type="button" onclick="window.__submitBailout()" class="flex-1 min-h-[46px] rose-btn font-bold py-2.5 rounded-xl text-sm">שלח בקשה למנהל</button>
+          <button type="button" onclick="window.__closeModal()" class="min-h-[46px] px-4 py-2.5 rounded-xl bg-sand text-ink font-bold text-sm">ביטול</button>
         </div>
       </div>
     </div>
   `;
+  syncBodyScrollLock();
 }
 
 function submitBailout() {
@@ -3089,11 +3101,36 @@ function copyTextFallback(text, msg = 'הועתק ללוח!') {
 function fallbackCopy(text, msg) {
   const ta = document.createElement('textarea');
   ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;font-size:16px;';
   document.body.appendChild(ta);
+  ta.focus({ preventScroll: true });
   ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
   try { document.execCommand('copy'); showToast(msg, 'green'); } catch (e) {}
   ta.remove();
 }
+
+// Keyboard accessibility for PC & Mac: Escape closes open modals or navigation drawer
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const modalRoot = document.getElementById('modal-root');
+  if (modalRoot && modalRoot.children && modalRoot.children.length > 0) {
+    closeBetModal();
+    return;
+  }
+  if (ui && ui.leagueModalOpen && typeof window.__closeLeagueModal === 'function') {
+    window.__closeLeagueModal();
+    return;
+  }
+  if (ui && ui.sidebarOpen && typeof window.__closeSidebar === 'function') {
+    window.__closeSidebar();
+    return;
+  }
+  if (ui && ui.confirmRemoveUid && typeof window.__cancelRemoveMember === 'function') {
+    window.__cancelRemoveMember();
+  }
+});
 
 function downloadStandaloneHtml() {
   const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
