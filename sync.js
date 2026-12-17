@@ -17,20 +17,27 @@ const API_FOOTBALL_LEAGUE_MAP = {
 };
 let apiFootballState = { loading: false, lastSyncTs: 0, lastSyncAt: null, remaining: null, limit: 100, matchedCount: 0, error: null };
 const WORKER_URL_STORAGE = 'riskscore_worker_url_v1';
+const DEFAULT_WORKER_URL = 'https://riskscore-live.danmalka2090.workers.dev';
 let workerSyncState = { loading: false, lastSyncTs: 0, lastSyncAt: null, ok: false, error: null, espnCount: 0, apiFbCount: 0 };
 
 function getWorkerUrl() {
-  const fromState = (typeof state !== 'undefined' && state && state.workerUrl) ? String(state.workerUrl).trim() : '';
+  const fromState = (typeof state !== 'undefined' && state && state.workerUrl !== undefined) ? String(state.workerUrl).trim() : '';
+  if (fromState === 'OFF') return '';
   if (fromState) return fromState.replace(/\/+$/, '');
-  try { return (localStorage.getItem(WORKER_URL_STORAGE) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+  try {
+    const local = (localStorage.getItem(WORKER_URL_STORAGE) || '').trim();
+    if (local === 'OFF') return '';
+    if (local) return local.replace(/\/+$/, '');
+  } catch (e) {}
+  return DEFAULT_WORKER_URL;
 }
 
 function setWorkerUrl(url) {
-  const clean = String(url || '').trim().replace(/\/+$/, '');
-  if (clean && !/^https?:\/\//i.test(clean)) return '';
+  const raw = String(url || '').trim();
+  const clean = raw === '' ? 'OFF' : raw.replace(/\/+$/, '');
+  if (clean !== 'OFF' && !/^https?:\/\//i.test(clean)) return '';
   try {
-    if (clean) localStorage.setItem(WORKER_URL_STORAGE, clean);
-    else localStorage.removeItem(WORKER_URL_STORAGE);
+    localStorage.setItem(WORKER_URL_STORAGE, clean);
   } catch (e) {}
   if (typeof state !== 'undefined' && state) {
     state.workerUrl = clean;
@@ -38,7 +45,7 @@ function setWorkerUrl(url) {
       saveCloudPatch({ workerUrl: clean });
     }
   }
-  return clean;
+  return clean === 'OFF' ? '' : clean;
 }
 
 function normalizeWorkerMatch(raw) {
@@ -84,13 +91,17 @@ function normalizeWorkerMatch(raw) {
   };
 }
 
+let workerSyncPromise = null;
 async function syncFromMini365Worker(mode = 'live', manual = false) {
   const baseUrl = getWorkerUrl();
   if (!baseUrl) return { ok: false, reason: 'no_worker' };
-  if (workerSyncState.loading) return { ok: false, reason: 'busy' };
+  if (workerSyncState.loading && workerSyncPromise && !manual && mode === 'live') {
+    return await workerSyncPromise;
+  }
   workerSyncState.loading = true;
   workerSyncState.error = null;
   if (manual) render();
+  const run = (async () => {
   try {
     const endpoint = `${baseUrl}/api/${mode === 'today' ? 'today' : 'live'}${manual ? '?force=1' : ''}`;
     const res = await fetch(endpoint);
@@ -186,8 +197,12 @@ async function syncFromMini365Worker(mode = 'live', manual = false) {
     return { ok: false, error: workerSyncState.error };
   } finally {
     workerSyncState.loading = false;
+    workerSyncPromise = null;
     render();
   }
+  })();
+  workerSyncPromise = run;
+  return await run;
 }
 
 function getApiFootballKey() {
