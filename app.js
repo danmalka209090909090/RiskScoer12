@@ -736,44 +736,32 @@ function getDynamicOdds(match) {
   }
 
   if (isLive) {
-    const diff = hs - as;
-    if (diff > 0) {
-      o1 = Math.max(1.06, +(base.home * Math.max(0.28, 0.70 - diff * 0.16 - timeFactor * 0.22)).toFixed(2));
-      oX = Math.min(14.0, +(base.draw * (1.25 + diff * 0.45 + timeFactor * 0.4)).toFixed(2));
-      o2 = Math.min(25.0, +(base.away * (1.65 + diff * 0.85 + timeFactor * 0.9)).toFixed(2));
-    } else if (diff < 0) {
-      const ad = Math.abs(diff);
-      o2 = Math.max(1.06, +(base.away * Math.max(0.28, 0.70 - ad * 0.16 - timeFactor * 0.22)).toFixed(2));
-      oX = Math.min(14.0, +(base.draw * (1.25 + ad * 0.45 + timeFactor * 0.4)).toFixed(2));
-      o1 = Math.min(25.0, +(base.home * (1.65 + ad * 0.85 + timeFactor * 0.9)).toFixed(2));
-    } else {
-      oX = Math.max(1.25, +(base.draw * Math.max(0.45, 0.95 - timeFactor * 0.42)).toFixed(2));
-      o1 = +(base.home * (1.05 + timeFactor * 0.35)).toFixed(2);
-      o2 = +(base.away * (1.05 + timeFactor * 0.35)).toFixed(2);
-    }
+    // Derive live 1X2, O/U 2.5, and BTTS odds directly from our real-time Poisson + Live Momentum + Red Card engine!
+    const p1Live = computeLiveWinProb({ market: '1x2', pick: '1', odds: base.home }, match);
+    const pXLive = computeLiveWinProb({ market: '1x2', pick: 'X', odds: base.draw }, match);
+    const p2Live = computeLiveWinProb({ market: '1x2', pick: '2', odds: base.away }, match);
+    const liveMargin = 0.94;
+    o1 = Math.min(25.0, Math.max(1.03, +(liveMargin / Math.max(0.035, p1Live)).toFixed(2)));
+    oX = Math.min(18.0, Math.max(1.08, +(liveMargin / Math.max(0.05, pXLive)).toFixed(2)));
+    o2 = Math.min(25.0, Math.max(1.03, +(liveMargin / Math.max(0.035, p2Live)).toFixed(2)));
 
     const total = hs + as;
     if (total >= 3) {
       oOver = 1.01; oUnder = 20.0;
-    } else if (total === 2) {
-      oOver = Math.max(1.12, +(1.35 + timeFactor * 0.55).toFixed(2));
-      oUnder = Math.max(1.30, +(2.90 - timeFactor * 1.15).toFixed(2));
-    } else if (total === 1) {
-      oOver = +(base.over * (0.92 + timeFactor * 0.45)).toFixed(2);
-      oUnder = +(base.under * Math.max(0.55, 1.05 - timeFactor * 0.35)).toFixed(2);
     } else {
-      oOver = +(base.over * (1.12 + timeFactor * 0.75)).toFixed(2);
-      oUnder = Math.max(1.12, +(base.under * Math.max(0.42, 0.92 - timeFactor * 0.42)).toFixed(2));
+      const pOverLive = computeLiveWinProb({ market: 'ou25', pick: 'over', odds: oOver }, match);
+      const pUnderLive = Math.max(0.03, 1 - pOverLive);
+      oOver = Math.min(18.0, Math.max(1.05, +(liveMargin / Math.max(0.05, pOverLive)).toFixed(2)));
+      oUnder = Math.min(18.0, Math.max(1.05, +(liveMargin / Math.max(0.05, pUnderLive)).toFixed(2)));
     }
 
     if (hs > 0 && as > 0) {
       oBttsY = 1.01; oBttsN = 20.0;
-    } else if (hs > 0 || as > 0) {
-      oBttsY = Math.max(1.18, +(1.55 + timeFactor * 0.55).toFixed(2));
-      oBttsN = Math.max(1.20, +(2.30 - timeFactor * 0.75).toFixed(2));
     } else {
-      oBttsY = +(base.bttsYes * (1.10 + timeFactor * 0.65)).toFixed(2);
-      oBttsN = Math.max(1.15, +(base.bttsNo * Math.max(0.45, 0.95 - timeFactor * 0.40)).toFixed(2));
+      const pBttsYes = computeLiveWinProb({ market: 'btts', pick: 'yes', odds: oBttsY }, match);
+      const pBttsNo = Math.max(0.03, 1 - pBttsYes);
+      oBttsY = Math.min(18.0, Math.max(1.05, +(liveMargin / Math.max(0.05, pBttsYes)).toFixed(2)));
+      oBttsN = Math.min(18.0, Math.max(1.05, +(liveMargin / Math.max(0.05, pBttsNo)).toFixed(2)));
     }
   }
 
@@ -3118,4 +3106,3 @@ function downloadStandaloneHtml() {
   URL.revokeObjectURL(url);
   showToast('קובץ index.html הורד — גרור אותו ל-Netlify Drop!', 'green');
 }
-
