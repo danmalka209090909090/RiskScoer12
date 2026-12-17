@@ -180,7 +180,7 @@ function buildFullCloudMaps() {
   (state.matches || []).forEach(m => { if (m && m.id) matchesMap[m.id] = m; });
   const h2hMap = {};
   (state.h2hChallenges || []).forEach(c => { if (c && c.id) h2hMap[c.id] = c; });
-  return { leagueName: state.leagueName || 'ליגת החבר׳ה', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap, h2hMap, tournament: state.tournament || null };
+  return { leagueName: state.leagueName || 'ליגת החבר׳ה', workerUrl: state.workerUrl || '', enabledLeagues: getEnabledLeagues(), membersMap, betsMap, chatMap, bailoutsMap, ledgerMap, matchesMap, h2hMap, tournament: state.tournament || null };
 }
 
 function hydrateCloudState(data) {
@@ -225,6 +225,7 @@ function hydrateCloudState(data) {
   state = {
     ...base,
     leagueName: data.leagueName || state.leagueName || base.leagueName,
+    workerUrl: data.workerUrl !== undefined ? data.workerUrl : (state.workerUrl || ''),
     enabledLeagues,
     members,
     bets,

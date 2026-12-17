@@ -3175,6 +3175,7 @@ function renderAdminTab() {
     return m.round === ui.selectedRound;
   }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
   const apiFbKey = typeof getApiFootballKey === 'function' ? getApiFootballKey() : '';
+  const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
 
   const firestoreRules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
 
@@ -3372,9 +3373,34 @@ function renderAdminTab() {
 
       ${ui.adminSubTab === 'sync' ? `
         <div class="card-surface rounded-xl p-4 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="rounded-xl bg-[#0F2A4A]/50 border border-sky-400/35 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-sky-200">☁️ שרת מיני-365 (Cloudflare Worker חינמי 24/7)</h3>
+                <p class="text-xs text-muted font-bold mt-0.5">מאחד ESPN + API-Football בקאש משותף לכל החברים בליגה (0 חשיפת מפתחות, 100,000 בקשות חינם ביום).</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${workerUrl ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35' : 'bg-[#1B2330] text-muted border border-[#242E3D]'}">
+                ${workerUrl ? '☁️ Worker מחובר לכל הליגה' : '⚪ לא מוגדר'}
+              </span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="admin-worker-url" type="url" value="${esc(workerUrl)}" placeholder="https://riskscore-live.your-name.workers.dev" class="flex-1 rounded-lg bg-[#1B2330] border border-[#242E3D] px-3 py-2 text-xs font-bold text-ink" dir="ltr" />
+              <button type="button" onclick="window.__saveWorkerUrl()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold whitespace-nowrap">שמור וחבר לכל הליגה</button>
+              ${workerUrl ? `<button type="button" onclick="window.__clearWorkerUrl()" class="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-semibold whitespace-nowrap">נתק</button>` : ''}
+            </div>
+            ${workerUrl ? `
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="window.__testWorkerHealth()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-semibold hover:bg-emerald-500/25">🩺 בדוק תקינות Worker</button>
+                <button type="button" onclick="window.__syncWorkerToday()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/25">📅 משוך תוצאות היום דרך Worker</button>
+                ${workerSyncState.lastSyncAt ? `<span class="text-[11px] text-muted font-bold">סנכרון Worker אחרון: ${workerSyncState.lastSyncAt} (${workerSyncState.espnCount} ESPN • ${workerSyncState.apiFbCount} API-FB)</span>` : ''}
+              </div>
+            ` : ''}
+            ${workerSyncState.error ? `<div class="text-xs text-rose-300 font-bold">שגיאת Worker: ${esc(workerSyncState.error)}</div>` : ''}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div>
-              <h3 class="text-sm font-semibold text-ink">⚡ מנוע סנכרון היברידי: ESPN + API-Football (חינמי)</h3>
+              <h3 class="text-sm font-semibold text-ink">⚡ מנוע סנכרון היברידי ישיר: ESPN + API-Football (חינמי)</h3>
               <p class="text-xs text-muted font-bold mt-0.5">ESPN פועל ללא הגבלה על 8 מפעלים, ו-API-Football משלים בזמן אמת גם את הליגה הלאומית, גביע המדינה וגולים מהירים (100 בקשות חינם ביום).</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
@@ -4102,6 +4128,36 @@ window.__clearApiFootballKey = () => {
 };
 window.__syncApiFootballLive = () => syncApiFootballData('live', true);
 window.__syncApiFootballToday = () => syncApiFootballData('today', true);
+window.__saveWorkerUrl = () => {
+  const val = (document.getElementById('admin-worker-url') || {}).value || '';
+  const saved = setWorkerUrl(val);
+  if (!saved) { showToast('הכנס כתובת URL תקינה שמתחילה ב-https://', 'red'); return; }
+  showToast('☁️ כתובת ה-Worker נשמרה לכל הליגה — מסנכרן עכשיו...', 'gold');
+  syncFromMini365Worker('live', true);
+};
+window.__clearWorkerUrl = () => {
+  setWorkerUrl('');
+  workerSyncState.ok = false;
+  workerSyncState.error = null;
+  showToast('חיבור ה-Worker נותק — חזרנו לסנכרון ישיר', 'gold');
+  render();
+};
+window.__testWorkerHealth = async () => {
+  const baseUrl = getWorkerUrl();
+  if (!baseUrl) { showToast('הגדר קודם כתובת Worker', 'red'); return; }
+  try {
+    const res = await fetch(`${baseUrl}/api/health`);
+    const data = await res.json();
+    if (data && data.ok) {
+      showToast(`✅ Worker תקין! API-Football: ${data.apiFootballConfigured ? 'מחובר' : 'חסר Secret'} • תאריך: ${data.jerusalemDate}`, 'green');
+    } else {
+      showToast('ה-Worker החזיר תשובה לא תקינה', 'red');
+    }
+  } catch (err) {
+    showToast('לא ניתן להגיע ל-Worker: ' + (err?.message || ''), 'red');
+  }
+};
+window.__syncWorkerToday = () => syncFromMini365Worker('today', true);
 window.__saveWaPhone = (val) => saveWhatsAppPhone(val);
 window.__shareWhatsApp = () => sendStandingsToWhatsApp();
 window.__shareRoundRecap = shareRoundRecapWhatsApp;

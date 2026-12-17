@@ -1,0 +1,348 @@
+/**
+ * RiskScore "Mini-365" Live Sports Cloudflare Worker
+ * --------------------------------------------------
+ * Free-tier friendly edge aggregator combining:
+ *   1. ESPN Public Soccer API (unlimited, 20s edge cache, 8 competitions)
+ *   2. API-Football v3 (api-sports.io, 90s live / 10m daily edge cache, all 10 competitions incl. Liga Leumit & Israel State Cup)
+ *
+ * Deployment (Zero CLI required — 60 seconds):
+ *   1. Go to https://dash.cloudflare.com -> Workers & Pages -> Create -> Create Worker
+ *   2. Name it e.g. "riskscore-live" -> Deploy -> Edit code -> Paste this entire file -> Deploy
+ *   3. Go to Worker Settings -> Variables and Secrets -> Add Secret:
+ *        Name:  API_FOOTBALL_KEY
+ *        Value: <your free key from dashboard.api-football.com>
+ *   4. Copy your Worker URL (e.g. https://riskscore-live.<your-subdomain>.workers.dev)
+ *      and paste it once in RiskScore Admin -> "סנכרון היברידי" -> Save!
+ */
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Content-Type': 'application/json; charset=utf-8'
+};
+
+const ESPN_LEAGUES = [
+  { id: 'ipl', slug: 'isr.1', back: 14, fwd: 45 },
+  { id: 'ucl', slug: 'uefa.champions', back: 14, fwd: 50 },
+  { id: 'uel', slug: 'uefa.europa', back: 14, fwd: 50 },
+  { id: 'epl', slug: 'eng.1', back: 10, fwd: 35 },
+  { id: 'laliga', slug: 'esp.1', back: 10, fwd: 35 },
+  { id: 'cdr', slug: 'esp.copa_del_rey', back: 10, fwd: 35 },
+  { id: 'efl_cup', slug: 'eng.league_cup', back: 10, fwd: 35 },
+  { id: 'fa_cup', slug: 'eng.fa', back: 14, fwd: 50 }
+];
+
+const API_FOOTBALL_LEAGUE_MAP = {
+  202: 'ipl',     // Israeli Premier League (Ligat Ha'Al)
+  201: 'leumit',  // Israeli Liga Leumit
+  358: 'il_cup',  // Israel State Cup
+  2: 'ucl',       // UEFA Champions League
+  3: 'uel',       // UEFA Europa League
+  39: 'epl',      // English Premier League
+  140: 'laliga',  // Spanish La Liga
+  143: 'cdr',     // Copa del Rey
+  48: 'efl_cup',  // EFL Cup
+  45: 'fa_cup'    // FA Cup
+};
+
+let lastQuotaRemaining = null;
+let lastQuotaLimit = 100;
+
+function getJerusalemDateKey(dt = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(dt);
+  const getP = (t) => (parts.find(p => p.type === t) || {}).value || '';
+  return `${getP('year')}-${getP('month')}-${getP('day')}`;
+}
+
+function espnDateRange(daysBack, daysForward) {
+  const now = Date.now();
+  const a = getJerusalemDateKey(new Date(now - daysBack * 86400000)).replace(/-/g, '');
+  const b = getJerusalemDateKey(new Date(now + daysForward * 86400000)).replace(/-/g, '');
+  return `${a}-${b}`;
+}
+
+function parseEspnEvents(json, leagueId, slug) {
+  const events = (json && Array.isArray(json.events)) ? json.events : [];
+  const now = Date.now();
+  return events.map(ev => {
+    const comp = (ev.competitions && ev.competitions[0]) || {};
+    const competitors = comp.competitors || [];
+    const homeComp = competitors.find(c => c.homeAway === 'home') || competitors[0] || {};
+    const awayComp = competitors.find(c => c.homeAway === 'away') || competitors[1] || {};
+    const statusType = (ev.status && ev.status.type) || {};
+    const stateType = String(statusType.state || 'pre').toLowerCase();
+    const statusName = String(statusType.name || statusType.description || '').toUpperCase();
+    const completed = Boolean(statusType.completed);
+    const isPostponed = statusName.includes('POSTPONED') || statusName.includes('CANCELED') || statusName.includes('CANCELLED') || statusName.includes('SUSPENDED');
+    const rawClock = String((ev.status && ev.status.displayClock) || '').trim();
+    const isHalftime = statusName.includes('HALFTIME') || rawClock.toUpperCase() === 'HT';
+    const status = (completed || stateType === 'post')
+      ? 'finished'
+      : (stateType === 'in' && !isPostponed ? 'live' : 'open');
+
+    let minute = null;
+    let displayClock = '';
+    if (status === 'live') {
+      if (isHalftime) {
+        minute = 45;
+        displayClock = 'מחצית';
+      } else {
+        const stopM = rawClock.match(/^(\d+)['′]?\s*\+\s*(\d+)/);
+        const simpM = rawClock.match(/^(\d+)/);
+        if (stopM) {
+          minute = Math.min(120, Math.max(1, parseInt(stopM[1], 10)));
+          displayClock = `${stopM[1]}+${stopM[2]}′`;
+        } else if (simpM) {
+          minute = Math.min(120, Math.max(1, parseInt(simpM[1], 10)));
+          displayClock = `${minute}′`;
+        } else if (ev.status && Number.isFinite(Number(ev.status.clock)) && Number(ev.status.clock) > 0) {
+          minute = Math.min(120, Math.max(1, Math.floor(Number(ev.status.clock) / 60)));
+          displayClock = `${minute}′`;
+        }
+      }
+    }
+
+    const hs = status !== 'open' && homeComp.score !== undefined ? Number(homeComp.score) : null;
+    const as = status !== 'open' && awayComp.score !== undefined ? Number(awayComp.score) : null;
+    return {
+      source: 'espn',
+      espnEventId: String(ev.id || ''),
+      espnSlug: slug,
+      league: leagueId,
+      round: Number(ev.week && ev.week.number) || null,
+      homeRaw: String((homeComp.team && (homeComp.team.displayName || homeComp.team.name)) || '').trim(),
+      awayRaw: String((awayComp.team && (awayComp.team.displayName || awayComp.team.name)) || '').trim(),
+      homeLogo: (homeComp.team && homeComp.team.logo) || '',
+      awayLogo: (awayComp.team && awayComp.team.logo) || '',
+      kickoffIso: ev.date,
+      stadium: (comp.venue && comp.venue.fullName) ? comp.venue.fullName : '',
+      status,
+      espnState: stateType,
+      postponed: isPostponed,
+      isHalftime,
+      homeScore: Number.isFinite(hs) ? hs : null,
+      awayScore: Number.isFinite(as) ? as : null,
+      minute,
+      displayClock,
+      syncedAt: now
+    };
+  });
+}
+
+function parseApiFootball(json) {
+  const list = (json && Array.isArray(json.response)) ? json.response : [];
+  const FINISHED_CODES = new Set(['FT', 'AET', 'PEN']);
+  const LIVE_CODES = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE']);
+  const POSTPONED_CODES = new Set(['PST', 'CANC', 'ABD', 'SUSP', 'INT', 'AWD', 'WO']);
+  const now = Date.now();
+  const out = [];
+
+  for (const item of list) {
+    const lgIdNum = Number(item && item.league && item.league.id);
+    const leagueId = API_FOOTBALL_LEAGUE_MAP[lgIdNum];
+    if (!leagueId) continue;
+    const fx = item.fixture || {};
+    const st = fx.status || {};
+    const shortCode = String(st.short || 'NS').toUpperCase();
+    const isFinished = FINISHED_CODES.has(shortCode);
+    const isLive = LIVE_CODES.has(shortCode);
+    const isPostponed = POSTPONED_CODES.has(shortCode);
+    const isHalftime = shortCode === 'HT';
+    const status = isFinished ? 'finished' : (isLive ? 'live' : 'open');
+
+    const elapsed = Number(st.elapsed);
+    const extra = Number(st.extra);
+    let minute = null;
+    let displayClock = '';
+    if (status === 'live') {
+      if (isHalftime) {
+        minute = 45;
+        displayClock = 'מחצית';
+      } else if (Number.isFinite(elapsed) && elapsed > 0) {
+        minute = Math.min(120, Math.max(1, elapsed));
+        displayClock = (Number.isFinite(extra) && extra > 0) ? `${minute}+${extra}′` : `${minute}′`;
+      }
+    }
+
+    const roundMatch = String((item.league && item.league.round) || '').match(/(\d+)/);
+    const hsRaw = item.goals && item.goals.home;
+    const asRaw = item.goals && item.goals.away;
+    const hs = (status !== 'open' && hsRaw !== null && hsRaw !== undefined) ? Number(hsRaw) : null;
+    const as = (status !== 'open' && asRaw !== null && asRaw !== undefined) ? Number(asRaw) : null;
+
+    out.push({
+      source: 'apifootball',
+      apiFootballId: String(fx.id || ''),
+      league: leagueId,
+      round: roundMatch ? Number(roundMatch[1]) : null,
+      homeRaw: String((item.teams && item.teams.home && item.teams.home.name) || '').trim(),
+      awayRaw: String((item.teams && item.teams.away && item.teams.away.name) || '').trim(),
+      homeLogo: (item.teams && item.teams.home && item.teams.home.logo) || '',
+      awayLogo: (item.teams && item.teams.away && item.teams.away.logo) || '',
+      kickoffIso: fx.date,
+      stadium: (fx.venue && fx.venue.name) ? fx.venue.name : '',
+      status,
+      espnState: status === 'finished' ? 'post' : (status === 'live' ? 'in' : 'pre'),
+      postponed: isPostponed,
+      isHalftime,
+      homeScore: Number.isFinite(hs) ? hs : null,
+      awayScore: Number.isFinite(as) ? as : null,
+      minute,
+      displayClock,
+      syncedAt: now
+    });
+  }
+  return out;
+}
+
+async function fetchWithEdgeCache(cacheKeyUrl, ttlSeconds, fetcher, force = false) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheReq = new Request(cacheKeyUrl, { method: 'GET' });
+  if (cache && !force) {
+    const cached = await cache.match(cacheReq);
+    if (cached) {
+      return await cached.json();
+    }
+  }
+  const data = await fetcher();
+  if (cache && data) {
+    const res = new Response(JSON.stringify(data), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': `public, max-age=${ttlSeconds}`
+      }
+    });
+    await cache.put(cacheReq, res);
+  }
+  return data;
+}
+
+async function fetchAllEspn(force = false) {
+  return fetchWithEdgeCache('https://cache.riskscore.internal/espn-v1', 20, async () => {
+    const settled = await Promise.allSettled(
+      ESPN_LEAGUES.map(async (lg) => {
+        const range = espnDateRange(lg.back, lg.fwd);
+        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${range}`;
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const json = await res.json();
+        return parseEspnEvents(json, lg.id, lg.slug);
+      })
+    );
+    const matches = [];
+    settled.forEach(r => {
+      if (r.status === 'fulfilled' && Array.isArray(r.value)) {
+        matches.push(...r.value);
+      }
+    });
+    return { syncedAt: Date.now(), matches };
+  }, force);
+}
+
+async function fetchApiFootball(env, mode = 'live', force = false) {
+  const apiKey = env && env.API_FOOTBALL_KEY ? String(env.API_FOOTBALL_KEY).trim() : '';
+  if (!apiKey) {
+    return { configured: false, syncedAt: Date.now(), matches: [], quota: { remaining: null, limit: 100 } };
+  }
+  if (!force && lastQuotaRemaining !== null && lastQuotaRemaining <= 8) {
+    return { configured: true, skippedQuota: true, syncedAt: Date.now(), matches: [], quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit } };
+  }
+
+  const todayKey = getJerusalemDateKey(new Date());
+  const cacheUrl = mode === 'today'
+    ? `https://cache.riskscore.internal/apifb-today-${todayKey}-v1`
+    : `https://cache.riskscore.internal/apifb-live-v1`;
+  const ttl = mode === 'today' ? 600 : 90;
+
+  return fetchWithEdgeCache(cacheUrl, ttl, async () => {
+    const endpoint = mode === 'today'
+      ? `https://v3.football.api-sports.io/fixtures?date=${encodeURIComponent(todayKey)}&timezone=Asia%2FJerusalem`
+      : `https://v3.football.api-sports.io/fixtures?live=all`;
+    const res = await fetch(endpoint, { headers: { 'x-apisports-key': apiKey } });
+    const remHdr = res.headers.get('x-ratelimit-requests-remaining');
+    const limHdr = res.headers.get('x-ratelimit-requests-limit');
+    if (remHdr !== null && remHdr !== '') lastQuotaRemaining = Number(remHdr);
+    if (limHdr !== null && limHdr !== '') lastQuotaLimit = Number(limHdr);
+    if (!res.ok) {
+      return { configured: true, error: `HTTP ${res.status}`, syncedAt: Date.now(), matches: [], quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit } };
+    }
+    const json = await res.json();
+    const errObj = json && json.errors && typeof json.errors === 'object' ? Object.values(json.errors)[0] : null;
+    const matches = errObj ? [] : parseApiFootball(json);
+    return {
+      configured: true,
+      error: errObj ? String(errObj) : null,
+      syncedAt: Date.now(),
+      matches,
+      quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit }
+    };
+  }, force);
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+    const force = url.searchParams.get('force') === '1';
+
+    if (path === '/' || path === '/api/health') {
+      return new Response(JSON.stringify({
+        ok: true,
+        service: 'RiskScore Mini-365 Live Worker',
+        espn: true,
+        apiFootballConfigured: Boolean(env && env.API_FOOTBALL_KEY),
+        quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
+        jerusalemDate: getJerusalemDateKey(new Date()),
+        endpoints: ['/api/health', '/api/live', '/api/today']
+      }), { headers: CORS_HEADERS });
+    }
+
+    if (path === '/api/live' || path === '/api/today') {
+      const mode = path === '/api/today' ? 'today' : 'live';
+      const [espnData, apiFbData] = await Promise.all([
+        fetchAllEspn(force),
+        fetchApiFootball(env, mode, force)
+      ]);
+      const payload = {
+        ok: true,
+        mode,
+        syncedAt: Date.now(),
+        espnCount: (espnData && espnData.matches ? espnData.matches.length : 0),
+        apiFootballConfigured: Boolean(apiFbData && apiFbData.configured),
+        apiFootballCount: (apiFbData && apiFbData.matches ? apiFbData.matches.length : 0),
+        apiFootballError: (apiFbData && apiFbData.error) || null,
+        quota: (apiFbData && apiFbData.quota) || { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
+        espnMatches: (espnData && espnData.matches) || [],
+        apiFootballMatches: (apiFbData && apiFbData.matches) || []
+      };
+      return new Response(JSON.stringify(payload), {
+        headers: {
+          ...CORS_HEADERS,
+          'Cache-Control': 'public, max-age=15'
+        }
+      });
+    }
+
+    return new Response(JSON.stringify({ ok: false, error: 'Not found' }), {
+      status: 404,
+      headers: CORS_HEADERS
+    });
+  },
+
+  async scheduled(event, env, ctx) {
+    // Optional Cron Trigger (e.g. every 2 minutes) to keep edge cache warm 24/7
+    ctx.waitUntil(Promise.all([
+      fetchAllEspn(true),
+      fetchApiFootball(env, 'live', false)
+    ]));
+  }
+};

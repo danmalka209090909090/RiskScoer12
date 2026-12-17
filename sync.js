@@ -16,6 +16,179 @@ const API_FOOTBALL_LEAGUE_MAP = {
   45: 'fa_cup'    // FA Cup
 };
 let apiFootballState = { loading: false, lastSyncTs: 0, lastSyncAt: null, remaining: null, limit: 100, matchedCount: 0, error: null };
+const WORKER_URL_STORAGE = 'riskscore_worker_url_v1';
+let workerSyncState = { loading: false, lastSyncTs: 0, lastSyncAt: null, ok: false, error: null, espnCount: 0, apiFbCount: 0 };
+
+function getWorkerUrl() {
+  const fromState = (typeof state !== 'undefined' && state && state.workerUrl) ? String(state.workerUrl).trim() : '';
+  if (fromState) return fromState.replace(/\/+$/, '');
+  try { return (localStorage.getItem(WORKER_URL_STORAGE) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+}
+
+function setWorkerUrl(url) {
+  const clean = String(url || '').trim().replace(/\/+$/, '');
+  if (clean && !/^https?:\/\//i.test(clean)) return '';
+  try {
+    if (clean) localStorage.setItem(WORKER_URL_STORAGE, clean);
+    else localStorage.removeItem(WORKER_URL_STORAGE);
+  } catch (e) {}
+  if (typeof state !== 'undefined' && state) {
+    state.workerUrl = clean;
+    if (typeof saveCloudPatch === 'function' && isAdminUser()) {
+      saveCloudPatch({ workerUrl: clean });
+    }
+  }
+  return clean;
+}
+
+function normalizeWorkerMatch(raw) {
+  if (!raw || !raw.league) return null;
+  const home = mapApiFootballTeam({ name: raw.homeRaw, logo: raw.homeLogo });
+  const away = mapApiFootballTeam({ name: raw.awayRaw, logo: raw.awayLogo });
+  const leagueIntelNames = {
+    ipl: 'ליגת העל', leumit: 'ליגה לאומית', il_cup: 'גביע המדינה',
+    ucl: 'ליגת האלופות', uel: 'הליגה האירופית', epl: 'פרמייר ליג',
+    laliga: 'לה ליגה', cdr: 'גביע המלך', efl_cup: 'גביע הליגה', fa_cup: 'FA Cup'
+  };
+  const roundNum = Number(raw.round) || 1;
+  const isApiFb = raw.source === 'apifootball';
+  return {
+    id: isApiFb ? `apifb_${raw.league}_${raw.apiFootballId}` : `espn_${raw.league}_${raw.espnEventId}`,
+    espnEventId: raw.espnEventId || '',
+    espnSlug: raw.espnSlug || '',
+    apiFootballId: raw.apiFootballId || '',
+    league: raw.league,
+    round: roundNum,
+    home,
+    away,
+    kickoffIso: raw.kickoffIso,
+    dateLabel: formatHebDateLabel(raw.kickoffIso),
+    stadium: raw.stadium || '',
+    featured: false,
+    status: raw.status || 'open',
+    espnState: raw.espnState || (raw.status === 'finished' ? 'post' : (raw.status === 'live' ? 'in' : 'pre')),
+    postponed: Boolean(raw.postponed),
+    isHalftime: Boolean(raw.isHalftime),
+    locked: (raw.status || 'open') !== 'open',
+    homeScore: raw.homeScore !== undefined ? raw.homeScore : null,
+    awayScore: raw.awayScore !== undefined ? raw.awayScore : null,
+    minute: raw.minute !== undefined ? raw.minute : null,
+    displayClock: raw.displayClock || '',
+    espnClockSyncedAt: raw.status === 'live' ? (raw.syncedAt || Date.now()) : null,
+    espnSyncedAt: raw.syncedAt || Date.now(),
+    odds: computeDynamicOdds(home, away, raw.league),
+    intel: `${leagueIntelNames[raw.league] || raw.league} • מחזור ${roundNum}`,
+    fromEspn: true,
+    fromApiFootball: isApiFb,
+    fromWorker: true
+  };
+}
+
+async function syncFromMini365Worker(mode = 'live', manual = false) {
+  const baseUrl = getWorkerUrl();
+  if (!baseUrl) return { ok: false, reason: 'no_worker' };
+  if (workerSyncState.loading) return { ok: false, reason: 'busy' };
+  workerSyncState.loading = true;
+  workerSyncState.error = null;
+  if (manual) render();
+  try {
+    const endpoint = `${baseUrl}/api/${mode === 'today' ? 'today' : 'live'}${manual ? '?force=1' : ''}`;
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error((data && data.error) || 'Invalid worker payload');
+
+    const espnList = Array.isArray(data.espnMatches) ? data.espnMatches.map(normalizeWorkerMatch).filter(Boolean) : [];
+    const apiFbList = Array.isArray(data.apiFootballMatches) ? data.apiFootballMatches.map(normalizeWorkerMatch).filter(Boolean) : [];
+
+    // Group ESPN matches by league first
+    const byLeague = {};
+    espnList.forEach(m => {
+      if (!byLeague[m.league]) byLeague[m.league] = [];
+      byLeague[m.league].push(m);
+    });
+    Object.keys(byLeague).forEach(lg => {
+      if (byLeague[lg].length) {
+        if (['ipl', 'ucl', 'epl', 'laliga', 'uel'].includes(lg)) byLeague[lg][0].featured = true;
+        LIVE_ESPN_MATCHES[lg] = byLeague[lg];
+      }
+    });
+
+    // Overlay API-Football matches on top (adds Liga Leumit, Israel State Cup, and faster live clocks)
+    apiFbList.forEach(fm => {
+      if (!Array.isArray(LIVE_ESPN_MATCHES[fm.league])) LIVE_ESPN_MATCHES[fm.league] = [];
+      const pool = LIVE_ESPN_MATCHES[fm.league];
+      const fTs = fm.kickoffIso ? new Date(fm.kickoffIso).getTime() : 0;
+      const idx = pool.findIndex(x =>
+        (x.apiFootballId && x.apiFootballId === fm.apiFootballId) ||
+        (normalizeTeamKey(x.home) === normalizeTeamKey(fm.home) &&
+         normalizeTeamKey(x.away) === normalizeTeamKey(fm.away) &&
+         (!fTs || !x.kickoffIso || Math.abs(new Date(x.kickoffIso).getTime() - fTs) < 10 * 86400000))
+      );
+      if (idx !== -1) {
+        pool[idx] = { ...pool[idx], ...fm, id: pool[idx].id, espnEventId: pool[idx].espnEventId, espnSlug: pool[idx].espnSlug };
+      } else {
+        pool.push(fm);
+      }
+    });
+
+    const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
+    state.matches = mergeAllMatches(prevMap);
+    checkLiveGoalAndBetNotifications(prevMap);
+    autoSettleFinishedMatches();
+
+    if (isAdminUser() && ui.cloudHydrated) {
+      const changedMap = {};
+      (state.matches || []).forEach(m => {
+        if (!m || !m.fromWorker) return;
+        const prev = prevMap[m.id];
+        if (!prev || prev.kickoffIso !== m.kickoffIso || prev.status !== m.status || prev.homeScore !== m.homeScore || prev.awayScore !== m.awayScore || Boolean(prev.postponed) !== Boolean(m.postponed)) {
+          changedMap[m.id] = m;
+        }
+      });
+      if (Object.keys(changedMap).length > 0) saveCloudPatch({ matchesMap: changedMap });
+    }
+
+    if (!espnSyncState.autoRoundPicked && (ui.cloudHydrated || state.matches.some(m => m.fromEspn))) {
+      ui.selectedRound = pickBestRound(state.matches, 'ipl', ui.selectedRound);
+      ui.selectedUclRound = pickBestRound(state.matches, 'ucl', ui.selectedUclRound);
+      ui.selectedEplRound = pickBestRound(state.matches, 'epl', ui.selectedEplRound || 16);
+      ui.selectedLaligaRound = pickBestRound(state.matches, 'laliga', ui.selectedLaligaRound || 17);
+      ui.selectedUelRound = pickBestRound(state.matches, 'uel', ui.selectedUelRound || 7);
+      espnSyncState.autoRoundPicked = true;
+    }
+
+    const nowTs = Date.now();
+    const nowLabel = new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    espnSyncState.lastSyncTs = nowTs;
+    espnSyncState.lastSyncAt = nowLabel;
+    espnSyncState.error = null;
+    workerSyncState.ok = true;
+    workerSyncState.lastSyncTs = nowTs;
+    workerSyncState.lastSyncAt = nowLabel;
+    workerSyncState.espnCount = espnList.length;
+    workerSyncState.apiFbCount = apiFbList.length;
+    if (data.quota) {
+      if (data.quota.remaining !== null && data.quota.remaining !== undefined) apiFootballState.remaining = Number(data.quota.remaining);
+      if (data.quota.limit) apiFootballState.limit = Number(data.quota.limit);
+    }
+    if (data.apiFootballError) apiFootballState.error = data.apiFootballError;
+    saveLocalCache();
+    if (manual) {
+      const qTxt = apiFootballState.remaining !== null ? ` • נותרו ${apiFootballState.remaining}/${apiFootballState.limit} בקשות` : '';
+      showToast(`☁️ Mini-365 Worker עודכן! (${espnList.length} ESPN + ${apiFbList.length} API-Football${qTxt})`, 'green');
+    }
+    return { ok: true, espnCount: espnList.length, apiFbCount: apiFbList.length };
+  } catch (err) {
+    workerSyncState.ok = false;
+    workerSyncState.error = String(err && err.message || 'שגיאת Worker');
+    if (manual) showToast(`שגיאת חיבור ל-Worker: ${workerSyncState.error} — עובר לגיבוי ESPN ישיר`, 'red');
+    return { ok: false, error: workerSyncState.error };
+  } finally {
+    workerSyncState.loading = false;
+    render();
+  }
+}
 
 function getApiFootballKey() {
   try { return (localStorage.getItem(API_FOOTBALL_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
@@ -524,6 +697,11 @@ function mergeAllMatches(cloudMatchesObj) {
 }
 
 async function syncLiveEspnData(manual = false) {
+  // Prefer Mini-365 Cloudflare Worker if configured (gives all friends cached ESPN + API-Football in 1 call!)
+  if (getWorkerUrl()) {
+    const wRes = await syncFromMini365Worker('live', manual);
+    if (wRes && wRes.ok) return;
+  }
   if (espnSyncState.loading) return;
   espnSyncState.loading = true;
   espnSyncState.error = null;
