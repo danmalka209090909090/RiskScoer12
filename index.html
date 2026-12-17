@@ -1,4 +1,11 @@
-<!DOCTYPE html>	3D%2256%22%20rx%3D%2216%22%20fill%3D%22%230B1120%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M16%2040%20L26%2030%20L34%2035%20L48%2020%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M40%2020%20H48%20V28%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2222%22%20r%3D%225%22%20fill%3D%22%23F8FAFC%22/%3E%3C/svg%3E" />
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D1117" />
+  <title>RiskScore — זירת הניחושים של החבר'ה</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%2264%22%20y2%3D%2264%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20stop-color%3D%22%232E7CF6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2338BDF8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2256%22%20height%3D%2256%22%20rx%3D%2216%22%20fill%3D%22%230B1120%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M16%2040%20L26%2030%20L34%2035%20L48%2020%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M40%2020%20H48%20V28%22%20stroke%3D%22%2338BDF8%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2222%22%20r%3D%225%22%20fill%3D%22%23F8FAFC%22%2F%3E%3C%2Fsvg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@600;700;800&family=Heebo:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -1702,8 +1709,8 @@
         const cm = cloudMap[m.id];
         const baseOpen = (cm && cm.openingOdds) || m.openingOdds || (m.odds ? { home: m.odds.home, draw: m.odds.draw, away: m.odds.away } : null);
         if (!cm) return baseOpen ? { ...m, openingOdds: baseOpen } : m;
-        // If ESPN has live/finished score, keep ESPN score unless admin manually settled differently
-        if (m.fromEspn && m.status === 'finished' && cm.status !== 'finished') {
+        // If ESPN or INITIAL_MATCHES has a verified finished score, always override a stale open cloud doc
+        if (m.status === 'finished' && m.homeScore !== null && m.homeScore !== undefined && m.awayScore !== null && m.awayScore !== undefined && cm.status !== 'finished') {
           return { ...cm, ...m, openingOdds: baseOpen };
         }
         const merged = { ...m, ...cm, openingOdds: baseOpen };
@@ -1993,13 +2000,13 @@
 
       // גביע הליגה אנגליה (EFL Cup 2026/27 — Quarter-Finals, Dec 15–17, 2026)
       { id: "efl_qf_1", league: "efl_cup", round: 4, home: "מנצ'סטר סיטי", away: "ברדפורד סיטי", dateLabel: "15.12 • 22:00", kickoffIso: "2026-12-15T22:00:00+02:00", stadium: "אתיחאד", status: "finished", homeScore: 5, awayScore: 0, odds: { home: 1.08, draw: 9.50, away: 22.00, over: 1.38, under: 2.85, bttsYes: 2.35, bttsNo: 1.55 }, intel: "רבע גמר גביע הליגה — סיטי הביסה 5:0." },
-      { id: "efl_qf_2", league: "efl_cup", round: 4, home: "קריסטל פאלאס", away: "סנדרלנד", dateLabel: "רביעי 16.12 • 21:30", kickoffIso: "2026-12-16T21:30:00+02:00", stadium: "סלהרסט פארק", status: "open", homeScore: null, awayScore: null, odds: { home: 1.80, draw: 3.60, away: 4.20, over: 1.80, under: 1.95, bttsYes: 1.78, bttsNo: 1.98 }, intel: "רבע גמר גביע הליגה האנגלי בסלהרסט פארק." },
+      { id: "efl_qf_2", league: "efl_cup", round: 4, home: "קריסטל פאלאס", away: "סנדרלנד", dateLabel: "רביעי 16.12 • 21:30", kickoffIso: "2026-12-16T21:30:00+02:00", stadium: "סלהרסט פארק", status: "finished", locked: true, homeScore: 1, awayScore: 0, odds: { home: 1.80, draw: 3.60, away: 4.20, over: 1.80, under: 1.95, bttsYes: 1.78, bttsNo: 1.98 }, intel: "קריסטל פאלאס ניצחה 0:1 (קווינטן טימבר 42') ועלתה לחצי הגמר." },
       { id: "efl_qf_3", league: "efl_cup", round: 4, home: "ליברפול", away: "בורנמות'", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "אנפילד", status: "open", featured: true, homeScore: null, awayScore: null, odds: { home: 1.42, draw: 4.60, away: 6.80, over: 1.55, under: 2.35, bttsYes: 1.70, bttsNo: 2.08 }, intel: "רבע גמר גביע הליגה — ליברפול מארחת את בורנמות' באנפילד." },
       { id: "efl_qf_4", league: "efl_cup", round: 4, home: "פליטווד טאון", away: "אברטון", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "הייבורי", status: "open", homeScore: null, awayScore: null, odds: { home: 7.50, draw: 4.50, away: 1.38, over: 1.72, under: 2.05, bttsYes: 1.95, bttsNo: 1.80 }, intel: "רבע גמר גביע הליגה — אברטון יוצאת לפליטווד." },
 
       // גביע המלך הספרדי (Copa del Rey 2026/27 — Round of 32, Dec 16–17, 2026)
-      { id: "cdr_r32_1", league: "cdr", round: 32, home: "ז'ירונה", away: "דפורטיבו אלאבס", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מונטיליבי", status: "open", homeScore: null, awayScore: null, odds: { home: 1.85, draw: 3.50, away: 4.10, over: 1.82, under: 1.92, bttsYes: 1.78, bttsNo: 1.98 }, intel: "32 האחרונות בגביע המלך הספרדי." },
-      { id: "cdr_r32_2", league: "cdr", round: 32, home: "ראוס רדיס", away: "ריאל סוסיאדד", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מוניסיפל", status: "open", homeScore: null, awayScore: null, odds: { home: 9.00, draw: 5.00, away: 1.30, over: 1.68, under: 2.10, bttsYes: 2.05, bttsNo: 1.72 }, intel: "סוסיאדד פותחת את הקמפיין בגביע המלך." },
+      { id: "cdr_r32_1", league: "cdr", round: 32, home: "ז'ירונה", away: "דפורטיבו אלאבס", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מונטיליבי", status: "finished", locked: true, homeScore: 0, awayScore: 3, odds: { home: 1.85, draw: 3.50, away: 4.10, over: 1.82, under: 1.92, bttsYes: 1.78, bttsNo: 1.98 }, intel: "דפורטיבו אלאבס ניצחה 0:3 ועלתה לשמינית הגמר." },
+      { id: "cdr_r32_2", league: "cdr", round: 32, home: "ראוס רדיס", away: "ריאל סוסיאדד", dateLabel: "רביעי 16.12 • 20:00", kickoffIso: "2026-12-16T20:00:00+02:00", stadium: "מוניסיפל", status: "finished", locked: true, homeScore: 1, awayScore: 2, odds: { home: 9.00, draw: 5.00, away: 1.30, over: 1.68, under: 2.10, bttsYes: 2.05, bttsNo: 1.72 }, intel: "ריאל סוסיאדד ניצחה 1:2 ועלתה לשמינית הגמר." },
       { id: "cdr_r32_3", league: "cdr", round: 32, home: "ארוסה", away: "אתלטיקו מדריד", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "אה לומבה", status: "finished", locked: true, homeScore: 0, awayScore: 5, odds: { home: 14.00, draw: 6.50, away: 1.15, over: 1.50, under: 2.45, bttsYes: 2.25, bttsNo: 1.58 }, intel: "אתלטיקו מדריד הביסה 0:5 ועלתה לשמינית הגמר." },
       { id: "cdr_r32_4", league: "cdr", round: 32, home: "סנט אנדרו", away: "ולנסיה", dateLabel: "רביעי 16.12 • 22:00", kickoffIso: "2026-12-16T22:00:00+02:00", stadium: "נרסיס סאלה", status: "finished", locked: true, homeScore: 1, awayScore: 2, odds: { home: 6.50, draw: 4.20, away: 1.45, over: 1.75, under: 2.00, bttsYes: 1.90, bttsNo: 1.85 }, intel: "ולנסיה ניצחה 1:2 מפנדל מאוחר של הוגו דורו ועלתה לשמינית הגמר." },
       { id: "cdr_r32_5", league: "cdr", round: 32, home: "אתלטיק בילבאו", away: "גרנדה", dateLabel: "חמישי 17.12 • 22:00", kickoffIso: "2026-12-17T22:00:00+02:00", stadium: "סן ממס", status: "open", homeScore: null, awayScore: null, odds: { home: 1.38, draw: 4.50, away: 7.50, over: 1.72, under: 2.05, bttsYes: 1.92, bttsNo: 1.82 }, intel: "מחזיקת הגביע המסורתית מארחת בסן ממס." },
