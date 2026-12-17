@@ -737,7 +737,7 @@ async function syncLiveEspnData(manual = false) {
   // Prefer Mini-365 Cloudflare Worker if configured (gives all friends cached ESPN + API-Football in 1 call!)
   if (getWorkerUrl()) {
     const wRes = await syncFromMini365Worker('live', manual);
-    if (wRes && wRes.ok) return;
+    if (wRes && wRes.ok && (wRes.espnCount > 0 || wRes.apiFbCount > 0)) return;
   }
   if (espnSyncState.loading) return;
   espnSyncState.loading = true;

@@ -124,7 +124,7 @@ async function enrichLiveEspnMatches(matches, force = false) {
     const cacheKey = `https://cache.riskscore.internal/espn-sum-${m.espnSlug}-${m.espnEventId}-v1`;
     const enriched = await fetchWithEdgeCache(cacheKey, 15, async () => {
       const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { headers: ESPN_FETCH_HEADERS });
       if (!res.ok) return null;
       const sumJson = await res.json();
       return parseEspnSummaryStats(sumJson, m.homeRaw, m.awayRaw);
@@ -137,15 +137,24 @@ async function enrichLiveEspnMatches(matches, force = false) {
 }
 
 const ESPN_LEAGUES = [
-  { id: 'ipl', slug: 'isr.1', back: 14, fwd: 45 },
-  { id: 'ucl', slug: 'uefa.champions', back: 14, fwd: 50 },
-  { id: 'uel', slug: 'uefa.europa', back: 14, fwd: 50 },
-  { id: 'epl', slug: 'eng.1', back: 10, fwd: 35 },
-  { id: 'laliga', slug: 'esp.1', back: 10, fwd: 35 },
-  { id: 'cdr', slug: 'esp.copa_del_rey', back: 10, fwd: 35 },
-  { id: 'efl_cup', slug: 'eng.league_cup', back: 10, fwd: 35 },
-  { id: 'fa_cup', slug: 'eng.fa', back: 14, fwd: 50 }
+  { id: 'ipl', slug: 'isr.1', back: 7, fwd: 21 },
+  { id: 'ucl', slug: 'uefa.champions', back: 7, fwd: 21 },
+  { id: 'uel', slug: 'uefa.europa', back: 7, fwd: 21 },
+  { id: 'epl', slug: 'eng.1', back: 7, fwd: 21 },
+  { id: 'laliga', slug: 'esp.1', back: 7, fwd: 21 },
+  { id: 'cdr', slug: 'esp.copa_del_rey', back: 7, fwd: 21 },
+  { id: 'efl_cup', slug: 'eng.league_cup', back: 7, fwd: 21 },
+  { id: 'fa_cup', slug: 'eng.fa', back: 7, fwd: 21 }
 ];
+
+const ESPN_FETCH_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+  'Accept': 'application/json, text/plain, */*'
+};
+
+// In-memory isolate cache (essential on *.workers.dev where caches.default is a no-op!)
+const memCache = new Map();
+let apiFbCooldownUntil = 0;
 
 const API_FOOTBALL_LEAGUE_MAP = {
   202: 'ipl',     // Israeli Premier League (Ligat Ha'Al)
@@ -316,34 +325,48 @@ function parseApiFootball(json) {
 }
 
 async function fetchWithEdgeCache(cacheKeyUrl, ttlSeconds, fetcher, force = false) {
+  const now = Date.now();
+  const memEntry = memCache.get(cacheKeyUrl);
+  if (!force && memEntry && memEntry.expiresAt > now) {
+    return memEntry.data;
+  }
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheReq = new Request(cacheKeyUrl, { method: 'GET' });
   if (cache && !force) {
-    const cached = await cache.match(cacheReq);
-    if (cached) {
-      return await cached.json();
-    }
+    try {
+      const cached = await cache.match(cacheReq);
+      if (cached) {
+        const parsed = await cached.json();
+        memCache.set(cacheKeyUrl, { data: parsed, expiresAt: now + ttlSeconds * 1000 });
+        return parsed;
+      }
+    } catch (e) {}
   }
   const data = await fetcher();
-  if (cache && data) {
-    const res = new Response(JSON.stringify(data), {
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': `public, max-age=${ttlSeconds}`
-      }
-    });
-    await cache.put(cacheReq, res);
+  if (data) {
+    memCache.set(cacheKeyUrl, { data, expiresAt: Date.now() + ttlSeconds * 1000 });
+    if (cache) {
+      try {
+        const res = new Response(JSON.stringify(data), {
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': `public, max-age=${ttlSeconds}`
+          }
+        });
+        await cache.put(cacheReq, res);
+      } catch (e) {}
+    }
   }
   return data;
 }
 
 async function fetchAllEspn(force = false) {
-  return fetchWithEdgeCache('https://cache.riskscore.internal/espn-v1', 20, async () => {
+  return fetchWithEdgeCache('https://cache.riskscore.internal/espn-v2', 25, async () => {
     const settled = await Promise.allSettled(
       ESPN_LEAGUES.map(async (lg) => {
         const range = espnDateRange(lg.back, lg.fwd);
         const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${range}`;
-        const res = await fetch(url);
+        const res = await fetch(url, { headers: ESPN_FETCH_HEADERS });
         if (!res.ok) return [];
         const json = await res.json();
         return parseEspnEvents(json, lg.id, lg.slug);
@@ -365,15 +388,24 @@ async function fetchApiFootball(env, mode = 'live', force = false) {
   if (!apiKey) {
     return { configured: false, syncedAt: Date.now(), matches: [], quota: { remaining: null, limit: 100 } };
   }
-  if (!force && lastQuotaRemaining !== null && lastQuotaRemaining <= 8) {
-    return { configured: true, skippedQuota: true, syncedAt: Date.now(), matches: [], quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit } };
-  }
-
+  const now = Date.now();
   const todayKey = getJerusalemDateKey(new Date());
   const cacheUrl = mode === 'today'
-    ? `https://cache.riskscore.internal/apifb-today-${todayKey}-v1`
-    : `https://cache.riskscore.internal/apifb-live-v1`;
-  const ttl = mode === 'today' ? 600 : 90;
+    ? `https://cache.riskscore.internal/apifb-today-${todayKey}-v2`
+    : `https://cache.riskscore.internal/apifb-live-v2`;
+  const ttl = mode === 'today' ? 600 : 120;
+
+  // Always respect rate-limit cooldown & low daily quota
+  if (now < apiFbCooldownUntil) {
+    const prev = memCache.get(cacheUrl);
+    if (prev && prev.data) return prev.data;
+    return { configured: true, skippedCooldown: true, syncedAt: now, matches: [], quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit } };
+  }
+  if (!force && lastQuotaRemaining !== null && lastQuotaRemaining <= 8) {
+    const prev = memCache.get(cacheUrl);
+    if (prev && prev.data) return prev.data;
+    return { configured: true, skippedQuota: true, syncedAt: now, matches: [], quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit } };
+  }
 
   return fetchWithEdgeCache(cacheUrl, ttl, async () => {
     const endpoint = mode === 'today'
@@ -385,10 +417,14 @@ async function fetchApiFootball(env, mode = 'live', force = false) {
     if (remHdr !== null && remHdr !== '') lastQuotaRemaining = Number(remHdr);
     if (limHdr !== null && limHdr !== '') lastQuotaLimit = Number(limHdr);
     if (!res.ok) {
+      if (res.status === 429) apiFbCooldownUntil = Date.now() + 75 * 1000;
       return { configured: true, error: `HTTP ${res.status}`, syncedAt: Date.now(), matches: [], quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit } };
     }
     const json = await res.json();
     const errObj = json && json.errors && typeof json.errors === 'object' ? Object.values(json.errors)[0] : null;
+    if (errObj && String(errObj).toLowerCase().includes('too many requests')) {
+      apiFbCooldownUntil = Date.now() + 75 * 1000;
+    }
     const matches = errObj ? [] : parseApiFootball(json);
     return {
       configured: true,
