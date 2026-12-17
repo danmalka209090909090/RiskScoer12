@@ -1195,8 +1195,17 @@ function renderDashboard(member) {
 }
 
 function renderLiveStatsStrip(match) {
-  if (!match || !match.liveStats) return '';
+  if (!match) return '';
   const st = match.liveStats;
+  const evs = Array.isArray(match.keyEvents) ? match.keyEvents.slice(-6) : [];
+  if (!st && !evs.length) return '';
+  if (!st) {
+    return `
+      <div class="mt-3 pt-2.5 border-t border-[#242E3D]/80 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-muted">
+        ${evs.map(e => `<span class="px-2 py-0.5 rounded bg-[#1B2330] border border-[#242E3D] text-ink">${e.type === 'red' ? '🟥' : '⚽'} ${esc(e.clock || '')} ${esc(e.text || '')}</span>`).join('')}
+      </div>
+    `;
+  }
   const domH = Math.max(15, Math.min(85, Math.round(Number(st.homeDomPct ?? computeMatchDominancePct(st)))));
   const domA = 100 - domH;
   const domLeader = domH >= 54
@@ -1204,7 +1213,6 @@ function renderLiveStatsStrip(match) {
     : domA >= 54
       ? `${esc(match.away)} שולטת (${domA}%)`
       : 'משחק מאוזן (50% - 50%)';
-  const evs = Array.isArray(match.keyEvents) ? match.keyEvents.slice(-4) : [];
   return `
     <div class="mt-3 pt-2.5 border-t border-[#242E3D]/80 space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold">
@@ -1388,7 +1396,7 @@ function renderMatchCard(match, member) {
         </div>
       </div>
 
-      ${liveNow && match.liveStats ? renderLiveStatsStrip(match) : ''}
+      ${liveNow && (match.liveStats || (Array.isArray(match.keyEvents) && match.keyEvents.length)) ? renderLiveStatsStrip(match) : ''}
 
       ${intelOpen ? `
         <div class="mt-4 pt-3 border-t border-[#242E3D] bg-[#151B24]/80 rounded-xl p-3.5 text-xs space-y-2.5">

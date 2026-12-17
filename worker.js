@@ -114,14 +114,14 @@ function parseEspnSummaryStats(sumJson, homeRaw, awayRaw) {
     });
   });
 
-  return { liveStats: stats, keyEvents: events.slice(-6) };
+  return { liveStats: stats, keyEvents: events.slice(-10) };
 }
 
 async function enrichLiveEspnMatches(matches, force = false) {
-  const liveCandidates = (matches || []).filter(m => m && m.status === 'live' && m.espnEventId && m.espnSlug).slice(0, 10);
+  const liveCandidates = (matches || []).filter(m => m && m.status === 'live' && m.espnEventId && m.espnSlug).slice(0, 15);
   if (!liveCandidates.length) return;
   await Promise.allSettled(liveCandidates.map(async (m) => {
-    const cacheKey = `https://cache.riskscore.internal/espn-sum-${m.espnSlug}-${m.espnEventId}-v1`;
+    const cacheKey = `https://cache.riskscore.internal/espn-sum-${m.espnSlug}-${m.espnEventId}-v2`;
     const enriched = await fetchWithEdgeCache(cacheKey, 15, async () => {
       const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
       const res = await fetch(url, { headers: ESPN_FETCH_HEADERS });
@@ -183,11 +183,15 @@ function getJerusalemDateKey(dt = new Date()) {
   return `${getP('year')}-${getP('month')}-${getP('day')}`;
 }
 
-function espnDateRange(daysBack, daysForward) {
+function getEspnMonthsToFetch(daysBack = 7, daysForward = 21) {
   const now = Date.now();
-  const a = getJerusalemDateKey(new Date(now - daysBack * 86400000)).replace(/-/g, '');
-  const b = getJerusalemDateKey(new Date(now + daysForward * 86400000)).replace(/-/g, '');
-  return `${a}-${b}`;
+  const points = [now - daysBack * 86400000, now, now + daysForward * 86400000];
+  const months = [];
+  for (const ts of points) {
+    const ym = getJerusalemDateKey(new Date(ts)).slice(0, 7).replace('-', '');
+    if (ym && !months.includes(ym)) months.push(ym);
+  }
+  return months;
 }
 
 function parseEspnEvents(json, leagueId, slug) {
@@ -361,15 +365,47 @@ async function fetchWithEdgeCache(cacheKeyUrl, ttlSeconds, fetcher, force = fals
 }
 
 async function fetchAllEspn(force = false) {
-  return fetchWithEdgeCache('https://cache.riskscore.internal/espn-v2', 25, async () => {
+  return fetchWithEdgeCache('https://cache.riskscore.internal/espn-v3', 20, async () => {
     const settled = await Promise.allSettled(
       ESPN_LEAGUES.map(async (lg) => {
-        const range = espnDateRange(lg.back, lg.fwd);
-        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${range}`;
-        const res = await fetch(url, { headers: ESPN_FETCH_HEADERS });
-        if (!res.ok) return [];
-        const json = await res.json();
-        return parseEspnEvents(json, lg.id, lg.slug);
+        const months = getEspnMonthsToFetch(lg.back, lg.fwd);
+        const byId = new Map();
+        const monthResults = await Promise.allSettled(
+          months.map(async (ym) => {
+            const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${ym}`;
+            const res = await fetch(url, { headers: ESPN_FETCH_HEADERS });
+            if (!res.ok) return [];
+            const json = await res.json();
+            return parseEspnEvents(json, lg.id, lg.slug);
+          })
+        );
+        monthResults.forEach(r => {
+          if (r.status === 'fulfilled' && Array.isArray(r.value)) {
+            r.value.forEach(ev => {
+              if (ev && ev.espnEventId) byId.set(ev.espnEventId, ev);
+            });
+          }
+        });
+        // Fallback to default scoreboard (today/current matchday) if monthly queries returned nothing
+        if (byId.size === 0) {
+          try {
+            const defRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard`, { headers: ESPN_FETCH_HEADERS });
+            if (defRes.ok) {
+              const defJson = await defRes.json();
+              parseEspnEvents(defJson, lg.id, lg.slug).forEach(ev => {
+                if (ev && ev.espnEventId) byId.set(ev.espnEventId, ev);
+              });
+            }
+          } catch (e) {}
+        }
+        const nowMs = Date.now();
+        const minTs = nowMs - (lg.back + 1) * 86400000;
+        const maxTs = nowMs + (lg.fwd + 1) * 86400000;
+        return Array.from(byId.values()).filter(ev => {
+          if (ev.status === 'live') return true;
+          const ts = ev.kickoffIso ? Date.parse(ev.kickoffIso) : NaN;
+          return isNaN(ts) || (ts >= minTs && ts <= maxTs);
+        });
       })
     );
     const matches = [];
@@ -391,9 +427,9 @@ async function fetchApiFootball(env, mode = 'live', force = false) {
   const now = Date.now();
   const todayKey = getJerusalemDateKey(new Date());
   const cacheUrl = mode === 'today'
-    ? `https://cache.riskscore.internal/apifb-today-${todayKey}-v2`
-    : `https://cache.riskscore.internal/apifb-live-v2`;
-  const ttl = mode === 'today' ? 600 : 120;
+    ? `https://cache.riskscore.internal/apifb-today-${todayKey}-v3`
+    : `https://cache.riskscore.internal/apifb-live-v3`;
+  const ttl = mode === 'today' ? 1800 : 300;
 
   // Always respect rate-limit cooldown & low daily quota
   if (now < apiFbCooldownUntil) {
@@ -422,7 +458,11 @@ async function fetchApiFootball(env, mode = 'live', force = false) {
     }
     const json = await res.json();
     const errObj = json && json.errors && typeof json.errors === 'object' ? Object.values(json.errors)[0] : null;
-    if (errObj && String(errObj).toLowerCase().includes('too many requests')) {
+    const errLower = errObj ? String(errObj).toLowerCase() : '';
+    if (errLower.includes('request limit') || errLower.includes('limit for the day')) {
+      lastQuotaRemaining = 0;
+      apiFbCooldownUntil = Date.now() + 30 * 60 * 1000;
+    } else if (errLower.includes('too many requests')) {
       apiFbCooldownUntil = Date.now() + 75 * 1000;
     }
     const matches = errObj ? [] : parseApiFootball(json);
@@ -490,10 +530,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // Optional Cron Trigger (e.g. every 2 minutes) to keep edge cache warm 24/7
-    ctx.waitUntil(Promise.all([
-      fetchAllEspn(true),
-      fetchApiFootball(env, 'live', false)
-    ]));
+    // Keep free ESPN edge cache warm 24/7 without burning the 100/day API-Football quota
+    ctx.waitUntil(fetchAllEspn(true));
   }
 };
