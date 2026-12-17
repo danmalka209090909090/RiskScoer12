@@ -469,47 +469,79 @@ function renderHeader(member) {
   const totalAlerts = navItems.reduce((acc, n) => acc + (n.badge || 0), 0);
 
   return `
-    <header class="sticky top-0 z-40 bg-[#0D1117]/95 backdrop-blur border-b border-[#242E3D]">
-      <div class="max-w-6xl mx-auto px-2.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
+    <header class="sticky top-0 z-40 bg-[#1A2C38]/95 backdrop-blur border-b border-[#2F4553] shadow-lg">
+      <div class="max-w-6xl mx-auto px-3 sm:px-5 h-15 sm:h-16 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#1B2330] border border-[#242E3D] hover:border-[#10B981]/50 flex items-center justify-center text-lg text-[#E4E4E7] shrink-0 transition">
+          <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 flex items-center justify-center text-lg text-white shrink-0 transition">
             <span>☰</span>
-            ${totalAlerts > 0 ? `<span class="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#0D1117]"></span>` : ''}
+            ${totalAlerts > 0 ? `<span class="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#1A2C38]"></span>` : ''}
           </button>
           <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="window.__setTab('dashboard')">
             ${renderBrandLogo('w-8 h-8 sm:w-9 sm:h-9')}
             <div>
-              <div class="font-display font-semibold text-base sm:text-lg leading-none tracking-tight text-ink">RISK<span class="text-[#E4E4E7]">SCORE</span></div>
-              <div class="text-[10px] font-bold text-muted flex items-center gap-1 mt-0.5">
-                <span class="w-1.5 h-1.5 rounded-full ${ui.syncMode === 'cloud' ? 'bg-emerald-600' : 'bg-[#10B981]/150'}"></span>
-                <span class="hidden sm:inline">${ui.syncMode === 'cloud' ? 'סנכרון חי' : 'מצב מקומי'}</span>
+              <div class="font-display font-black text-base sm:text-lg leading-none tracking-tight text-white">RISK<span class="text-[#00E701]">SCORE</span></div>
+              <div class="text-[10px] font-bold text-[#94A8B8] flex items-center gap-1 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full ${ui.syncMode === 'cloud' ? 'bg-[#00E701]' : 'bg-amber-400'}"></span>
+                <span class="hidden sm:inline">${ui.syncMode === 'cloud' ? 'ענן חי 24/7' : 'מצב מקומי'}</span>
                 <span class="sm:hidden">${ui.syncMode === 'cloud' ? 'חי' : 'מקומי'}</span>
               </div>
             </div>
           </div>
-          <button type="button" onclick="window.__toggleSidebar()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B2330]/80 border border-[#10B981]/25 text-xs font-semibold text-[#E4E4E7] hover:border-[#10B981]/50 truncate">
-            <span>${activeNav.icon}</span>
-            <span>${activeNav.label}</span>
-          </button>
+          <nav class="hidden lg:flex items-center gap-1 mr-2">
+            ${navItems.slice(0, 6).map(n => `
+              <button type="button" onclick="window.__setTab('${n.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 ${ui.tab === n.id ? 'bg-[#0F212E] text-[#00E701] border border-[#00E701]/40 shadow-sm' : 'text-[#94A8B8] hover:text-white hover:bg-[#213743]'}">
+                <span>${n.icon}</span>
+                <span>${n.label}</span>
+                ${n.badge > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none ${n.isLive ? 'bg-rose-500 text-white' : 'bg-[#00E701] text-[#071A12]'}">${n.badge}</span>` : ''}
+              </button>
+            `).join('')}
+          </nav>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-          <div onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="cursor-pointer px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-[#10B981] text-[#0D1117] flex items-center gap-1.5 hover:brightness-105 transition">
-            <span class="text-[11px] text-[#0D1117]/75 font-bold hidden sm:inline">יתרה:</span>
-            <span class="text-xs sm:text-sm font-semibold text-[#0D1117] tabular-nums">${fmtMoney(member.balance)}</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="stake-wallet cursor-pointer rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 hover:border-[#00E701]/60 transition">
+            <span class="text-xs sm:text-sm font-black text-white tabular-nums">${fmtMoney(member.balance)}</span>
+            <span class="px-2 py-1 rounded-lg bg-[#00E701] text-[#071A12] text-[11px] font-black leading-none">קופה</span>
           </div>
           ${member.balance <= 0 ? `
-            <button onclick="window.__openBailout()" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg rose-btn text-[11px] sm:text-xs font-semibold whitespace-nowrap">טעינה</button>
+            <button onclick="window.__openBailout()" class="px-2.5 py-1.5 rounded-lg gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
           ` : ''}
-          <button onclick="window.__openLeagueModal()" title="ליגות" class="hidden sm:inline-flex px-2.5 py-2 rounded-lg bg-cream border border-[#242E3D] text-xs font-medium text-[#E4E4E7] hover:border-[#10B981]/50">ליגה</button>
-          <button onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-cream border border-[#242E3D] flex items-center justify-center text-xs sm:text-sm hover:border-[#10B981]/40">${ui.notificationsOn ? '🔔' : '🔕'}</button>
-          <button onclick="window.__toggleSound()" title="צלילים" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-cream border border-[#242E3D] flex items-center justify-center text-xs sm:text-sm hover:border-[#10B981]/40">${ui.soundOn ? '🔊' : '🔇'}</button>
-          <button onclick="window.__logout()" title="התנתק" class="hidden sm:inline-flex px-2.5 py-2 rounded-lg bg-cream border border-[#242E3D] text-xs font-bold text-muted hover:text-ink">יציאה</button>
+          <button onclick="window.__openLeagueModal()" title="החלף ליגה" class="hidden sm:inline-flex px-2.5 py-2 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-white hover:border-[#FFDF1B]/60">🏆 ליגה</button>
+          <button onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-xs sm:text-sm hover:border-[#00E701]/50">${ui.notificationsOn ? '🔔' : '🔕'}</button>
+          <button onclick="window.__toggleSound()" title="צלילים" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-xs sm:text-sm hover:border-[#00E701]/50">${ui.soundOn ? '🔊' : '🔇'}</button>
+          <button onclick="window.__logout()" title="התנתק" class="hidden sm:inline-flex px-2.5 py-2 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-[#94A8B8] hover:text-white">יציאה</button>
         </div>
       </div>
       ${renderLiveTicker()}
     </header>
     ${renderSidebarDrawer(member, navItems)}
+  `;
+}
+
+function renderMobileBottomNav(member) {
+  const liveCount = state.matches.filter(m => isMatchLiveNow(m)).length;
+  const unreadChat = ui.unreadChatCount || 0;
+  const items = [
+    { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
+    { id: 'live', icon: '🔴', label: 'לייב', badge: liveCount, isLive: true },
+    { id: 'portfolio', icon: '💼', label: 'התיק', badge: 0 },
+    { id: 'standings', icon: '🏆', label: 'טבלה', badge: 0 },
+    { id: 'chat', icon: '💬', label: 'צ׳אט', badge: unreadChat }
+  ];
+  return `
+    <nav class="mobile-bottom-nav fixed bottom-0 inset-x-0 z-40 sm:hidden px-2 pt-1.5" aria-label="ניווט מובייל">
+      <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
+        ${items.map(it => `
+          <button type="button" onclick="window.__setTab('${it.id}')" class="mobile-nav-item ${ui.tab === it.id ? 'active' : ''}">
+            <span class="relative text-lg leading-none">
+              ${it.icon}
+              ${it.badge > 0 ? `<span class="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full ${it.isLive ? 'bg-rose-500 text-white' : 'bg-[#00E701] text-[#071A12]'} text-[10px] font-black flex items-center justify-center leading-none tabular-nums">${it.badge}</span>` : ''}
+            </span>
+            <span class="text-[10px] font-extrabold leading-tight">${it.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </nav>
   `;
 }
 
@@ -582,7 +614,7 @@ function renderParlayBar(member) {
   const stake = Math.max(0, Number(ui.parlayStake) || 0);
   const potential = Math.round(stake * combinedOdds);
   return `
-    <div class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-40">
+    <div class="fixed bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:w-96 z-40">
       <div class="card-surface rounded-2xl border-2 border-[#10B981]/70 shadow-2xl overflow-hidden">
         <div class="px-4 py-3 bg-[#10161E] flex items-center justify-between cursor-pointer" onclick="window.__toggleParlayOpen()">
           <div class="flex items-center gap-2">
@@ -1212,81 +1244,86 @@ function renderMatchCard(match, member) {
   const lgLabel = isIlCup ? 'גביע המדינה' : isCdr ? 'גביע המלך' : isEflCup ? 'גביע הליגה' : isFaCup ? 'FA Cup' : isUel ? 'הליגה האירופית' : isLaliga ? 'לה ליגה' : isEpl ? 'פרמייר ליג' : isUcl ? 'ליגת האלופות' : isLeumit ? 'ליגה לאומית' : 'ליגת העל';
   const borderClr = isIlCup ? 'border-r-[#3B82F6]' : isCdr ? 'border-r-[#EF4444]' : isEflCup ? 'border-r-[#10B981]' : isFaCup ? 'border-r-[#A855F7]' : isUel ? 'border-r-[#F97316]' : isLaliga ? 'border-r-[#F43F5E]' : isEpl ? 'border-r-[#A78BFA]' : isUcl ? 'border-r-[#60A5FA]' : isLeumit ? 'border-r-[#14B8A6]' : 'border-r-[#10B981]';
 
+  const homeReds = Number((match.liveStats && match.liveStats.redCardsHome) || 0);
+  const awayReds = Number((match.liveStats && match.liveStats.redCardsAway) || 0);
+  const redBadge = (count) => count > 0 ? `<span class="inline-flex items-center px-1 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black leading-none shadow-sm" title="כרטיס אדום">🟥${count > 1 ? count : ''}</span>` : '';
+
   return `
-    <div class="card-surface rounded-lg p-3 sm:p-3.5 transition">
+    <div class="card-surface rounded-xl p-3.5 sm:p-4 border-r-4 ${borderClr} transition">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-muted">
-          <span class="px-2 py-0.5 rounded border text-[11px] font-semibold ${lgBadgeCls}">${lgLabel}</span>
+          <span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${lgBadgeCls}">${lgLabel}</span>
           <span>${esc(getMatchDateLabel(match))}</span>
-          <span>•</span>
-          <span>${esc(match.stadium || '')}</span>
+          ${match.stadium ? `<span>•</span><span>${esc(match.stadium)}</span>` : ''}
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           ${match.status === 'finished'
-            ? `<span class="px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 text-xs font-semibold tabular-nums">הסתיים ${match.homeScore}:${match.awayScore}</span>`
+            ? `<span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 text-xs font-extrabold tabular-nums">הסתיים ${match.homeScore}:${match.awayScore}</span>`
             : match.postponed
-              ? `<span class="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">נדחה</span>`
+              ? `<span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-extrabold">נדחה</span>`
               : liveNow
-                ? `<span data-live-clock="${match.id}" class="px-2.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold tabular-nums animate-pulse">חי ${esc(getLiveClockLabel(match, true))} • ${match.homeScore ?? 0}:${match.awayScore ?? 0}</span>`
+                ? `<span data-live-clock="${match.id}" class="px-2.5 py-1 rounded-md bg-rose-600/20 text-rose-200 border border-rose-500/50 text-xs font-black tabular-nums animate-pulse">🔴 חי ${esc(getLiveClockLabel(match, true))} • ${match.homeScore ?? 0}:${match.awayScore ?? 0}</span>`
                 : endedPending
-                  ? `<span class="px-2.5 py-0.5 rounded bg-[#1B2330] text-muted border border-[#242E3D] text-xs font-semibold">הסתיים • ממתין לתוצאה</span>`
+                  ? `<span class="px-2.5 py-0.5 rounded-md bg-[#0F212E] text-muted border border-[#2F4553] text-xs font-bold">הסתיים • ממתין לתוצאה</span>`
                   : started
-                    ? `<span class="px-2.5 py-0.5 rounded bg-[#10B981]/15 text-[#F4F4F5] border border-[#10B981]/35 text-xs font-semibold">החל — ההימורים נחשפו</span>`
-                    : `<span class="px-2.5 py-0.5 rounded bg-cream border border-[#242E3D] text-muted text-xs font-bold">נחשף בשריקה</span>`
+                    ? `<span class="px-2.5 py-0.5 rounded-md bg-[#00E701]/15 text-[#00E701] border border-[#00E701]/35 text-xs font-extrabold">החל — ההימורים נחשפו</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-md bg-[#0F212E] border border-[#2F4553] text-muted text-xs font-bold">נחשף בשריקה</span>`
           }
           ${(() => {
             const oddsStage = getMatchOddsStage(match);
             if (oddsStage === 'early') {
-              return `<span class="px-2 py-0.5 rounded bg-[#1B2330] text-muted border border-[#242E3D] text-[11px] font-bold" title="משחק רחוק — היחס יתעדכן אוטומטית 72 שעות לפני הפתיחה">🕒 יחס מקדים</span>`;
+              return `<span class="px-2 py-0.5 rounded-md bg-[#0F212E] text-muted border border-[#2F4553] text-[11px] font-bold" title="משחק רחוק — היחס יתעדכן אוטומטית 72 שעות לפני הפתיחה">🕒 יחס מקדים</span>`;
             }
             if (oddsStage === 'prematch_sharp') {
-              return `<span class="px-2 py-0.5 rounded bg-[#0F2A4A] text-[#93C5FD] border border-[#3B82F6]/35 text-[11px] font-bold" title="המשחק מתקרב (עד 72 שעות) — יחסי ווינר + שקלול חיסורים">⚡ יחס מעודכן למשחק</span>`;
+              return `<span class="px-2 py-0.5 rounded-md bg-[#1475E1]/20 text-sky-200 border border-[#1475E1]/40 text-[11px] font-bold" title="המשחק מתקרב (עד 72 שעות) — יחסי ווינר + שקלול חיסורים">⚡ יחס מעודכן</span>`;
             }
             return '';
           })()}
           ${(match.injuryImpact && (Number(match.injuryImpact.homeLevel || 0) > 0 || Number(match.injuryImpact.awayLevel || 0) > 0))
-            ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[11px] font-semibold" title="היחסים עודכנו דינמית בעקבות פציעות/חיסורים">🏥 יחס עודכן (פציעות)</span>`
+            ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[11px] font-semibold" title="היחסים עודכנו דינמית בעקבות פציעות/חיסורים">🏥 פציעות</span>`
             : ''}
-          <button type="button" onclick="window.__toggleIntel('${match.id}')" class="px-2.5 py-1 rounded bg-cream border border-[#242E3D] text-xs font-medium text-ink hover:border-[#10B981]/50">
-            ${intelOpen ? 'סגור מידע ▲' : 'מידע לפני משחק ▼'}
+          <button type="button" onclick="window.__toggleIntel('${match.id}')" class="px-2.5 py-1 rounded-md bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-ink hover:border-[#FFDF1B]/60 transition">
+            ${intelOpen ? 'סגור ▲' : 'מידע ▼'}
           </button>
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0">
-          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:min-w-[140px]">
-            ${renderTeamLogo(match.home, 'w-8 h-8 sm:w-9 sm:h-9 shrink-0')}
+          <div class="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial sm:min-w-[155px]">
+            ${renderTeamLogo(match.home, 'w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
             <div class="min-w-0">
-              <div class="flex items-center gap-1 flex-wrap">
-                <span class="text-xs sm:text-base font-semibold text-ink truncate">${esc(match.home)}</span>
-                <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold shrink-0">בית</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm sm:text-base font-black text-white truncate">${esc(match.home)}</span>
+                ${redBadge(homeReds)}
+                <span class="px-1.5 py-0.5 rounded bg-[#00E701]/15 text-[#00E701] border border-[#00E701]/30 text-[10px] font-extrabold shrink-0">בית</span>
               </div>
-              ${homeStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
+              ${homeStanding ? `<div class="text-[11px] text-muted font-bold truncate">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
             </div>
           </div>
-          <div class="text-[11px] font-semibold text-[#E4E4E7] px-1 sm:px-2 shrink-0">VS</div>
-          <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:min-w-[140px]">
-            ${renderTeamLogo(match.away, 'w-8 h-8 sm:w-9 sm:h-9 shrink-0')}
+          <div class="text-xs font-black text-[#FFDF1B] bg-[#0F212E] border border-[#2F4553] px-2 py-1 rounded-lg shrink-0 tabular-nums">${liveNow || match.status === 'finished' ? `${match.homeScore ?? 0} : ${match.awayScore ?? 0}` : 'VS'}</div>
+          <div class="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial sm:min-w-[155px]">
+            ${renderTeamLogo(match.away, 'w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
             <div class="min-w-0">
-              <div class="flex items-center gap-1 flex-wrap">
-                <span class="text-xs sm:text-base font-semibold text-ink truncate">${esc(match.away)}</span>
-                <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-semibold shrink-0">חוץ</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm sm:text-base font-black text-white truncate">${esc(match.away)}</span>
+                ${redBadge(awayReds)}
+                <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-extrabold shrink-0">חוץ</span>
               </div>
-              ${awayStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
+              ${awayStanding ? `<div class="text-[11px] text-muted font-bold truncate">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
             </div>
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
-          <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold tabular-nums text-ink w-full sm:w-auto">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
+          <div class="grid grid-cols-3 gap-2 text-center tabular-nums w-full sm:w-auto">
             ${['1', 'X', '2'].map(pk => {
               const dyn = getDynamicOdds(match);
               const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
               const tr = pk === '1' ? dyn.trends.home : pk === 'X' ? dyn.trends.draw : dyn.trends.away;
               const openVal = pk === '1' ? dyn.opening.home : pk === 'X' ? dyn.opening.draw : dyn.opening.away;
               const arrow = tr === 'up'
-                ? `<span class="text-emerald-400 text-[10px] mr-0.5" title="עלה מ-${openVal.toFixed(2)}">▲</span>`
+                ? `<span class="text-[#00E701] text-[10px] mr-0.5" title="עלה מ-${openVal.toFixed(2)}">▲</span>`
                 : tr === 'down'
                   ? `<span class="text-rose-400 text-[10px] mr-0.5" title="ירד מ-${openVal.toFixed(2)}">▼</span>`
                   : '';
@@ -1294,25 +1331,25 @@ function renderMatchCard(match, member) {
               const inCombo = ui.parlayLegs.some(l => l.matchId === match.id && l.market === '1x2' && l.pick === pk);
               const canCombo = !started && !endedPending && !match.postponed && match.status !== 'finished';
               return canCombo
-                ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="px-2.5 py-1.5 rounded-lg border transition inline-flex items-center justify-center ${inCombo ? 'bg-[#10B981] text-[#0D1117] border-[#10B981] shadow-sm' : 'bg-cream border-[#242E3D] hover:border-[#10B981]/60 text-ink'}">${pk}: ${val.toFixed(2)}${arrow}</button>`
-                : `<div ${liveNow ? `data-live-odds="${match.id}:${pk}"` : ''} class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#242E3D] inline-flex items-center justify-center transition-colors">${pk}: ${val.toFixed(2)}${arrow}</div>`;
+                ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="stake-odds-pill flex flex-col items-center justify-center ${inCombo ? 'active' : ''}"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></button>`
+                : `<div ${liveNow ? `data-live-odds="${match.id}:${pk}"` : ''} class="stake-odds-pill flex flex-col items-center justify-center opacity-95"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></div>`;
             }).join('')}
           </div>
           ${match.status !== 'finished' && !endedPending && !match.postponed && (!started || liveNow) ? `
             <div class="flex items-center gap-1.5">
               ${!started ? `
-                <button type="button" onclick="window.__openH2HModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#1B2330] border border-amber-400/40 text-amber-300 hover:border-amber-300 font-semibold text-xs whitespace-nowrap" title="זרוק אתגר ראש בראש לחבר">
+                <button type="button" onclick="window.__openH2HModal('${match.id}')" class="px-2.5 py-2.5 rounded-xl bg-[#0F212E] border border-[#FFDF1B]/45 text-[#FFDF1B] hover:bg-[#213743] font-extrabold text-xs whitespace-nowrap transition" title="זרוק אתגר ראש בראש לחבר">
                   ⚔️ אתגר
                 </button>
-                <button type="button" onclick="window.__openBetModal('${match.id}', true)" class="px-2.5 py-2 rounded-xl bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] hover:border-[#10B981] font-semibold text-xs whitespace-nowrap" title="הוסף משחק זה לטופס קומבו">
+                <button type="button" onclick="window.__openBetModal('${match.id}', true)" class="px-2.5 py-2.5 rounded-xl bg-[#0F212E] border border-[#2F4553] text-white hover:border-[#00E701]/60 font-extrabold text-xs whitespace-nowrap transition" title="הוסף משחק זה לטופס קומבו">
                   ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבו' : '+ קומבו'}
                 </button>
               ` : ''}
-              <button onclick="window.__openBetModal('${match.id}')" class="px-4 py-2 rounded-xl ${liveNow ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'rose-btn'} font-semibold text-xs sm:text-sm whitespace-nowrap">
-                ${liveNow ? 'הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
+              <button onclick="window.__openBetModal('${match.id}')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl ${liveNow ? 'bg-gradient-to-b from-rose-500 to-rose-700 hover:brightness-110 text-white shadow-lg shadow-rose-900/40' : 'rose-btn'} font-black text-xs sm:text-sm whitespace-nowrap">
+                ${liveNow ? '🔴 הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
               </button>
             </div>
-          ` : (endedPending ? `<span class="px-3 py-1.5 rounded-xl bg-[#1B2330] border border-[#242E3D] text-muted text-xs font-bold whitespace-nowrap">ההימורים נסגרו</span>` : '')}
+          ` : (endedPending ? `<span class="px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-muted text-xs font-bold whitespace-nowrap">ההימורים נסגרו</span>` : '')}
         </div>
       </div>
 
@@ -3240,8 +3277,7 @@ function renderAdminTab() {
           { id: 'approvals', label: `ממתינים לאישור (${pendingMembers.length})` },
           { id: 'bailouts', label: `בקשות טעינה (${pendingBailouts.length})` },
           { id: 'bankroll', label: 'ניהול קופות' },
-          { id: 'scout', label: '🎙️ שדרן חי (0 שנ׳)' },
-          { id: 'matches', label: `משחקים ותוצאות (${activeMatches.length})` },
+          { id: 'matches', label: `סטטוס משחקים אוטומטי (${activeMatches.length})` },
           { id: 'sync', label: 'סנכרון היברידי (Worker + ESPN) ואבטחה' }
         ].map(t => `
           <button onclick="window.__setAdminSubTab('${t.id}')" class="px-3.5 py-2 rounded-lg ${ui.adminSubTab === t.id ? 'rose-btn' : 'bg-[#1B2330] text-ink border border-[#242E3D]'}">${t.label}</button>
@@ -3260,7 +3296,7 @@ function renderAdminTab() {
               <div class="flex items-center gap-2">
                 <input id="approve-amt-${m.uid}" type="number" min="0" value="0" placeholder="סכום פתיחה" class="w-28 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2.5 py-1.5 text-xs font-semibold text-[#E4E4E7] tabular-nums" />
                 <button onclick="window.__approveMember('${m.uid}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold">אשר</button>
-                <button onclick="window.__rejectMember('${m.uid}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">דחה</button>
+                <button onclick="window.__rejectMember('${m.uid}')" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">דחה</button>
               </div>
             </div>
           `).join('')}
@@ -3281,7 +3317,7 @@ function renderAdminTab() {
                 <div class="flex items-center gap-2">
                   <input id="bail-amt-${b.id}" type="number" min="0" value="500" class="w-24 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2.5 py-1.5 text-xs font-semibold text-[#E4E4E7] tabular-nums" />
                   <button onclick="window.__resolveBailout('${b.id}', true)" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold">אשר טעינה</button>
-                  <button onclick="window.__resolveBailout('${b.id}', false)" class="px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#242E3D] text-ink text-xs font-semibold">דחה</button>
+                  <button onclick="window.__resolveBailout('${b.id}', false)" class="px-3.5 py-1.5 rounded-lg bg-[#1B2330] border border-[#242E3D] text-ink text-xs font-semibold">דחה</button>
                 </div>
               </div>
             `;
@@ -3331,104 +3367,13 @@ function renderAdminTab() {
         })() : ''}
       ` : ''}
 
-      ${ui.adminSubTab === 'scout' ? (() => {
-        const scoutPool = state.matches
-          .filter(m => m && m.status !== 'finished' && !isMatchEndedPendingResult(m))
-          .sort((a, b) => (isMatchLiveNow(b) ? 1 : 0) - (isMatchLiveNow(a) ? 1 : 0) || getMatchKickoffTs(a) - getMatchKickoffTs(b))
-          .slice(0, 60);
-        const curScout = scoutPool.find(m => m.id === ui.scoutMatchId) || scoutPool[0] || null;
-        if (!curScout) {
-          return `<div class="card-surface rounded-xl p-6 text-center text-xs text-muted font-bold">אין כרגע משחקים פתוחים או חיים לשידור.</div>`;
-        }
-        const st = curScout.liveStats || { possessionHome: 50, possessionAway: 50, shotsHome: 0, shotsAway: 0, shotsOnTargetHome: 0, shotsOnTargetAway: 0, cornersHome: 0, cornersAway: 0, redCardsHome: 0, redCardsAway: 0, dangerousAttacksHome: 0, dangerousAttacksAway: 0, homeDomPct: 50 };
-        const domH = Math.max(15, Math.min(85, Math.round(Number(st.homeDomPct ?? 50))));
-        return `
-          <div class="card-surface rounded-xl p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-semibold text-ink">🎙️ קונסולת שדרן חי (0 שניות עיכוב לכל החברים)</h3>
-                <p class="text-xs text-muted font-bold mt-0.5">כל לחיצה משדרת מיד דרך Firestore לכל החברים ומעדכנת את מדד השליטה ואת ה-Cash Out (מוגן מדריסה ע״י דיליי של ESPN).</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">● שידור ענן ישיר</span>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-muted mb-1">בחר משחק לשידור חי:</label>
-              <select onchange="window.__setScoutMatch(this.value)" class="w-full rounded-xl bg-cream border border-[#242E3D] px-3 py-2.5 text-sm font-bold text-ink">
-                ${scoutPool.map(m => `<option value="${esc(m.id)}" ${m.id === curScout.id ? 'selected' : ''}>${isMatchLiveNow(m) ? '🔴 [חי] ' : ''}${esc(m.home)} נגד ${esc(m.away)} — ${esc(getMatchDateLabel(m))}</option>`).join('')}
-              </select>
-            </div>
-
-            <div class="rounded-2xl bg-[#10161E] border border-[#242E3D] p-4 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-base sm:text-lg font-semibold text-ink">${esc(curScout.home)} <span class="px-2.5 py-0.5 mx-1 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 tabular-nums">${curScout.homeScore ?? 0} : ${curScout.awayScore ?? 0}</span> ${esc(curScout.away)}</div>
-                <span class="px-2.5 py-1 rounded-lg bg-[#1B2330] border border-[#242E3D] text-xs font-semibold tabular-nums text-emerald-300">${isMatchLiveNow(curScout) ? `חי ${esc(getLiveClockLabel(curScout, true))}` : 'טרם התחיל'}</span>
-              </div>
-              ${renderLiveStatsStrip({ ...curScout, liveStats: st })}
-              <div class="flex flex-wrap gap-2 pt-2 border-t border-[#242E3D]">
-                <button type="button" onclick="window.__scoutPhase('${curScout.id}', 'start')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">▶️ פתח שידור חי</button>
-                <button type="button" onclick="window.__scoutPhase('${curScout.id}', 'ht')" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/30">⏸️ מחצית (HT)</button>
-                <button type="button" onclick="window.__scoutPhase('${curScout.id}', '2h')" class="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-semibold hover:bg-sky-500/30">▶️ מחצית 2 (46׳)</button>
-                <button type="button" onclick="window.__scoutPhase('${curScout.id}', 'finish')" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold">🏁 שריקת סיום + חלוקת זכיות</button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="rounded-xl bg-cream border border-emerald-500/30 p-3.5 space-y-2.5">
-                <div class="text-sm font-semibold text-emerald-300 flex items-center justify-between">
-                  <span>🏠 ${esc(curScout.home)}</span>
-                  <span class="tabular-nums text-ink">${curScout.homeScore ?? 0}</span>
-                </div>
-                <div class="flex gap-2">
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'home', 'goal')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">⚽ +1 גול</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'home', 'undo_goal')" class="px-3 py-2.5 rounded-xl bg-[#1B2330] border border-[#242E3D] text-muted hover:text-ink text-xs font-semibold">↩️ -1</button>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'home', 'sot')" class="py-2 rounded-lg bg-[#1B2330] border border-[#242E3D] hover:border-emerald-400/50 text-ink">🎯 למסגרת (${st.shotsOnTargetHome ?? 0})</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'home', 'attack')" class="py-2 rounded-lg bg-[#1B2330] border border-[#242E3D] hover:border-emerald-400/50 text-ink">🔥 התקפה (${st.dangerousAttacksHome ?? 0})</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'home', 'corner')" class="py-2 rounded-lg bg-[#1B2330] border border-[#242E3D] hover:border-emerald-400/50 text-ink">🚩 קרן (${st.cornersHome ?? 0})</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'home', 'red')" class="py-2 rounded-lg bg-rose-500/15 border border-rose-500/35 hover:bg-rose-500/25 text-rose-200">🟥 אדום (${st.redCardsHome ?? 0})</button>
-                </div>
-              </div>
-
-              <div class="rounded-xl bg-cream border border-sky-500/30 p-3.5 space-y-2.5">
-                <div class="text-sm font-semibold text-sky-300 flex items-center justify-between">
-                  <span>✈️ ${esc(curScout.away)}</span>
-                  <span class="tabular-nums text-ink">${curScout.awayScore ?? 0}</span>
-                </div>
-                <div class="flex gap-2">
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'away', 'goal')" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold">⚽ +1 גול</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'away', 'undo_goal')" class="px-3 py-2.5 rounded-xl bg-[#1B2330] border border-[#242E3D] text-muted hover:text-ink text-xs font-semibold">↩️ -1</button>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'away', 'sot')" class="py-2 rounded-lg bg-[#1B2330] border border-[#242E3D] hover:border-sky-400/50 text-ink">🎯 למסגרת (${st.shotsOnTargetAway ?? 0})</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'away', 'attack')" class="py-2 rounded-lg bg-[#1B2330] border border-[#242E3D] hover:border-sky-400/50 text-ink">🔥 התקפה (${st.dangerousAttacksAway ?? 0})</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'away', 'corner')" class="py-2 rounded-lg bg-[#1B2330] border border-[#242E3D] hover:border-sky-400/50 text-ink">🚩 קרן (${st.cornersAway ?? 0})</button>
-                  <button type="button" onclick="window.__scoutEvent('${curScout.id}', 'away', 'red')" class="py-2 rounded-lg bg-rose-500/15 border border-rose-500/35 hover:bg-rose-500/25 text-rose-200">🟥 אדום (${st.redCardsAway ?? 0})</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="rounded-xl bg-cream border border-[#242E3D] p-3.5 space-y-2">
-              <div class="flex items-center justify-between text-xs font-bold">
-                <span class="text-emerald-300">${esc(curScout.home)}: ${st.possessionHome ?? 50}%</span>
-                <span class="text-muted">החזקה בכדור (מזיז את מדד השליטה וה-Cash Out)</span>
-                <span class="text-sky-300">${esc(curScout.away)}: ${st.possessionAway ?? 50}%</span>
-              </div>
-              <input type="range" min="20" max="80" step="2" value="${st.possessionHome ?? 50}" onchange="window.__scoutPossession('${curScout.id}', this.value)" class="w-full accent-emerald-500 cursor-pointer" />
-            </div>
-          </div>
-        `;
-      })() : ''}
-
       ${ui.adminSubTab === 'matches' ? `
         <div class="card-surface rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-ink">ניהול וסנכרון משחקים (ESPN + API-Football + שליטה מהירה)</h3>
+            <h3 class="text-sm font-semibold text-ink">🤖 מעקב משחקים אוטומטי 100% (Cloudflare Worker: API-Football + ESPN)</h3>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="window.__syncLive()" class="px-3 py-1 rounded-lg bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] text-[11px] font-semibold hover:bg-[#10B981]/15">🔄 סנכרן ESPN</button>
-              <button type="button" onclick="window.__syncApiFootballLive()" class="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[11px] font-semibold hover:bg-sky-500/25">⚡ API-Football לייב</button>
-              <button type="button" onclick="window.__syncApiFootballToday()" class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[11px] font-semibold hover:bg-amber-500/25">📅 סנכרן תוצאות היום</button>
+              <button type="button" onclick="window.__syncLive()" class="px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#00E701]/45 text-[#00E701] text-xs font-extrabold hover:bg-[#00E701]/10">🔄 רענן ענן עכשיו</button>
+              <button type="button" onclick="window.__syncWorkerToday()" class="px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#FFDF1B]/45 text-[#FFDF1B] text-xs font-extrabold hover:bg-[#FFDF1B]/10">📅 משוך תוצאות היום</button>
             </div>
           </div>
           <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
@@ -3445,7 +3390,7 @@ function renderAdminTab() {
               { id: 'efl_cup', label: 'גביע הליגה' },
               { id: 'fa_cup', label: 'FA Cup' }
             ].map(f => `
-              <button type="button" onclick="window.__setAdminMatchLeague('${f.id}')" class="px-2.5 py-1 rounded-lg border transition ${adminLgFilter === f.id ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-cream text-muted border-[#242E3D] hover:text-ink'}">${f.label}</button>
+              <button type="button" onclick="window.__setAdminMatchLeague('${f.id}')" class="px-2.5 py-1 rounded-lg border transition ${adminLgFilter === f.id ? 'bg-[#00E701] text-[#071A12] border-[#00E701]' : 'bg-[#0F212E] text-muted border-[#2F4553] hover:text-white'}">${f.label}</button>
             `).join('')}
           </div>
           ${activeMatches.map(m => {
@@ -3456,7 +3401,7 @@ function renderAdminTab() {
                 : m.postponed
                   ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">⏸️ נדחה</span>`
                   : isMatchEndedPendingResult(m)
-                    ? `<span class="px-2.5 py-1 rounded-lg bg-[#1B2330] text-muted border border-[#242E3D] text-xs font-semibold">⏱️ ממתין לתוצאה</span>`
+                    ? `<span class="px-2.5 py-1 rounded-lg bg-[#0F212E] text-muted border border-[#2F4553] text-xs font-semibold">⏱️ ממתין לתוצאה</span>`
                     : isMatchStarted(m)
                       ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">🔒 נעול ונחשף</span>`
                       : `<span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/35 text-xs font-semibold">🟢 פתוח להימורים</span>`;
@@ -3464,31 +3409,20 @@ function renderAdminTab() {
               ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">API-Football</span>'
               : m.fromEspn
                 ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">ESPN</span>'
-                : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#1B2330] text-muted border border-[#242E3D]">ידני / מאגר</span>';
+                : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0F212E] text-muted border border-[#2F4553]">לוח עונתי</span>';
             return `
-            <div class="rounded-xl bg-cream border border-[#242E3D] p-3.5 space-y-2.5">
+            <div class="rounded-xl bg-[#0F212E] border border-[#2F4553] p-3.5 space-y-2">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-semibold text-ink text-sm">${esc(m.home)} — ${esc(m.away)}</span>
+                    <span class="font-bold text-white text-sm">${esc(m.home)} — ${esc(m.away)}</span>
                     ${sourceTag}
                   </div>
                   <div class="text-xs text-muted font-bold">${esc(getMatchDateLabel(m))}</div>
                 </div>
                 ${statusBadge}
               </div>
-              ${m.status !== 'finished' ? `
-                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#242E3D]/60 text-xs">
-                  <input id="hs-${m.id}" type="number" min="0" value="${m.homeScore ?? 0}" placeholder="בית" class="w-14 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-center font-semibold text-ink tabular-nums" title="שערי בית" />
-                  <span class="text-muted font-bold">:</span>
-                  <input id="as-${m.id}" type="number" min="0" value="${m.awayScore ?? 0}" placeholder="חוץ" class="w-14 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-center font-semibold text-ink tabular-nums" title="שערי חוץ" />
-                  <input id="min-${m.id}" type="number" min="1" max="120" value="${m.minute ?? 45}" placeholder="דקה" class="w-16 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-center font-semibold text-muted tabular-nums" title="דקה" />
-                  <button type="button" onclick="window.__updateLiveScore('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold hover:bg-rose-500/30">🔴 עדכן חי</button>
-                  <button type="button" onclick="window.__settleMatch('${m.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-500">✅ סיים וחלק זכיות</button>
-                  <button type="button" onclick="window.__toggleLock('${m.id}')" class="px-2.5 py-1 rounded-lg bg-[#1B2330] border border-[#242E3D] text-muted hover:text-ink font-semibold">${m.manualLock ? '🔓 בטל נעילה' : '🔒 נעל'}</button>
-                </div>
-              ` : ''}
-              <div class="pt-1.5 border-t border-[#242E3D]/40 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted font-bold">
+              <div class="pt-1.5 border-t border-[#2F4553]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted font-bold">
                 <span>🤖 פציעות וחיסורים: ${
                   ((m.injuryImpact && (m.injuryImpact.homeLevel > 0 || m.injuryImpact.awayLevel > 0)))
                     ? `<span class="text-amber-300">${esc(m.injuryImpact.homeNote || '')}${m.injuryImpact.homeNote && m.injuryImpact.awayNote ? ' • ' : ''}${esc(m.injuryImpact.awayNote || '')}</span>`
@@ -3500,7 +3434,6 @@ function renderAdminTab() {
           }).join('')}
         </div>
       ` : ''}
-
       ${ui.adminSubTab === 'sync' ? `
         <div class="card-surface rounded-xl p-4 space-y-4">
           <div class="rounded-xl bg-[#0F2A4A]/50 border border-sky-400/35 p-3.5 space-y-3">
@@ -3993,10 +3926,11 @@ function render() {
 
   app.innerHTML = `
     ${renderHeader(member)}
-    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 pb-20">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 pb-24 sm:pb-16">
       ${content}
     </main>
     ${renderParlayBar(member)}
+    ${renderMobileBottomNav(member)}
     ${renderLeagueModal()}
   `;
 }
@@ -4201,11 +4135,12 @@ function tickLivePolymarketUI() {
     const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
     const tr = pk === '1' ? dyn.trends.home : pk === 'X' ? dyn.trends.draw : dyn.trends.away;
     const arrow = tr === 'up' ? '▲' : tr === 'down' ? '▼' : '';
-    const nextTxt = `${pk}: ${val.toFixed(2)}${arrow}`;
-    if (el.textContent !== nextTxt) {
+    const numEl = el.querySelector('.stake-odds-num') || el;
+    const nextTxt = `${val.toFixed(2)}${arrow}`;
+    if (numEl.textContent !== nextTxt) {
       const prevOdd = parseFloat(el.getAttribute('data-last-odd') || '0');
       el.setAttribute('data-last-odd', String(val));
-      el.textContent = nextTxt;
+      numEl.textContent = nextTxt;
       if (prevOdd > 0 && Math.abs(val - prevOdd) >= 0.01) {
         triggerPriceFlash(el, val > prevOdd ? 'rs-flash-up' : 'rs-flash-down');
       }
