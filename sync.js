@@ -83,6 +83,8 @@ function normalizeWorkerMatch(raw) {
     displayClock: raw.displayClock || '',
     espnClockSyncedAt: raw.status === 'live' ? (raw.syncedAt || Date.now()) : null,
     espnSyncedAt: raw.syncedAt || Date.now(),
+    liveStats: raw.liveStats || null,
+    keyEvents: Array.isArray(raw.keyEvents) ? raw.keyEvents : [],
     odds: computeDynamicOdds(home, away, raw.league),
     intel: `${leagueIntelNames[raw.league] || raw.league} • מחזור ${roundNum}`,
     fromEspn: true,
@@ -657,11 +659,17 @@ function mergeAllMatches(cloudMatchesObj) {
           openingOdds: baseOpen
         };
       }
+      const scoutActiveNewer = Boolean(
+        cm.scoutUpdatedAt &&
+        (Date.now() - cm.scoutUpdatedAt) < 3 * 60 * 1000 &&
+        cm.scoutUpdatedAt >= ((m.espnSyncedAt || 0) - 90000)
+      );
       const manualLiveNewer = Boolean(
-        cm.manualLiveUpdatedAt &&
-        cm.manualLiveUpdatedAt > (m.espnSyncedAt || 0) &&
-        cm.status === 'live' &&
-        !isFutureUnstartedMatch(m)
+        scoutActiveNewer ||
+        (cm.manualLiveUpdatedAt &&
+         cm.manualLiveUpdatedAt > (m.espnSyncedAt || 0) &&
+         cm.status === 'live' &&
+         !isFutureUnstartedMatch(m))
       );
       const mergedEspn = {
         ...cm,
@@ -671,11 +679,25 @@ function mergeAllMatches(cloudMatchesObj) {
         injuryImpact: cm.manualInjuryOverride ? cm.injuryImpact : (m.injuryImpact || cm.injuryImpact),
         manualInjuryOverride: Boolean(cm.manualInjuryOverride),
         injurySyncedAt: m.injurySyncedAt || cm.injurySyncedAt,
+        liveStats: m.liveStats || cm.liveStats || null,
+        keyEvents: (Array.isArray(m.keyEvents) && m.keyEvents.length) ? m.keyEvents : (cm.keyEvents || []),
         settled: cm.settled,
         settledAt: cm.settledAt,
         dateLabel: getMatchDateLabel(m)
       };
-      if (manualLiveNewer) {
+      if (scoutActiveNewer) {
+        mergedEspn.status = cm.status;
+        mergedEspn.homeScore = cm.homeScore;
+        mergedEspn.awayScore = cm.awayScore;
+        mergedEspn.minute = cm.minute;
+        mergedEspn.displayClock = cm.displayClock || (cm.minute ? `${cm.minute}′` : '');
+        mergedEspn.isHalftime = Boolean(cm.isHalftime);
+        mergedEspn.liveStats = cm.liveStats || mergedEspn.liveStats;
+        mergedEspn.keyEvents = cm.keyEvents || mergedEspn.keyEvents;
+        mergedEspn.scoutUpdatedAt = cm.scoutUpdatedAt;
+        mergedEspn.espnClockSyncedAt = cm.espnClockSyncedAt || cm.scoutUpdatedAt;
+        mergedEspn.manualLiveUpdatedAt = cm.manualLiveUpdatedAt || cm.scoutUpdatedAt;
+      } else if (manualLiveNewer) {
         mergedEspn.status = 'live';
         mergedEspn.homeScore = cm.homeScore;
         mergedEspn.awayScore = cm.awayScore;

@@ -22,6 +22,120 @@ const CORS_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8'
 };
 
+function computeDominancePct(stats) {
+  if (!stats) return 50;
+  const hp = Number(stats.possessionHome ?? 50);
+  const hsot = Number(stats.shotsOnTargetHome ?? 0);
+  const asot = Number(stats.shotsOnTargetAway ?? 0);
+  const hsh = Number(stats.shotsHome ?? 0);
+  const ash = Number(stats.shotsAway ?? 0);
+  const hc = Number(stats.cornersHome ?? 0);
+  const ac = Number(stats.cornersAway ?? 0);
+  const hr = Number(stats.redCardsHome ?? 0);
+  const ar = Number(stats.redCardsAway ?? 0);
+  const hda = Number(stats.dangerousAttacksHome ?? 0);
+  const ada = Number(stats.dangerousAttacksAway ?? 0);
+
+  let score = 50;
+  score += (hp - 50) * 0.45;
+  score += (hsot - asot) * 4.5;
+  score += (hsh - ash) * 1.4;
+  score += (hc - ac) * 1.2;
+  score += (hda - ada) * 2.5;
+  score += (ar - hr) * 14;
+  return Math.round(Math.max(15, Math.min(85, score)));
+}
+
+function parseEspnSummaryStats(sumJson, homeRaw, awayRaw) {
+  if (!sumJson || typeof sumJson !== 'object') return null;
+  const teams = (sumJson.boxscore && Array.isArray(sumJson.boxscore.teams)) ? sumJson.boxscore.teams : [];
+  const norm = (s) => String(s || '').toLowerCase().trim();
+  let homeObj = teams.find(t => t.homeAway === 'home' || norm(t.team && t.team.displayName) === norm(homeRaw)) || teams[0] || null;
+  let awayObj = teams.find(t => t !== homeObj && (t.homeAway === 'away' || norm(t.team && t.team.displayName) === norm(awayRaw))) || teams[1] || null;
+
+  const readStat = (teamEntry, names, fallback = 0) => {
+    const list = (teamEntry && Array.isArray(teamEntry.statistics)) ? teamEntry.statistics : [];
+    for (const nm of names) {
+      const f = list.find(s => norm(s.name) === nm || norm(s.label) === nm);
+      if (f && f.displayValue !== undefined && f.displayValue !== null && f.displayValue !== '') {
+        const parsed = parseFloat(String(f.displayValue).replace(/[^0-9.]/g, ''));
+        if (Number.isFinite(parsed)) return parsed;
+      }
+    }
+    return fallback;
+  };
+
+  let possessionHome = readStat(homeObj, ['possessionpct', 'possession'], null);
+  let possessionAway = readStat(awayObj, ['possessionpct', 'possession'], null);
+  if (possessionHome === null && possessionAway === null) {
+    possessionHome = 50;
+    possessionAway = 50;
+  } else if (possessionHome !== null && possessionAway === null) {
+    possessionAway = Math.max(0, 100 - possessionHome);
+  } else if (possessionAway !== null && possessionHome === null) {
+    possessionHome = Math.max(0, 100 - possessionAway);
+  }
+
+  const stats = {
+    possessionHome: Math.round(possessionHome),
+    possessionAway: Math.round(possessionAway),
+    shotsHome: Math.round(readStat(homeObj, ['totalshots', 'shots'], 0)),
+    shotsAway: Math.round(readStat(awayObj, ['totalshots', 'shots'], 0)),
+    shotsOnTargetHome: Math.round(readStat(homeObj, ['shotsontarget', 'shots on goal'], 0)),
+    shotsOnTargetAway: Math.round(readStat(awayObj, ['shotsontarget', 'shots on goal'], 0)),
+    cornersHome: Math.round(readStat(homeObj, ['woncorners', 'corners'], 0)),
+    cornersAway: Math.round(readStat(awayObj, ['woncorners', 'corners'], 0)),
+    yellowCardsHome: Math.round(readStat(homeObj, ['yellowcards', 'yellow cards'], 0)),
+    yellowCardsAway: Math.round(readStat(awayObj, ['yellowcards', 'yellow cards'], 0)),
+    redCardsHome: Math.round(readStat(homeObj, ['redcards', 'red cards'], 0)),
+    redCardsAway: Math.round(readStat(awayObj, ['redcards', 'red cards'], 0)),
+    dangerousAttacksHome: 0,
+    dangerousAttacksAway: 0
+  };
+  stats.homeDomPct = computeDominancePct(stats);
+
+  // Extract latest key events (goals & red cards)
+  const rawEvents = Array.isArray(sumJson.keyEvents) ? sumJson.keyEvents : [];
+  const events = [];
+  rawEvents.forEach(ev => {
+    const typeText = String((ev.type && (ev.type.text || ev.type.type)) || '').toLowerCase();
+    const isGoal = Boolean(ev.scoringPlay) || typeText.includes('goal');
+    const isRed = typeText.includes('red card') || typeText.includes('redcard');
+    if (!isGoal && !isRed) return;
+    const teamName = String((ev.team && (ev.team.displayName || ev.team.name)) || '');
+    const side = norm(teamName) === norm(homeRaw) ? 'home' : (norm(teamName) === norm(awayRaw) ? 'away' : '');
+    const clk = String((ev.clock && ev.clock.displayValue) || '').trim();
+    const shortTxt = String(ev.shortText || ev.text || '').trim().slice(0, 64);
+    events.push({
+      type: isGoal ? 'goal' : 'red',
+      side,
+      clock: clk,
+      text: shortTxt
+    });
+  });
+
+  return { liveStats: stats, keyEvents: events.slice(-6) };
+}
+
+async function enrichLiveEspnMatches(matches, force = false) {
+  const liveCandidates = (matches || []).filter(m => m && m.status === 'live' && m.espnEventId && m.espnSlug).slice(0, 10);
+  if (!liveCandidates.length) return;
+  await Promise.allSettled(liveCandidates.map(async (m) => {
+    const cacheKey = `https://cache.riskscore.internal/espn-sum-${m.espnSlug}-${m.espnEventId}-v1`;
+    const enriched = await fetchWithEdgeCache(cacheKey, 15, async () => {
+      const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const sumJson = await res.json();
+      return parseEspnSummaryStats(sumJson, m.homeRaw, m.awayRaw);
+    }, force);
+    if (enriched && enriched.liveStats) {
+      m.liveStats = enriched.liveStats;
+      m.keyEvents = enriched.keyEvents || [];
+    }
+  }));
+}
+
 const ESPN_LEAGUES = [
   { id: 'ipl', slug: 'isr.1', back: 14, fwd: 45 },
   { id: 'ucl', slug: 'uefa.champions', back: 14, fwd: 50 },
@@ -241,6 +355,7 @@ async function fetchAllEspn(force = false) {
         matches.push(...r.value);
       }
     });
+    await enrichLiveEspnMatches(matches, force);
     return { syncedAt: Date.now(), matches };
   }, force);
 }

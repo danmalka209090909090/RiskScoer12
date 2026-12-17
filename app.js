@@ -1596,8 +1596,26 @@ function computeLiveWinProb(bet, match) {
 
   const oOver = Number((match.odds && (match.odds.over ?? match.odds.over25)) || 1.85);
   const totalLambda = Math.min(3.45, Math.max(2.05, 2.65 + (1.85 - oOver) * 0.85));
-  const lamH = totalLambda * shareH * remFraction;
-  const lamA = totalLambda * (1 - shareH) * remFraction;
+  let lamH = totalLambda * shareH * remFraction;
+  let lamA = totalLambda * (1 - shareH) * remFraction;
+
+  // Apply real-time match flow (dominance/momentum + red cards) directly into Polymarket pricing!
+  if (match.liveStats) {
+    const st = match.liveStats;
+    const domPct = Number(st.homeDomPct ?? computeMatchDominancePct(st));
+    const domShift = (domPct - 50) / 50; // -0.7 .. +0.7
+    lamH *= Math.max(0.55, 1 + domShift * 0.34);
+    lamA *= Math.max(0.55, 1 - domShift * 0.34);
+    const redDiff = (Number(st.redCardsAway || 0) - Number(st.redCardsHome || 0));
+    if (redDiff > 0) {
+      lamH *= (1 + 0.32 * redDiff);
+      lamA *= Math.pow(0.66, redDiff);
+    } else if (redDiff < 0) {
+      const ad = Math.abs(redDiff);
+      lamA *= (1 + 0.32 * ad);
+      lamH *= Math.pow(0.66, ad);
+    }
+  }
 
   const pmfH = poissonPmfArray(lamH, 6);
   const pmfA = poissonPmfArray(lamA, 6);
@@ -1636,6 +1654,180 @@ function computeLiveWinProb(bet, match) {
   // Fallback for player props / other markets: smooth implied decay
   const implied = 1 / Math.max(1.1, Number(bet.odds) || 2.0);
   return Math.min(0.92, Math.max(0.05, implied * (0.45 + 0.55 * remFraction)));
+}
+
+function computeMatchDominancePct(stats) {
+  if (!stats) return 50;
+  const hp = Number(stats.possessionHome ?? 50);
+  const hsot = Number(stats.shotsOnTargetHome ?? 0);
+  const asot = Number(stats.shotsOnTargetAway ?? 0);
+  const hsh = Number(stats.shotsHome ?? 0);
+  const ash = Number(stats.shotsAway ?? 0);
+  const hc = Number(stats.cornersHome ?? 0);
+  const ac = Number(stats.cornersAway ?? 0);
+  const hr = Number(stats.redCardsHome ?? 0);
+  const ar = Number(stats.redCardsAway ?? 0);
+  const hda = Number(stats.dangerousAttacksHome ?? 0);
+  const ada = Number(stats.dangerousAttacksAway ?? 0);
+  let score = 50;
+  score += (hp - 50) * 0.45;
+  score += (hsot - asot) * 4.5;
+  score += (hsh - ash) * 1.4;
+  score += (hc - ac) * 1.2;
+  score += (hda - ada) * 2.5;
+  score += (ar - hr) * 14;
+  return Math.round(Math.max(15, Math.min(85, score)));
+}
+
+function ensureMatchLiveStats(match) {
+  if (!match.liveStats || typeof match.liveStats !== 'object') {
+    match.liveStats = {
+      possessionHome: 50, possessionAway: 50,
+      shotsHome: 0, shotsAway: 0,
+      shotsOnTargetHome: 0, shotsOnTargetAway: 0,
+      cornersHome: 0, cornersAway: 0,
+      yellowCardsHome: 0, yellowCardsAway: 0,
+      redCardsHome: 0, redCardsAway: 0,
+      dangerousAttacksHome: 0, dangerousAttacksAway: 0,
+      homeDomPct: 50
+    };
+  }
+  if (!Array.isArray(match.keyEvents)) match.keyEvents = [];
+  return match.liveStats;
+}
+
+// Cloud Live Scout Console Actions (0-second live broadcast to all friends via Firestore)
+function scoutSetPhase(matchId, phase) {
+  if (!requireLiveAdmin()) return;
+  const match = state.matches.find(m => m.id === matchId);
+  if (!match) return;
+  const now = Date.now();
+  ensureMatchLiveStats(match);
+  if (phase === 'start') {
+    match.status = 'live';
+    match.manualLock = true;
+    match.isHalftime = false;
+    match.homeScore = Number(match.homeScore ?? 0);
+    match.awayScore = Number(match.awayScore ?? 0);
+    match.minute = Math.max(1, Number(match.minute || 1));
+    match.displayClock = `${match.minute}′`;
+    match.espnClockSyncedAt = now;
+    match.scoutUpdatedAt = now;
+    match.manualLiveUpdatedAt = now;
+    saveCloudPatch({ matchesMap: { [match.id]: match } });
+    showToast(`🎙️ שידור חי נפתח: ${match.home} — ${match.away}`, 'green');
+    render();
+  } else if (phase === 'ht') {
+    match.status = 'live';
+    match.isHalftime = true;
+    match.minute = 45;
+    match.displayClock = 'מחצית';
+    match.scoutUpdatedAt = now;
+    match.manualLiveUpdatedAt = now;
+    saveCloudPatch({ matchesMap: { [match.id]: match } });
+    showToast('⏸️ מחצית שודרה לכל החברים', 'gold');
+    render();
+  } else if (phase === '2h') {
+    match.status = 'live';
+    match.isHalftime = false;
+    match.minute = 46;
+    match.displayClock = '46′';
+    match.espnClockSyncedAt = now;
+    match.scoutUpdatedAt = now;
+    match.manualLiveUpdatedAt = now;
+    saveCloudPatch({ matchesMap: { [match.id]: match } });
+    showToast('▶️ מחצית שנייה יצאה לדרך (46׳)', 'green');
+    render();
+  } else if (phase === 'finish') {
+    match.status = 'finished';
+    match.isHalftime = false;
+    match.manualLock = true;
+    match.homeScore = Number(match.homeScore ?? 0);
+    match.awayScore = Number(match.awayScore ?? 0);
+    match.scoutUpdatedAt = now;
+    saveCloudPatch({ matchesMap: { [match.id]: match } });
+    autoSettleFinishedMatches();
+    showToast(`🏁 שריקת סיום (${match.homeScore}:${match.awayScore}) — הזכיות חולקו!`, 'green');
+    render();
+  }
+}
+
+function scoutAddEvent(matchId, side, kind) {
+  if (!requireLiveAdmin()) return;
+  const match = state.matches.find(m => m.id === matchId);
+  if (!match) return;
+  const now = Date.now();
+  const st = ensureMatchLiveStats(match);
+  if (match.status !== 'live') {
+    match.status = 'live';
+    match.manualLock = true;
+    match.homeScore = Number(match.homeScore ?? 0);
+    match.awayScore = Number(match.awayScore ?? 0);
+    match.minute = Math.max(1, getLiveMinute(match));
+    match.displayClock = `${match.minute}′`;
+    match.espnClockSyncedAt = now;
+  }
+  const clk = getLiveClockLabel(match, false);
+  const teamLabel = side === 'home' ? match.home : match.away;
+
+  if (kind === 'goal') {
+    if (side === 'home') {
+      match.homeScore = Number(match.homeScore ?? 0) + 1;
+      st.shotsHome = (st.shotsHome || 0) + 1;
+      st.shotsOnTargetHome = (st.shotsOnTargetHome || 0) + 1;
+    } else {
+      match.awayScore = Number(match.awayScore ?? 0) + 1;
+      st.shotsAway = (st.shotsAway || 0) + 1;
+      st.shotsOnTargetAway = (st.shotsOnTargetAway || 0) + 1;
+    }
+    match.keyEvents.push({ type: 'goal', side, clock: clk, text: `⚽ שער של ${teamLabel}` });
+    match.keyEvents = match.keyEvents.slice(-8);
+    playTone('win');
+    showToast(`⚽ גול שודר מיד (${match.homeScore}:${match.awayScore}) — הקאש-אאוט התעדכן לכל הליגה!`, 'green');
+  } else if (kind === 'undo_goal') {
+    if (side === 'home') match.homeScore = Math.max(0, Number(match.homeScore ?? 0) - 1);
+    else match.awayScore = Math.max(0, Number(match.awayScore ?? 0) - 1);
+    showToast(`↩️ בוטל שער (${match.homeScore}:${match.awayScore})`, 'gold');
+  } else if (kind === 'sot') {
+    if (side === 'home') { st.shotsHome = (st.shotsHome || 0) + 1; st.shotsOnTargetHome = (st.shotsOnTargetHome || 0) + 1; }
+    else { st.shotsAway = (st.shotsAway || 0) + 1; st.shotsOnTargetAway = (st.shotsOnTargetAway || 0) + 1; }
+    showToast(`🎯 בעיטה למסגרת: ${teamLabel}`, 'gold');
+  } else if (kind === 'attack') {
+    if (side === 'home') st.dangerousAttacksHome = (st.dangerousAttacksHome || 0) + 1;
+    else st.dangerousAttacksAway = (st.dangerousAttacksAway || 0) + 1;
+    showToast(`🔥 התקפה מסוכנת: ${teamLabel}`, 'gold');
+  } else if (kind === 'corner') {
+    if (side === 'home') st.cornersHome = (st.cornersHome || 0) + 1;
+    else st.cornersAway = (st.cornersAway || 0) + 1;
+    showToast(`🚩 קרן: ${teamLabel}`, 'gold');
+  } else if (kind === 'red') {
+    if (side === 'home') st.redCardsHome = (st.redCardsHome || 0) + 1;
+    else st.redCardsAway = (st.redCardsAway || 0) + 1;
+    match.keyEvents.push({ type: 'red', side, clock: clk, text: `🟥 כרטיס אדום — ${teamLabel}` });
+    match.keyEvents = match.keyEvents.slice(-8);
+    showToast(`🟥 כרטיס אדום ל-${teamLabel} — היחסים והקאש-אאוט זזו מיד!`, 'red');
+  }
+
+  st.homeDomPct = computeMatchDominancePct(st);
+  match.scoutUpdatedAt = now;
+  match.manualLiveUpdatedAt = now;
+  saveCloudPatch({ matchesMap: { [match.id]: match } });
+  render();
+}
+
+function scoutSetPossession(matchId, homePct) {
+  if (!requireLiveAdmin()) return;
+  const match = state.matches.find(m => m.id === matchId);
+  if (!match) return;
+  const st = ensureMatchLiveStats(match);
+  const hp = Math.max(15, Math.min(85, Math.round(Number(homePct) || 50)));
+  st.possessionHome = hp;
+  st.possessionAway = 100 - hp;
+  st.homeDomPct = computeMatchDominancePct(st);
+  match.scoutUpdatedAt = Date.now();
+  match.manualLiveUpdatedAt = match.scoutUpdatedAt;
+  saveCloudPatch({ matchesMap: { [match.id]: match } });
+  render();
 }
 
 function getCashOutDetails(bet, match) {
