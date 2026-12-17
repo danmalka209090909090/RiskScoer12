@@ -487,15 +487,10 @@ function renderHeader(member) {
               </div>
             </div>
           </div>
-          <nav class="hidden lg:flex items-center gap-1 mr-2">
-            ${navItems.slice(0, 6).map(n => `
-              <button type="button" onclick="window.__setTab('${n.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 ${ui.tab === n.id ? 'bg-[#0F212E] text-[#00E701] border border-[#00E701]/40 shadow-sm' : 'text-[#94A8B8] hover:text-white hover:bg-[#213743]'}">
-                <span>${n.icon}</span>
-                <span>${n.label}</span>
-                ${n.badge > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none ${n.isLive ? 'bg-rose-500 text-white' : 'bg-[#00E701] text-[#071A12]'}">${n.badge}</span>` : ''}
-              </button>
-            `).join('')}
-          </nav>
+          <button type="button" onclick="window.__toggleSidebar()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-extrabold text-white hover:border-[#00E701]/50 truncate transition">
+            <span>${activeNav.icon}</span>
+            <span>${activeNav.label}</span>
+          </button>
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -3468,10 +3463,12 @@ function renderAdminTab() {
             </div>
             <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
               <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ ESPN פעיל</span>
-              <span class="px-2.5 py-1 rounded-full ${apiFbKey ? 'bg-sky-500/15 text-sky-300 border border-sky-500/35' : 'bg-[#1B2330] text-muted border border-[#242E3D]'}">
-                ${apiFbKey
-                  ? `⚡ API-Football מחובר${apiFootballState.remaining !== null ? ` (${apiFootballState.remaining}/${apiFootballState.limit} נותרו היום)` : ''}`
-                  : '⚪ API-Football לא מוגדר'}
+              <span class="px-2.5 py-1 rounded-full ${(apiFbKey || workerSyncState.apiFbConfigured || (workerUrl && apiFootballState.remaining !== null)) ? 'bg-sky-500/15 text-sky-300 border border-sky-500/35' : 'bg-[#1B2330] text-muted border border-[#242E3D]'}">
+                ${(workerUrl && (workerSyncState.apiFbConfigured || apiFootballState.remaining !== null))
+                  ? `⚡ API-Football מחובר דרך Worker${apiFootballState.remaining !== null ? ` (${apiFootballState.remaining}/${apiFootballState.limit} נותרו היום)` : ''}`
+                  : apiFbKey
+                    ? `⚡ API-Football מחובר מקומית${apiFootballState.remaining !== null ? ` (${apiFootballState.remaining}/${apiFootballState.limit} נותרו היום)` : ''}`
+                    : '⚪ API-Football לא מוגדר'}
               </span>
             </div>
           </div>
@@ -3502,7 +3499,7 @@ function renderAdminTab() {
             <button onclick="window.__copyInvite()" class="px-4 py-2 rounded-lg rose-btn text-xs font-semibold">העתק הזמנה</button>
           </div>
           <p class="text-xs text-muted font-bold">הדבק את החוקים האלו ב-Firebase Console -> Firestore Rules כדי לנעול את כתיבת הניהול לאימייל שלך בלבד:</p>
-          <pre class="rounded-lg bg-ink text-emerald-400 p-3 text-xs overflow-x-auto" dir="ltr">${esc(firestoreRules)}</pre>
+                    <pre class="rounded-xl bg-[#0F212E] border border-[#2F4553] text-[#00E701] p-3.5 text-xs overflow-x-auto font-mono" dir="ltr">${esc(firestoreRules)}</pre>
           <button onclick="window.__copyRules()" class="px-4 py-2 rounded-lg bg-cream border border-[#242E3D] text-ink text-xs font-semibold">העתק חוקי אבטחה</button>
         </div>
       ` : ''}
