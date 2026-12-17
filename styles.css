@@ -1,5 +1,13 @@
 :root {
   color-scheme: dark;
+  --stake-bg: #0F212E;
+  --stake-surface: #1A2C38;
+  --stake-elevated: #213743;
+  --stake-border: #2F4553;
+  --stake-green: #00E701;
+  --stake-green-hover: #1FFF20;
+  --bet365-gold: #FFDF1B;
+  --stake-blue: #1475E1;
 }
 * {
   box-sizing: border-box;
@@ -8,7 +16,7 @@
 html {
   scroll-behavior: smooth;
   scrollbar-width: thin;
-  scrollbar-color: #2B374A #0D1117;
+  scrollbar-color: #2F4553 #0F212E;
 }
 html, body {
   max-width: 100%;
@@ -19,17 +27,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   height: 6px;
 }
 html::-webkit-scrollbar-track, body::-webkit-scrollbar-track {
-  background: #0D1117;
+  background: #0F212E;
 }
 html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
-  background: #2B374A;
+  background: #2F4553;
   border-radius: 9999px;
 }
 body {
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: #0D1117;
-  color: #F0F6FC;
+  background-color: #0F212E;
+  background-image: radial-gradient(circle at 50% -10%, rgba(20, 117, 225, 0.14), transparent 55%);
+  color: #FFFFFF;
   font-family: 'Heebo', 'Assistant', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -57,10 +66,10 @@ p, span, div, td, th, label, button, input, select, textarea, a {
 }
 button, a, select, input, [onclick] { touch-action: manipulation; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
-  outline: 2px solid #10B981;
+  outline: 2px solid #00E701;
   outline-offset: 2px;
 }
-.backdrop-blur, .backdrop-blur-sm { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.backdrop-blur, .backdrop-blur-sm { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .overflow-x-auto, .touch-scroll-x { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 aside { overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
 @media (max-width: 640px) {
@@ -70,78 +79,188 @@ aside { overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom
 .brand-wordmark {
   font-family: 'Heebo', 'Assistant', sans-serif;
   letter-spacing: 0.04em;
-  font-weight: 700;
-  color: #F0F6FC;
+  font-weight: 900;
+  color: #FFFFFF;
 }
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Stake / Bet365 Premium Primary CTA */
 .rose-btn {
-  background: #2E7CF6;
-  color: #FFFFFF;
-  font-weight: 600;
-  border: 1px solid #3B82F6;
-  transition: background-color 0.14s ease, transform 0.08s ease;
+  background: linear-gradient(180deg, #00E701 0%, #00C805 100%);
+  color: #071A12 !important;
+  font-weight: 900;
+  border: 1px solid #35FF36;
+  box-shadow: 0 4px 14px rgba(0, 231, 1, 0.22);
+  transition: transform 0.1s ease, filter 0.14s ease, box-shadow 0.14s ease;
 }
 .rose-btn:hover:not(:disabled) {
-  background: #3B82F6;
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(0, 231, 1, 0.32);
 }
 .rose-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Bet365 Gold Secondary CTA */
+.gold-btn {
+  background: linear-gradient(180deg, #FFDF1B 0%, #EAB308 100%);
+  color: #0B1924 !important;
+  font-weight: 900;
+  border: 1px solid #FEF08A;
+  box-shadow: 0 3px 12px rgba(255, 223, 27, 0.22);
+  transition: transform 0.1s ease, filter 0.14s ease;
+}
+.gold-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.gold-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
+
 .rose-border {
-  border: 1px solid #242E3D;
+  border: 1px solid #2F4553;
 }
+
+/* Luxury Stake Card Surface */
 .card-surface {
-  background: #151B24;
-  border: 1px solid #242E3D;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.14s ease;
+  background: linear-gradient(180deg, #1E3240 0%, #1A2C38 100%);
+  border: 1px solid #2F4553;
+  box-shadow: 0 6px 20px rgba(4, 12, 18, 0.45);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 }
 @media (hover: hover) {
   .card-surface:hover {
-    border-color: #384860;
+    border-color: #46657A;
+    box-shadow: 0 10px 26px rgba(4, 12, 18, 0.6);
   }
 }
+
+/* Stake / Bet365 Bold Odds Pill */
+.stake-odds-pill {
+  background: #0F212E;
+  border: 1px solid #2F4553;
+  color: #FFFFFF;
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-width: 68px;
+  transition: all 0.14s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.stake-odds-pill:hover:not(:disabled) {
+  background: #213743;
+  border-color: #FFDF1B;
+  transform: translateY(-1px);
+}
+.stake-odds-pill.active {
+  background: linear-gradient(180deg, #00E701 0%, #00C805 100%);
+  border-color: #35FF36;
+  color: #071A12 !important;
+  box-shadow: 0 0 14px rgba(0, 231, 1, 0.35);
+}
+.stake-odds-pill.active .stake-odds-label,
+.stake-odds-pill.active .stake-odds-num {
+  color: #071A12 !important;
+}
+.stake-odds-label {
+  font-size: 10px;
+  color: #8CA2B5;
+  line-height: 1.1;
+}
+.stake-odds-num {
+  font-size: 14px;
+  font-weight: 900;
+  color: #FFDF1B;
+  line-height: 1.25;
+}
+
+/* Stake Wallet Pill */
+.stake-wallet {
+  background: #0F212E;
+  border: 1px solid #2F4553;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Mobile Bottom Navigation Bar */
+.mobile-bottom-nav {
+  background: rgba(15, 33, 46, 0.96);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid #2F4553;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+  padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+}
+.mobile-nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  color: #8CA2B5;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+.mobile-nav-item.active {
+  color: #00E701;
+  background: rgba(0, 231, 1, 0.08);
+}
+.mobile-nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: #00E701;
+  box-shadow: 0 0 8px rgba(0, 231, 1, 0.8);
+}
+
 .bet-tray {
-  background: #10161E;
-  border: 1px solid #222C3B;
+  background: #0F212E;
+  border: 1px solid #2F4553;
 }
 .odds-btn {
-  background: #1B2330;
-  border: 1px solid #2B374A;
-  color: #F0F6FC;
-  font-weight: 500;
-  transition: all 0.12s ease;
+  background: #0F212E;
+  border: 1px solid #2F4553;
+  color: #FFFFFF;
+  font-weight: 700;
+  transition: all 0.14s ease;
 }
 .odds-btn:hover:not(:disabled) {
-  border-color: #2E7CF6;
-  background: #222C3B;
+  border-color: #FFDF1B;
+  background: #213743;
+}
+.odds-btn .odds-val {
+  color: #FFDF1B;
 }
 .odds-btn.active {
-  background: #10B981;
-  border-color: #10B981;
-  color: #062118;
-  font-weight: 600;
+  background: linear-gradient(180deg, #00E701 0%, #00C805 100%);
+  border-color: #35FF36;
+  color: #071A12;
+  font-weight: 900;
 }
 .odds-btn.active .odds-val {
-  color: #062118;
+  color: #071A12;
 }
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #2B374A transparent;
+  scrollbar-color: #2F4553 transparent;
 }
 .scrollbar-thin::-webkit-scrollbar {
   width: 5px;
   height: 5px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #2B374A;
+  background: #2F4553;
   border-radius: 9999px;
 }
 .hero-surface {
-  background: #151B24;
-  border: 1px solid #242E3D;
+  background: linear-gradient(135deg, #1E3545 0%, #162633 65%, #12212D 100%);
+  border: 1px solid #2F4553;
+  box-shadow: 0 10px 30px rgba(4, 12, 18, 0.5);
 }
 .toast-enter {
   animation: slideUp 0.18s ease-out;
@@ -165,11 +284,11 @@ input, select, textarea {
 }
 .rs-ticker-track:hover { animation-play-state: paused; }
 @keyframes rsFlashUp {
-  0% { background-color: rgba(16, 185, 129, 0.45); box-shadow: 0 0 12px rgba(16, 185, 129, 0.55); }
+  0% { background-color: rgba(0, 231, 1, 0.42); box-shadow: 0 0 14px rgba(0, 231, 1, 0.65); }
   100% { background-color: transparent; box-shadow: none; }
 }
 @keyframes rsFlashDown {
-  0% { background-color: rgba(244, 63, 94, 0.45); box-shadow: 0 0 12px rgba(244, 63, 94, 0.55); }
+  0% { background-color: rgba(244, 63, 94, 0.48); box-shadow: 0 0 14px rgba(244, 63, 94, 0.65); }
   100% { background-color: transparent; box-shadow: none; }
 }
 .rs-flash-up { animation: rsFlashUp 0.85s ease-out; }
@@ -179,12 +298,12 @@ input, select, textarea {
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background: #10B981;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  animation: rsLivePulse 1.6s infinite;
+  background: #00E701;
+  box-shadow: 0 0 0 0 rgba(0, 231, 1, 0.75);
+  animation: rsLivePulse 1.5s infinite;
 }
 @keyframes rsLivePulse {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(0, 231, 1, 0.75); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 231, 1, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 231, 1, 0); }
 }
