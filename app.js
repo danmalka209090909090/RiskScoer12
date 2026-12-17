@@ -1399,9 +1399,47 @@ function getMarketOptions(match) {
   };
 }
 
-function submitBet() {
+// 5-second Anti-Snipe verification for Live Bets & Cash Out (prevents post-goal sniping)
+async function verifyLiveMatchAntiSnipe(matchId) {
+  const before = (state.matches || []).find(m => m.id === matchId);
+  if (!before || !isMatchLiveNow(before)) return { ok: false, reason: 'not_live' };
+  const snapHs = Number(before.homeScore ?? 0);
+  const snapAs = Number(before.awayScore ?? 0);
+  const snapStatus = before.status;
+
+  if (ui.liveConfirmBusy) {
+    showToast('כבר מאמת פעולה חיה — המתן רגע...', 'gold');
+    return { ok: false, reason: 'busy' };
+  }
+  ui.liveConfirmBusy = true;
+  showToast('⏳ מאמת תוצאה חיה (5 שנ׳) למניעת שינוי שער...', 'gold');
+  try {
+    await new Promise(resolve => setTimeout(resolve, 4500));
+    if (typeof syncLiveEspnData === 'function' && !espnSyncState.loading) {
+      await syncLiveEspnData(false);
+    }
+    const after = (state.matches || []).find(m => m.id === matchId);
+    if (!after || after.status === 'finished' || !isMatchLiveNow(after)) {
+      showToast('🏁 המשחק הסתיים או ננעל בזמן האימות — הפעולה בוטלה.', 'red');
+      render();
+      return { ok: false, reason: 'ended' };
+    }
+    const nowHs = Number(after.homeScore ?? 0);
+    const nowAs = Number(after.awayScore ?? 0);
+    if (nowHs !== snapHs || nowAs !== snapAs || after.status !== snapStatus) {
+      showToast(`⚽ נפל שער (${nowHs}:${nowAs})! היחסים וה-Cash Out התעדכנו — בדוק ונסה שוב.`, 'red');
+      render();
+      return { ok: false, reason: 'score_changed' };
+    }
+    return { ok: true, match: after };
+  } finally {
+    ui.liveConfirmBusy = false;
+  }
+}
+
+async function submitBet() {
   const member = getActiveMember();
-  const match = state.matches.find(m => m.id === ui.selectedBetMatchId);
+  let match = state.matches.find(m => m.id === ui.selectedBetMatchId);
   if (!member || !match || match.status === 'finished' || isMatchEndedPendingResult(match)) {
     showToast('המשחק כבר הסתיים', 'red');
     closeBetModal();
@@ -1415,6 +1453,11 @@ function submitBet() {
   if (!ui.draftPick) {
     showToast('בחר סימון לפני השליחה', 'red');
     return;
+  }
+  if (isMatchLiveNow(match)) {
+    const check = await verifyLiveMatchAntiSnipe(match.id);
+    if (!check.ok) return;
+    match = check.match || match;
   }
   const opts = getMarketOptions(match)[ui.draftMarket] || [];
   const chosen = opts.find(o => o.pick === ui.draftPick);
@@ -1630,16 +1673,20 @@ function getCashOutValue(bet, match) {
   return details ? details.value : 0;
 }
 
-function cashOutBet(betId) {
+async function cashOutBet(betId) {
   const member = getActiveMember();
   if (!member) return;
   const bet = state.bets.find(b => b.id === betId && b.uid === member.uid);
   if (!bet || bet.settled) return;
-  const match = state.matches.find(m => m.id === bet.matchId);
+  let match = state.matches.find(m => m.id === bet.matchId);
   if (!match || !isMatchLiveNow(match)) {
     showToast('לא ניתן לבצע Cash Out כרגע — המשחק אינו בשידור חי', 'red');
     return;
   }
+  const check = await verifyLiveMatchAntiSnipe(match.id);
+  if (!check.ok) return;
+  match = check.match || match;
+  if (bet.settled) return;
   const val = getCashOutValue(bet, match);
   if (val <= 0) {
     showToast('אין הצעת Cash Out זמינה להימור זה', 'red');

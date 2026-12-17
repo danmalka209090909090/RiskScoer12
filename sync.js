@@ -2,6 +2,34 @@ const LIVE_STANDINGS = { ipl: null, leumit: null, ucl: null, epl: null, laliga: 
 const LIVE_ESPN_MATCHES = { ipl: [], leumit: [], ucl: [], epl: [], laliga: [], uel: [], il_cup: [], cdr: [], efl_cup: [], fa_cup: [] };
 let espnSyncState = { loading: false, lastSyncAt: null, lastSyncTs: 0, error: null, iplCount: 0, uclCount: 0, autoRoundPicked: false };
 
+const API_FOOTBALL_KEY_STORAGE = 'riskscore_apifootball_key_v1';
+const API_FOOTBALL_LEAGUE_MAP = {
+  202: 'ipl',     // Israeli Premier League (Ligat Ha'Al)
+  201: 'leumit',  // Israeli Liga Leumit
+  358: 'il_cup',  // Israel State Cup
+  2: 'ucl',       // UEFA Champions League
+  3: 'uel',       // UEFA Europa League
+  39: 'epl',      // English Premier League
+  140: 'laliga',  // Spanish La Liga
+  143: 'cdr',     // Copa del Rey
+  48: 'efl_cup',  // EFL Cup
+  45: 'fa_cup'    // FA Cup
+};
+let apiFootballState = { loading: false, lastSyncTs: 0, lastSyncAt: null, remaining: null, limit: 100, matchedCount: 0, error: null };
+
+function getApiFootballKey() {
+  try { return (localStorage.getItem(API_FOOTBALL_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+}
+
+function setApiFootballKey(key) {
+  const clean = String(key || '').trim();
+  try {
+    if (clean) localStorage.setItem(API_FOOTBALL_KEY_STORAGE, clean);
+    else localStorage.removeItem(API_FOOTBALL_KEY_STORAGE);
+  } catch (e) {}
+  return clean;
+}
+
 const ALL_COMPETITION_IDS = ['ipl', 'leumit', 'ucl', 'epl', 'laliga', 'uel', 'il_cup', 'cdr', 'efl_cup', 'fa_cup'];
 function getEnabledLeagues() {
   return (Array.isArray(state.enabledLeagues) && state.enabledLeagues.length) ? state.enabledLeagues : ALL_COMPETITION_IDS;
@@ -33,11 +61,18 @@ function mapEspnTeam(teamObj) {
 }
 
 function normalizeTeamKey(name) {
-  return String(name || '')
+  const cleaned = String(name || '')
     .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/["'״׳`´]/g, '')
     .replace(/\s+/g, ' ')
     .toLowerCase();
+  const aliases = {
+    'בנפיקה': 'בנפיקה ליסבון',
+    'זלצבורג': 'רד בול זלצבורג'
+  };
+  return aliases[cleaned] || cleaned;
 }
 
 function formatHebDateLabel(isoStr) {
@@ -636,6 +671,187 @@ async function syncLiveEspnData(manual = false) {
     if (manual) showToast('לא הצלחנו להתחבר ל-ESPN כרגע — מוצג גיבוי מקומי', 'red');
   } finally {
     espnSyncState.loading = false;
+    render();
+  }
+}
+
+// Secondary Live Turbo Engine: API-Football (api-sports.io — Free 100 req/day, covers Liga Leumit & Israel State Cup + Europe)
+function mapApiFootballTeam(teamObj) {
+  if (!teamObj) return 'קבוצה';
+  const rawName = String(teamObj.name || '').trim();
+  const key = rawName.toLowerCase();
+  const asciiKey = rawName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const heb = ESPN_TEAM_HEB_MAP[key] || ESPN_TEAM_HEB_MAP[asciiKey] || rawName;
+  if (teamObj.logo && !TEAM_LOGOS[heb]) {
+    TEAM_LOGOS[heb] = teamObj.logo;
+  }
+  return heb;
+}
+
+function parseApiFootballFixtures(json) {
+  const list = (json && Array.isArray(json.response)) ? json.response : [];
+  if (!list.length) return [];
+  const FINISHED_CODES = new Set(['FT', 'AET', 'PEN']);
+  const LIVE_CODES = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE']);
+  const POSTPONED_CODES = new Set(['PST', 'CANC', 'ABD', 'SUSP', 'INT', 'AWD', 'WO']);
+  const leagueIntelNames = {
+    ipl: 'ליגת העל', leumit: 'ליגה לאומית', il_cup: 'גביע המדינה',
+    ucl: 'ליגת האלופות', uel: 'הליגה האירופית', epl: 'פרמייר ליג',
+    laliga: 'לה ליגה', cdr: 'גביע המלך', efl_cup: 'גביע הליגה', fa_cup: 'FA Cup'
+  };
+  const now = Date.now();
+  const out = [];
+  list.forEach(item => {
+    const lgIdNum = Number(item && item.league && item.league.id);
+    const leagueId = API_FOOTBALL_LEAGUE_MAP[lgIdNum];
+    if (!leagueId) return;
+    const fx = item.fixture || {};
+    const st = fx.status || {};
+    const shortCode = String(st.short || 'NS').toUpperCase();
+    const isFinished = FINISHED_CODES.has(shortCode);
+    const isLive = LIVE_CODES.has(shortCode);
+    const isPostponed = POSTPONED_CODES.has(shortCode);
+    const isHalftime = shortCode === 'HT';
+    const status = isFinished ? 'finished' : (isLive ? 'live' : 'open');
+    const home = mapApiFootballTeam(item.teams && item.teams.home);
+    const away = mapApiFootballTeam(item.teams && item.teams.away);
+    const roundMatch = String((item.league && item.league.round) || '').match(/(\d+)/);
+    const roundNum = roundMatch ? Number(roundMatch[1]) : 1;
+    const elapsed = Number(st.elapsed);
+    const extra = Number(st.extra);
+    let minute = null;
+    let displayClock = '';
+    if (status === 'live') {
+      if (isHalftime) {
+        minute = 45;
+        displayClock = 'מחצית';
+      } else if (Number.isFinite(elapsed) && elapsed > 0) {
+        minute = Math.min(120, Math.max(1, elapsed));
+        displayClock = (Number.isFinite(extra) && extra > 0) ? `${minute}+${extra}′` : `${minute}′`;
+      }
+    }
+    const hsRaw = item.goals && item.goals.home;
+    const asRaw = item.goals && item.goals.away;
+    const homeScore = (status !== 'open' && hsRaw !== null && hsRaw !== undefined) ? Number(hsRaw) : null;
+    const awayScore = (status !== 'open' && asRaw !== null && asRaw !== undefined) ? Number(asRaw) : null;
+    out.push({
+      id: `apifb_${leagueId}_${fx.id}`,
+      apiFootballId: String(fx.id || ''),
+      league: leagueId,
+      round: roundNum,
+      home,
+      away,
+      kickoffIso: fx.date,
+      dateLabel: formatHebDateLabel(fx.date),
+      stadium: (fx.venue && fx.venue.name) ? fx.venue.name : '',
+      featured: false,
+      status,
+      espnState: status === 'finished' ? 'post' : (status === 'live' ? 'in' : 'pre'),
+      postponed: isPostponed,
+      locked: status !== 'open',
+      homeScore: Number.isFinite(homeScore) ? homeScore : null,
+      awayScore: Number.isFinite(awayScore) ? awayScore : null,
+      minute,
+      displayClock,
+      isHalftime,
+      espnClockSyncedAt: status === 'live' ? now : null,
+      espnSyncedAt: now,
+      odds: computeDynamicOdds(home, away, leagueId),
+      intel: `${leagueIntelNames[leagueId] || leagueId} • מחזור ${roundNum}`,
+      fromEspn: true,
+      fromApiFootball: true
+    });
+  });
+  return out;
+}
+
+async function syncApiFootballData(mode = 'live', manual = false) {
+  const key = getApiFootballKey();
+  if (!key) {
+    if (manual) showToast('הדבק קודם מפתח חינמי של API-Football בלשונית "סנכרון וחיבורים" באדמין', 'red');
+    return { ok: false, reason: 'no_key' };
+  }
+  if (apiFootballState.loading) return { ok: false, reason: 'busy' };
+  if (!manual && apiFootballState.remaining !== null && apiFootballState.remaining <= 10) {
+    return { ok: false, reason: 'quota_guard' };
+  }
+  apiFootballState.loading = true;
+  apiFootballState.error = null;
+  if (manual) render();
+  try {
+    const todayKey = getJerusalemDateKey(new Date());
+    const url = mode === 'today'
+      ? `https://v3.football.api-sports.io/fixtures?date=${encodeURIComponent(todayKey)}&timezone=Asia%2FJerusalem`
+      : `https://v3.football.api-sports.io/fixtures?live=all`;
+    const res = await fetch(url, {
+      headers: { 'x-apisports-key': key }
+    });
+    const remHdr = res.headers.get('x-ratelimit-requests-remaining');
+    const limHdr = res.headers.get('x-ratelimit-requests-limit');
+    if (remHdr !== null && remHdr !== '') apiFootballState.remaining = Number(remHdr);
+    if (limHdr !== null && limHdr !== '') apiFootballState.limit = Number(limHdr);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json && json.errors && Object.keys(json.errors).length > 0) {
+      const firstErr = Object.values(json.errors)[0];
+      throw new Error(String(firstErr));
+    }
+    const parsed = parseApiFootballFixtures(json);
+    apiFootballState.matchedCount = parsed.length;
+    apiFootballState.lastSyncTs = Date.now();
+    apiFootballState.lastSyncAt = new Date().toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    if (parsed.length > 0) {
+      // Merge API-Football fixtures into LIVE_ESPN_MATCHES per league (preferring API-Football for live clocks & Leumit/Cup)
+      parsed.forEach(fm => {
+        if (!Array.isArray(LIVE_ESPN_MATCHES[fm.league])) LIVE_ESPN_MATCHES[fm.league] = [];
+        const pool = LIVE_ESPN_MATCHES[fm.league];
+        const fTs = fm.kickoffIso ? new Date(fm.kickoffIso).getTime() : 0;
+        const idx = pool.findIndex(x =>
+          (x.apiFootballId && x.apiFootballId === fm.apiFootballId) ||
+          (normalizeTeamKey(x.home) === normalizeTeamKey(fm.home) &&
+           normalizeTeamKey(x.away) === normalizeTeamKey(fm.away) &&
+           (!fTs || !x.kickoffIso || Math.abs(new Date(x.kickoffIso).getTime() - fTs) < 10 * 86400000))
+        );
+        if (idx !== -1) {
+          pool[idx] = { ...pool[idx], ...fm, id: pool[idx].id, espnEventId: pool[idx].espnEventId, espnSlug: pool[idx].espnSlug };
+        } else {
+          pool.push(fm);
+        }
+      });
+
+      const prevMap = Object.fromEntries((state.matches || []).map(m => [m.id, m]));
+      state.matches = mergeAllMatches(prevMap);
+      checkLiveGoalAndBetNotifications(prevMap);
+      autoSettleFinishedMatches();
+
+      // Broadcast API-Football updates to Firestore so ALL friends in the league get Leumit/Cup & fast live scores!
+      if (ui.cloudHydrated && ui.currentUser && !ui.currentUser.isLocal) {
+        const changedMap = {};
+        (state.matches || []).forEach(m => {
+          if (!m || !m.fromApiFootball) return;
+          const prev = prevMap[m.id];
+          if (!prev || prev.kickoffIso !== m.kickoffIso || prev.status !== m.status || prev.homeScore !== m.homeScore || prev.awayScore !== m.awayScore || prev.minute !== m.minute) {
+            changedMap[m.id] = m;
+          }
+        });
+        if (Object.keys(changedMap).length > 0) {
+          saveCloudPatch({ matchesMap: changedMap });
+        }
+      }
+      saveLocalCache();
+    }
+    if (manual) {
+      const remTxt = apiFootballState.remaining !== null ? ` (נותרו ${apiFootballState.remaining}/${apiFootballState.limit} בקשות היום)` : '';
+      showToast(`⚡ API-Football מסונכרן! נמצאו ${parsed.length} משחקים רלוונטיים${remTxt}`, 'green');
+    }
+    return { ok: true, count: parsed.length };
+  } catch (err) {
+    apiFootballState.error = String(err && err.message || 'שגיאת חיבור');
+    if (manual) showToast(`שגיאה ב-API-Football: ${apiFootballState.error}`, 'red');
+    return { ok: false, error: apiFootballState.error };
+  } finally {
+    apiFootballState.loading = false;
     render();
   }
 }

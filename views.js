@@ -3159,14 +3159,22 @@ function renderAdminTab() {
   const pendingMembers = state.members.filter(m => m.status === 'pending');
   const approvedMembers = state.members.filter(m => m.status === 'approved');
   const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending');
+  const adminLgFilter = ui.adminMatchLeague || 'all';
   const activeMatches = state.matches.filter(m => {
     const lg = m.league || 'ipl';
+    if (adminLgFilter !== 'all' && lg !== adminLgFilter) return false;
     if (lg === 'ucl') return m.round === ui.selectedUclRound;
     if (lg === 'epl') return m.round === ui.selectedEplRound;
     if (lg === 'laliga') return m.round === ui.selectedLaligaRound;
     if (lg === 'uel') return m.round === ui.selectedUelRound;
+    if (lg === 'leumit') return m.round === (ui.selectedLeumitRound || 17);
+    if (lg === 'il_cup') return m.round === (ui.selectedIlCupRound || 8);
+    if (lg === 'cdr') return m.round === (ui.selectedCdrRound || 32);
+    if (lg === 'efl_cup') return m.round === (ui.selectedEflCupRound || 4);
+    if (lg === 'fa_cup') return m.round === (ui.selectedFaCupRound || 3);
     return m.round === ui.selectedRound;
   }).sort((a, b) => getMatchKickoffTs(a) - getMatchKickoffTs(b));
+  const apiFbKey = typeof getApiFootballKey === 'function' ? getApiFootballKey() : '';
 
   const firestoreRules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
 
@@ -3192,8 +3200,8 @@ function renderAdminTab() {
           { id: 'approvals', label: `ממתינים לאישור (${pendingMembers.length})` },
           { id: 'bailouts', label: `בקשות טעינה (${pendingBailouts.length})` },
           { id: 'bankroll', label: 'ניהול קופות' },
-          { id: 'matches', label: `משחקים ותוצאות (ליגת העל ${ui.selectedRound} / אלופות ${ui.selectedUclRound})` },
-          { id: 'sync', label: 'הגדרות Firebase ואבטחה' }
+          { id: 'matches', label: `משחקים ותוצאות (${activeMatches.length})` },
+          { id: 'sync', label: 'סנכרון היברידי (ESPN + API-Football) ואבטחה' }
         ].map(t => `
           <button onclick="window.__setAdminSubTab('${t.id}')" class="px-3.5 py-2 rounded-lg ${ui.adminSubTab === t.id ? 'rose-btn' : 'bg-[#1B2330] text-ink border border-[#242E3D]'}">${t.label}</button>
         `).join('')}
@@ -3285,12 +3293,30 @@ function renderAdminTab() {
       ${ui.adminSubTab === 'matches' ? `
         <div class="card-surface rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-semibold text-ink">מצב משחקים אוטומטי (נעילה, תוצאות, זכיות ופציעות מ-ESPN)</h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-[11px] font-semibold">🤖 הכול מסונכרן ומחולק אוטומטית</span>
-            <button type="button" onclick="window.__syncLive()" class="px-3 py-1 rounded-lg bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] text-[11px] font-semibold hover:bg-[#1B2330]">🔄 סנכרן ESPN עכשיו</button>
+            <h3 class="text-sm font-semibold text-ink">ניהול וסנכרון משחקים (ESPN + API-Football + שליטה מהירה)</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="window.__syncLive()" class="px-3 py-1 rounded-lg bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] text-[11px] font-semibold hover:bg-[#10B981]/15">🔄 סנכרן ESPN</button>
+              <button type="button" onclick="window.__syncApiFootballLive()" class="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[11px] font-semibold hover:bg-sky-500/25">⚡ API-Football לייב</button>
+              <button type="button" onclick="window.__syncApiFootballToday()" class="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[11px] font-semibold hover:bg-amber-500/25">📅 סנכרן תוצאות היום</button>
+            </div>
           </div>
-        </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            ${[
+              { id: 'all', label: 'כל 10 המפעלים' },
+              { id: 'ipl', label: 'ליגת העל' },
+              { id: 'leumit', label: 'ליגה לאומית' },
+              { id: 'il_cup', label: 'גביע המדינה' },
+              { id: 'ucl', label: 'אלופות' },
+              { id: 'uel', label: 'אירופית' },
+              { id: 'epl', label: 'פרמייר ליג' },
+              { id: 'laliga', label: 'לה ליגה' },
+              { id: 'cdr', label: 'גביע המלך' },
+              { id: 'efl_cup', label: 'גביע הליגה' },
+              { id: 'fa_cup', label: 'FA Cup' }
+            ].map(f => `
+              <button type="button" onclick="window.__setAdminMatchLeague('${f.id}')" class="px-2.5 py-1 rounded-lg border transition ${adminLgFilter === f.id ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-cream text-muted border-[#242E3D] hover:text-ink'}">${f.label}</button>
+            `).join('')}
+          </div>
           ${activeMatches.map(m => {
             const statusBadge = m.status === 'finished'
               ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 text-xs font-semibold tabular-nums">✅ הסתיים ${m.homeScore ?? 0}:${m.awayScore ?? 0}</span>`
@@ -3298,20 +3324,41 @@ function renderAdminTab() {
                 ? `<span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold tabular-nums">🔴 חי ${m.homeScore ?? 0}:${m.awayScore ?? 0} (${esc(getLiveClockLabel(m))})</span>`
                 : m.postponed
                   ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">⏸️ נדחה</span>`
-                  : isMatchStarted(m)
-                    ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">🔒 נעול ונחשף</span>`
-                    : `<span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/35 text-xs font-semibold">🟢 פתוח להימורים</span>`;
+                  : isMatchEndedPendingResult(m)
+                    ? `<span class="px-2.5 py-1 rounded-lg bg-[#1B2330] text-muted border border-[#242E3D] text-xs font-semibold">⏱️ ממתין לתוצאה</span>`
+                    : isMatchStarted(m)
+                      ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">🔒 נעול ונחשף</span>`
+                      : `<span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/35 text-xs font-semibold">🟢 פתוח להימורים</span>`;
+            const sourceTag = m.fromApiFootball
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">API-Football</span>'
+              : m.fromEspn
+                ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">ESPN</span>'
+                : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#1B2330] text-muted border border-[#242E3D]">ידני / מאגר</span>';
             return `
-            <div class="rounded-xl bg-cream border border-[#242E3D] p-3.5 space-y-2">
+            <div class="rounded-xl bg-cream border border-[#242E3D] p-3.5 space-y-2.5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <div class="font-semibold text-ink text-sm">${esc(m.home)} — ${esc(m.away)}</div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-semibold text-ink text-sm">${esc(m.home)} — ${esc(m.away)}</span>
+                    ${sourceTag}
+                  </div>
                   <div class="text-xs text-muted font-bold">${esc(getMatchDateLabel(m))}</div>
                 </div>
                 ${statusBadge}
               </div>
-              <div class="pt-2 border-t border-[#242E3D]/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted font-bold">
-                <span>🤖 פציעות וחיסורים (אוטומטי מ-ESPN): ${
+              ${m.status !== 'finished' ? `
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#242E3D]/60 text-xs">
+                  <input id="hs-${m.id}" type="number" min="0" value="${m.homeScore ?? 0}" placeholder="בית" class="w-14 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-center font-semibold text-ink tabular-nums" title="שערי בית" />
+                  <span class="text-muted font-bold">:</span>
+                  <input id="as-${m.id}" type="number" min="0" value="${m.awayScore ?? 0}" placeholder="חוץ" class="w-14 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-center font-semibold text-ink tabular-nums" title="שערי חוץ" />
+                  <input id="min-${m.id}" type="number" min="1" max="120" value="${m.minute ?? 45}" placeholder="דקה" class="w-16 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-center font-semibold text-muted tabular-nums" title="דקה" />
+                  <button type="button" onclick="window.__updateLiveScore('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold hover:bg-rose-500/30">🔴 עדכן חי</button>
+                  <button type="button" onclick="window.__settleMatch('${m.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-500">✅ סיים וחלק זכיות</button>
+                  <button type="button" onclick="window.__toggleLock('${m.id}')" class="px-2.5 py-1 rounded-lg bg-[#1B2330] border border-[#242E3D] text-muted hover:text-ink font-semibold">${m.manualLock ? '🔓 בטל נעילה' : '🔒 נעל'}</button>
+                </div>
+              ` : ''}
+              <div class="pt-1.5 border-t border-[#242E3D]/40 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted font-bold">
+                <span>🤖 פציעות וחיסורים: ${
                   ((m.injuryImpact && (m.injuryImpact.homeLevel > 0 || m.injuryImpact.awayLevel > 0)))
                     ? `<span class="text-amber-300">${esc(m.injuryImpact.homeNote || '')}${m.injuryImpact.homeNote && m.injuryImpact.awayNote ? ' • ' : ''}${esc(m.injuryImpact.awayNote || '')}</span>`
                     : '<span class="text-emerald-300">סגל מלא / ללא חיסורים חריגים</span>'
@@ -3324,8 +3371,43 @@ function renderAdminTab() {
       ` : ''}
 
       ${ui.adminSubTab === 'sync' ? `
-        <div class="card-surface rounded-xl p-4 space-y-3">
-          <h3 class="text-sm font-semibold text-ink">קישור הזמנה וחוקי אבטחת Firestore</h3>
+        <div class="card-surface rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-ink">⚡ מנוע סנכרון היברידי: ESPN + API-Football (חינמי)</h3>
+              <p class="text-xs text-muted font-bold mt-0.5">ESPN פועל ללא הגבלה על 8 מפעלים, ו-API-Football משלים בזמן אמת גם את הליגה הלאומית, גביע המדינה וגולים מהירים (100 בקשות חינם ביום).</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ ESPN פעיל</span>
+              <span class="px-2.5 py-1 rounded-full ${apiFbKey ? 'bg-sky-500/15 text-sky-300 border border-sky-500/35' : 'bg-[#1B2330] text-muted border border-[#242E3D]'}">
+                ${apiFbKey
+                  ? `⚡ API-Football מחובר${apiFootballState.remaining !== null ? ` (${apiFootballState.remaining}/${apiFootballState.limit} נותרו היום)` : ''}`
+                  : '⚪ API-Football לא מוגדר'}
+              </span>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-cream border border-[#242E3D] p-3.5 space-y-3">
+            <div class="text-xs text-muted font-bold">
+              1. פתח חשבון חינמי (ללא אשראי) ב-<a href="https://dashboard.api-football.com/register" target="_blank" rel="noopener" class="text-sky-300 underline" dir="ltr">dashboard.api-football.com</a> והעתק את ה-API Key.<br/>
+              2. הדבק כאן — המפתח נשמר <strong>רק במכשיר שלך</strong> (לא חשוף בגיטהאב!), והתוצאות מסונכרנות אוטומטית ל-Firestore עבור כל החברים בליגה.
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="admin-apifb-key" type="password" value="${esc(apiFbKey)}" placeholder="הדבק כאן x-apisports-key מ-API-Football..." class="flex-1 rounded-lg bg-[#1B2330] border border-[#242E3D] px-3 py-2 text-xs font-bold text-ink" dir="ltr" />
+              <button type="button" onclick="window.__saveApiFootballKey()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap">שמור ובדוק חיבור</button>
+              ${apiFbKey ? `<button type="button" onclick="window.__clearApiFootballKey()" class="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-semibold whitespace-nowrap">נקה מפתח</button>` : ''}
+            </div>
+            ${apiFbKey ? `
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" onclick="window.__syncApiFootballLive()" class="px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 text-xs font-semibold hover:bg-sky-500/25">⚡ משוך משחקים חיים עכשיו (בקשה 1)</button>
+                <button type="button" onclick="window.__syncApiFootballToday()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/25">📅 משוך את כל משחקי ותוצאות היום (בקשה 1)</button>
+                ${apiFootballState.lastSyncAt ? `<span class="text-[11px] text-muted font-bold">סנכרון אחרון: ${apiFootballState.lastSyncAt}</span>` : ''}
+              </div>
+            ` : ''}
+            ${apiFootballState.error ? `<div class="text-xs text-rose-300 font-bold">שגיאה אחרונה: ${esc(apiFootballState.error)}</div>` : ''}
+          </div>
+
+          <h3 class="text-sm font-semibold text-ink pt-2 border-t border-[#242E3D]">קישור הזמנה וחוקי אבטחת Firestore</h3>
           <div class="flex gap-2">
             <input type="text" readonly value="${esc(window.location.href.split('?')[0] + '?join=' + LEAGUE_ID)}" class="flex-1 rounded-lg bg-cream border border-[#242E3D] px-3 py-2 text-xs font-bold text-ink" dir="ltr" />
             <button onclick="window.__copyInvite()" class="px-4 py-2 rounded-lg rose-btn text-xs font-semibold">העתק הזמנה</button>
@@ -3980,14 +4062,20 @@ setInterval(tickLivePolymarketUI, 1000);
 setInterval(() => {
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
   const now = Date.now();
-  const pollIntervalMs = hasLiveMatchNow() ? 20000 : (hasActiveMatchWindow() ? 45000 : 120000);
+  const liveNow = hasLiveMatchNow();
+  const pollIntervalMs = liveNow ? 20000 : (hasActiveMatchWindow() ? 45000 : 120000);
   if (!espnSyncState.lastSyncTs || (now - espnSyncState.lastSyncTs) >= pollIntervalMs) {
     syncLiveEspnData(false);
     if (ui.currentUser) {
       checkUpcomingMatchReminders();
       autoAdvanceTournamentIfReady();
     }
-    return;
+  }
+  // Quota-smart API-Football live turbo polling (every 90s while matches are live, when key is set)
+  if (liveNow && typeof getApiFootballKey === 'function' && getApiFootballKey()) {
+    if (!apiFootballState.lastSyncTs || (now - apiFootballState.lastSyncTs) >= 90000) {
+      syncApiFootballData('live', false);
+    }
   }
   if (!ui.currentUser) return;
   const startedCount = (state.matches || []).filter(m => isMatchStarted(m)).length;
@@ -3997,6 +4085,23 @@ setInterval(() => {
     render();
   }
 }, 10000);
+window.__setAdminMatchLeague = (lg) => { ui.adminMatchLeague = lg; render(); };
+window.__saveApiFootballKey = () => {
+  const val = (document.getElementById('admin-apifb-key') || {}).value || '';
+  const saved = setApiFootballKey(val);
+  if (!saved) { showToast('הדבק מפתח תקין של API-Football', 'red'); return; }
+  showToast('מפתח API-Football נשמר מקומית — בודק חיבור...', 'gold');
+  syncApiFootballData('live', true);
+};
+window.__clearApiFootballKey = () => {
+  setApiFootballKey('');
+  apiFootballState.remaining = null;
+  apiFootballState.error = null;
+  showToast('מפתח API-Football הוסר מהמכשיר', 'gold');
+  render();
+};
+window.__syncApiFootballLive = () => syncApiFootballData('live', true);
+window.__syncApiFootballToday = () => syncApiFootballData('today', true);
 window.__saveWaPhone = (val) => saveWhatsAppPhone(val);
 window.__shareWhatsApp = () => sendStandingsToWhatsApp();
 window.__shareRoundRecap = shareRoundRecapWhatsApp;
