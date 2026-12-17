@@ -18,7 +18,7 @@ const API_FOOTBALL_LEAGUE_MAP = {
 let apiFootballState = { loading: false, lastSyncTs: 0, lastSyncAt: null, remaining: null, limit: 100, matchedCount: 0, error: null };
 const WORKER_URL_STORAGE = 'riskscore_worker_url_v1';
 const DEFAULT_WORKER_URL = 'https://riskscore-live.danmalka2090.workers.dev';
-let workerSyncState = { loading: false, lastSyncTs: 0, lastSyncAt: null, ok: false, error: null, espnCount: 0, apiFbCount: 0 };
+let workerSyncState = { loading: false, lastSyncTs: 0, lastSyncAt: null, ok: false, error: null, espnCount: 0, apiFbCount: 0, apiFbConfigured: false };
 
 function getWorkerUrl() {
   const fromState = (typeof state !== 'undefined' && state && state.workerUrl !== undefined) ? String(state.workerUrl).trim() : '';
@@ -181,6 +181,9 @@ async function syncFromMini365Worker(mode = 'live', manual = false) {
     workerSyncState.lastSyncAt = nowLabel;
     workerSyncState.espnCount = espnList.length;
     workerSyncState.apiFbCount = apiFbList.length;
+    
+workerSyncState.apiFbConfigured = Boolean(data.apiFootballConfigured);
+
     if (data.quota) {
       if (data.quota.remaining !== null && data.quota.remaining !== undefined) apiFootballState.remaining = Number(data.quota.remaining);
       if (data.quota.limit) apiFootballState.limit = Number(data.quota.limit);
