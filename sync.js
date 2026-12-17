@@ -250,6 +250,8 @@ function parseEspnScoreboard(json, leagueId) {
       awayScore: Number.isFinite(awayScore) ? awayScore : null,
       minute,
       displayClock,
+      isHalftime,
+      espnClockSyncedAt: status === 'live' ? Date.now() : null,
       espnSyncedAt: Date.now(),
       odds: computeDynamicOdds(home, away, leagueId),
       intel: `${leagueIntelNames[leagueId] || 'ליגת העל'} • מחזור ${weekNum}`,
@@ -330,11 +332,18 @@ async function syncMatchInjuriesFromEspn() {
   }
 }
 
+function isMatchPastUnresolved(match) {
+  if (!match || match.status === 'finished' || match.status === 'live' || match.postponed) return false;
+  if (!match.kickoffIso) return false;
+  const ko = Date.parse(match.kickoffIso);
+  return !isNaN(ko) && Date.now() >= (ko + 135 * 60 * 1000);
+}
+
 function pickBestRound(matches, leagueId, fallbackRound) {
   const pool = matches.filter(m => (m.league || 'ipl') === leagueId);
   if (!pool.length) return fallbackRound;
   const rounds = Array.from(new Set(pool.map(m => m.round))).sort((a, b) => a - b);
-  const active = rounds.find(r => pool.some(m => m.round === r && m.status !== 'finished'));
+  const active = rounds.find(r => pool.some(m => m.round === r && m.status !== 'finished' && !isMatchPastUnresolved(m)));
   return active !== undefined ? active : rounds[rounds.length - 1];
 }
 
@@ -485,7 +494,7 @@ async function syncLiveEspnData(manual = false) {
   espnSyncState.error = null;
   if (manual) render();
   try {
-    const uclRange = espnDateRangeParam(10, 50);
+    const uclRange = espnDateRangeParam(14, 50);
     const iplRange = espnDateRangeParam(14, 45);
     const eplRange = espnDateRangeParam(10, 35);
     const laligaRange = espnDateRangeParam(10, 35);

@@ -447,8 +447,25 @@ function isMatchStarted(match) {
   return false;
 }
 
+function isMatchEndedPendingResult(match) {
+  if (!match || match.status === 'finished' || match.postponed) return false;
+  if (match.kickoffIso) {
+    const ko = Date.parse(match.kickoffIso);
+    const now = Date.now();
+    if (!isNaN(ko)) {
+      if (match.status === 'live') {
+        // Stale non-ESPN live match from > 4 hours ago cannot still be live
+        return !match.fromEspn && now > (ko + 240 * 60 * 1000);
+      }
+      return now >= (ko + 135 * 60 * 1000);
+    }
+  }
+  return false;
+}
+
 function isMatchLiveNow(match) {
   if (!match || match.status === 'finished' || match.postponed) return false;
+  if (isMatchEndedPendingResult(match)) return false;
   if (match.status === 'live') return true;
   // If ESPN explicitly reports pre-match (e.g. delayed kickoff), do not show a fake live badge
   if (match.fromEspn && match.espnState === 'pre') return false;
@@ -460,23 +477,44 @@ function isMatchLiveNow(match) {
   return false;
 }
 
-function getLiveMinute(match) {
-  if (match && match.minute !== null && match.minute !== undefined && Number(match.minute) > 0) return Number(match.minute);
-  if (match && match.kickoffIso) {
+function getLiveMatchSeconds(match) {
+  if (!match) return 60;
+  if (match.isHalftime || match.displayClock === 'מחצית') return 45 * 60;
+  const now = Date.now();
+  if (match.minute !== null && match.minute !== undefined && Number(match.minute) > 0) {
+    const baseSec = Number(match.minute) * 60;
+    const syncedAt = Number(match.espnClockSyncedAt || match.espnSyncedAt || match.manualLiveUpdatedAt || 0);
+    const extraSec = syncedAt > 0 ? Math.max(0, Math.min(75, Math.floor((now - syncedAt) / 1000))) : 0;
+    return Math.min(95 * 60, baseSec + extraSec);
+  }
+  if (match.kickoffIso) {
     const ko = Date.parse(match.kickoffIso);
     if (!isNaN(ko)) {
-      const elapsed = Math.floor((Date.now() - ko) / 60000);
-      if (elapsed < 0) return 1;
-      if (elapsed <= 47) return Math.max(1, Math.min(45, elapsed));
-      if (elapsed <= 62) return 45; // ~15m halftime break
-      return Math.min(90, Math.max(46, elapsed - 15));
+      const elapsedSec = Math.floor((now - ko) / 1000);
+      if (elapsedSec < 0) return 60;
+      if (elapsedSec <= 47 * 60) return Math.max(60, Math.min(45 * 60, elapsedSec));
+      if (elapsedSec <= 62 * 60) return 45 * 60; // ~15m halftime break
+      return Math.min(94 * 60, Math.max(45 * 60, elapsedSec - 15 * 60));
     }
   }
-  return 1;
+  return 60;
 }
 
-function getLiveClockLabel(match) {
-  if (match && match.displayClock) return match.displayClock;
+function getLiveMinute(match) {
+  return Math.max(1, Math.min(120, Math.floor(getLiveMatchSeconds(match) / 60)));
+}
+
+function getLiveClockLabel(match, withSeconds = false) {
+  if (!match) return '1′';
+  if (match.isHalftime || match.displayClock === 'מחצית') return 'מחצית';
+  if (match.displayClock && match.displayClock.includes('+')) return match.displayClock;
+  if (withSeconds) {
+    const totalSec = getLiveMatchSeconds(match);
+    const mm = Math.floor(totalSec / 60);
+    const ss = totalSec % 60;
+    return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  }
+  if (match.displayClock) return match.displayClock;
   return `${getLiveMinute(match)}′`;
 }
 
@@ -659,8 +697,9 @@ const PREMATCH_SHARP_WINDOW_MS = 72 * 3600 * 1000;
 
 function getMatchOddsStage(match) {
   if (!match) return 'early';
-  if (match.status === 'finished') return 'finished';
-  if (match.status === 'live' || isMatchStarted(match)) return 'live';
+  if (match.status === 'finished' || isMatchEndedPendingResult(match)) return 'finished';
+  if (isMatchLiveNow(match)) return 'live';
+  if (isMatchStarted(match)) return 'locked';
   const ts = getMatchKickoffTs(match);
   if (!ts) return 'prematch_sharp';
   const diff = ts - Date.now();
@@ -673,8 +712,8 @@ function getDynamicOdds(match) {
   const isLive = stage === 'live';
   const hs = Number(match.homeScore ?? 0);
   const as = Number(match.awayScore ?? 0);
-  const min = isLive ? Math.min(90, Math.max(1, getLiveMinute(match))) : 0;
-  const timeFactor = isLive ? (min / 90) : 0;
+  const liveSec = isLive ? Math.min(90 * 60, Math.max(60, getLiveMatchSeconds(match))) : 0;
+  const timeFactor = isLive ? (liveSec / (90 * 60)) : 0;
 
   let o1 = base.home, oX = base.draw, o2 = base.away;
   let oOver = base.over ?? base.over25 ?? 1.85, oUnder = base.under ?? base.under25 ?? 1.85;
@@ -1219,8 +1258,12 @@ function openBetModal(matchId, comboMode = false) {
   if (!member || member.status !== 'approved') return;
   const match = state.matches.find(m => m.id === matchId);
   if (!match) return;
-  if (match.status === 'finished') {
+  if (match.status === 'finished' || isMatchEndedPendingResult(match)) {
     showToast('המשחק כבר הסתיים', 'red');
+    return;
+  }
+  if (isMatchStarted(match) && !isMatchLiveNow(match)) {
+    showToast('המשחק נעול כרגע להימורים', 'red');
     return;
   }
   ui.selectedBetMatchId = matchId;
@@ -1359,8 +1402,13 @@ function getMarketOptions(match) {
 function submitBet() {
   const member = getActiveMember();
   const match = state.matches.find(m => m.id === ui.selectedBetMatchId);
-  if (!member || !match || match.status === 'finished') {
+  if (!member || !match || match.status === 'finished' || isMatchEndedPendingResult(match)) {
     showToast('המשחק כבר הסתיים', 'red');
+    closeBetModal();
+    return;
+  }
+  if (isMatchStarted(match) && !isMatchLiveNow(match)) {
+    showToast('המשחק נעול כרגע להימורים', 'red');
     closeBetModal();
     return;
   }
@@ -1472,74 +1520,114 @@ function cancelBet(betId) {
   render();
 }
 
-function getCashOutValue(bet, match) {
-  if (!bet || !match || bet.settled || match.status === 'finished' || !isMatchStarted(match)) return 0;
+// Real-time Polymarket-style Poisson Probability & Continuous Cash Out Engine
+function poissonPmfArray(lambda, maxK = 6) {
+  const arr = new Array(maxK + 1).fill(0);
+  if (lambda <= 0.0001) {
+    arr[0] = 1;
+    return arr;
+  }
+  let p = Math.exp(-lambda);
+  let sum = 0;
+  for (let k = 0; k < maxK; k++) {
+    arr[k] = p;
+    sum += p;
+    p *= lambda / (k + 1);
+  }
+  arr[maxK] = Math.max(0, 1 - sum);
+  return arr;
+}
+
+function computeLiveWinProb(bet, match) {
   const hs = Number(match.homeScore ?? 0);
   const as = Number(match.awayScore ?? 0);
-  const min = Math.min(90, Math.max(0, Number(match.minute ?? 0)));
-  const timeBoost = min > 0 ? (min / 90) * 0.16 : 0.05;
-  const stake = Number(bet.stake) || 0;
-  const potential = stake * (Number(bet.odds) || 1);
-  if (stake <= 0 || potential <= 0) return 0;
-  const maxCashOut = Math.max(1, Math.floor(potential * 0.88));
-  let raw = 0;
+  const elapsedSec = Math.min(90 * 60, Math.max(0, getLiveMatchSeconds(match)));
+  const remFraction = Math.max(0.004, (90 * 60 - elapsedSec) / (90 * 60));
 
-  if (bet.market === '1x2') {
-    if (bet.pick === '1' || bet.pick === '2') {
-      const diff = bet.pick === '1' ? (hs - as) : (as - hs);
-      if (diff > 0) raw = stake + (potential - stake) * Math.min(0.84, 0.42 + diff * 0.13 + timeBoost);
-      else if (diff === 0) raw = stake * Math.max(0.45, 0.74 - timeBoost * 0.8);
-      else raw = stake * Math.max(0.10, 0.45 - Math.abs(diff) * 0.15 - timeBoost * 0.5);
-    } else if (bet.pick === 'X') {
-      const diff = Math.abs(hs - as);
-      if (diff === 0) raw = stake + (potential - stake) * Math.min(0.75, 0.34 + timeBoost);
-      else raw = stake * Math.max(0.12, 0.48 - diff * 0.15 - timeBoost * 0.5);
+  // Derive team goal intensities from opening/base odds
+  const base = match.openingOdds || match.odds || { home: 2.25, draw: 3.25, away: 3.0 };
+  const pH = 1 / Math.max(1.05, Number(base.home) || 2.25);
+  const pA = 1 / Math.max(1.05, Number(base.away) || 3.0);
+  const shareH = Math.min(0.76, Math.max(0.24, pH / Math.max(0.01, pH + pA)));
+
+  const oOver = Number((match.odds && (match.odds.over ?? match.odds.over25)) || 1.85);
+  const totalLambda = Math.min(3.45, Math.max(2.05, 2.65 + (1.85 - oOver) * 0.85));
+  const lamH = totalLambda * shareH * remFraction;
+  const lamA = totalLambda * (1 - shareH) * remFraction;
+
+  const pmfH = poissonPmfArray(lamH, 6);
+  const pmfA = poissonPmfArray(lamA, 6);
+
+  if (bet.market === '1x2' || bet.market === 'dc' || bet.market === 'handicap' || bet.market === 'ou25' || bet.market === 'btts') {
+    let winProb = 0;
+    for (let i = 0; i <= 6; i++) {
+      const pi = pmfH[i];
+      if (pi <= 1e-7) continue;
+      for (let j = 0; j <= 6; j++) {
+        const prob = pi * pmfA[j];
+        if (prob <= 1e-7) continue;
+        const fH = hs + i;
+        const fA = as + j;
+        let wins = false;
+        if (bet.market === '1x2') {
+          wins = (bet.pick === '1' && fH > fA) || (bet.pick === 'X' && fH === fA) || (bet.pick === '2' && fA > fH);
+        } else if (bet.market === 'dc') {
+          wins = (bet.pick === '1X' && fH >= fA) || (bet.pick === 'X2' && fA >= fH) || (bet.pick === '12' && fH !== fA);
+        } else if (bet.market === 'handicap') {
+          if (bet.pick === 'home_-1') wins = (fH - fA) >= 2;
+          else if (bet.pick === 'away_-1') wins = (fA - fH) >= 2;
+          else if (bet.pick === 'home_+1') wins = (fH - fA) >= 0;
+          else if (bet.pick === 'away_+1') wins = (fA - fH) >= 0;
+        } else if (bet.market === 'ou25') {
+          wins = bet.pick === 'over' ? (fH + fA) >= 3 : (fH + fA) <= 2;
+        } else if (bet.market === 'btts') {
+          wins = bet.pick === 'yes' ? (fH > 0 && fA > 0) : (fH === 0 || fA === 0);
+        }
+        if (wins) winProb += prob;
+      }
     }
-  } else if (bet.market === 'dc') {
-    const diff = hs - as;
-    const winningNow = (bet.pick === '1X' && diff >= 0) || (bet.pick === 'X2' && diff <= 0) || (bet.pick === '12' && diff !== 0);
-    if (winningNow) raw = stake + (potential - stake) * Math.min(0.80, 0.40 + timeBoost);
-    else raw = stake * Math.max(0.15, 0.48 - Math.abs(diff) * 0.14 - timeBoost * 0.5);
-  } else if (bet.market === 'handicap') {
-    const diff = hs - as;
-    if (bet.pick === 'home_-1' || bet.pick === 'away_-1') {
-      const myDiff = bet.pick === 'home_-1' ? diff : -diff;
-      if (myDiff >= 2) raw = stake + (potential - stake) * Math.min(0.84, 0.48 + (myDiff - 1) * 0.12 + timeBoost);
-      else if (myDiff === 1) raw = stake * (0.85 + timeBoost * 0.4);
-      else if (myDiff === 0) raw = stake * 0.52;
-      else raw = stake * Math.max(0.08, 0.30 - Math.abs(myDiff) * 0.10);
-    } else {
-      const myDiff = bet.pick === 'home_+1' ? diff : -diff;
-      if (myDiff >= 0) raw = stake + (potential - stake) * Math.min(0.80, 0.42 + timeBoost);
-      else raw = stake * Math.max(0.14, 0.45 - Math.abs(myDiff) * 0.15);
-    }
-  } else if (bet.market === 'ou25') {
-    const total = hs + as;
-    if (bet.pick === 'over') {
-      if (total >= 3) raw = potential * 0.88;
-      else if (total === 2) raw = stake + (potential - stake) * 0.35;
-      else raw = stake * Math.max(0.30, 0.68 + total * 0.14 - timeBoost * 0.8);
-    } else if (bet.pick === 'under') {
-      if (total >= 3) return 0;
-      raw = stake + (potential - stake) * Math.min(0.75, Math.max(0, 0.35 - total * 0.18 + timeBoost));
-      if (total === 2) raw = stake * 0.52;
-    }
-  } else if (bet.market === 'btts') {
-    if (bet.pick === 'yes') {
-      if (hs > 0 && as > 0) raw = potential * 0.88;
-      else if (hs > 0 || as > 0) raw = stake + (potential - stake) * 0.32;
-      else raw = stake * Math.max(0.35, 0.72 - timeBoost * 0.7);
-    } else if (bet.pick === 'no') {
-      if (hs > 0 && as > 0) return 0;
-      else if (hs > 0 || as > 0) raw = stake * 0.60;
-      else raw = stake + (potential - stake) * Math.min(0.75, 0.30 + timeBoost);
-    }
-  } else {
-    raw = stake * 0.78;
+    return Math.min(0.992, Math.max(0.005, winProb));
   }
 
-  const capped = Math.min(maxCashOut, Math.max(0, Math.round(raw)));
-  return capped >= potential ? Math.max(1, Math.floor(potential - 1)) : capped;
+  // Fallback for player props / other markets: smooth implied decay
+  const implied = 1 / Math.max(1.1, Number(bet.odds) || 2.0);
+  return Math.min(0.92, Math.max(0.05, implied * (0.45 + 0.55 * remFraction)));
+}
+
+function getCashOutDetails(bet, match) {
+  if (!bet || !match || bet.settled || !isMatchLiveNow(match)) return null;
+  const stake = Number(bet.stake) || 0;
+  const odds = Number(bet.odds) || 1;
+  const potential = stake * odds;
+  if (stake <= 0 || potential <= 0) return null;
+
+  // Instant dead bets (e.g. Under 2.5 when 3+ goals already scored, or BTTS No when both scored)
+  const hs = Number(match.homeScore ?? 0);
+  const as = Number(match.awayScore ?? 0);
+  if (bet.market === 'ou25' && bet.pick === 'under' && (hs + as) >= 3) {
+    return { value: 0, valueExact: 0, winProbPct: 0, profit: -stake, profitPct: -100 };
+  }
+  if (bet.market === 'btts' && bet.pick === 'no' && hs > 0 && as > 0) {
+    return { value: 0, valueExact: 0, winProbPct: 0, profit: -stake, profitPct: -100 };
+  }
+
+  const winProb = computeLiveWinProb(bet, match);
+  // Dynamic market margin: ~4% standard, tightens to ~2% when near-certain (>90%)
+  const margin = winProb >= 0.90 ? 0.98 : 0.96;
+  const maxExact = Math.max(1, potential * 0.96);
+  const rawExact = Math.min(maxExact, Math.max(0, potential * winProb * margin));
+  const valueExact = Number(rawExact.toFixed(1));
+  const value = Math.min(Math.max(1, Math.floor(potential - 1)), Math.max(0, Math.round(rawExact)));
+  const profit = valueExact - stake;
+  const profitPct = Number(((profit / stake) * 100).toFixed(1));
+  const winProbPct = Math.round(winProb * 100);
+
+  return { value, valueExact, winProbPct, profit, profitPct };
+}
+
+function getCashOutValue(bet, match) {
+  const details = getCashOutDetails(bet, match);
+  return details ? details.value : 0;
 }
 
 function cashOutBet(betId) {
@@ -1548,8 +1636,8 @@ function cashOutBet(betId) {
   const bet = state.bets.find(b => b.id === betId && b.uid === member.uid);
   if (!bet || bet.settled) return;
   const match = state.matches.find(m => m.id === bet.matchId);
-  if (!match || !isMatchStarted(match) || match.status === 'finished') {
-    showToast('לא ניתן לבצע Cash Out כרגע', 'red');
+  if (!match || !isMatchLiveNow(match)) {
+    showToast('לא ניתן לבצע Cash Out כרגע — המשחק אינו בשידור חי', 'red');
     return;
   }
   const val = getCashOutValue(bet, match);

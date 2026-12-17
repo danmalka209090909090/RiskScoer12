@@ -1103,8 +1103,9 @@ function renderDashboard(member) {
           }
           return '';
         })()}
-        <button onclick="window.__syncLive()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/20">
-          ${espnSyncState.loading ? 'מסנכרן...' : `רענן לייב${espnSyncState.lastSyncAt ? ' • ' + espnSyncState.lastSyncAt : ''}`}
+        <button onclick="window.__syncLive()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/20 inline-flex items-center gap-2">
+          <span class="rs-live-dot"></span>
+          <span data-sync-age>${espnSyncState.loading ? 'מסנכרן...' : formatSyncAgeLabel()}</span>
         </button>
       </div>
 
@@ -1128,6 +1129,8 @@ function renderDashboard(member) {
 
 function renderMatchCard(match, member) {
   const started = isMatchStarted(match);
+  const liveNow = isMatchLiveNow(match);
+  const endedPending = isMatchEndedPendingResult(match);
   const matchBets = state.bets.filter(b => b.matchId === match.id);
   const myBets = matchBets.filter(b => b.uid === member.uid);
   const intelOpen = Boolean(ui.expandedIntel[match.id]);
@@ -1186,11 +1189,13 @@ function renderMatchCard(match, member) {
             ? `<span class="px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 text-xs font-semibold tabular-nums">הסתיים ${match.homeScore}:${match.awayScore}</span>`
             : match.postponed
               ? `<span class="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">נדחה</span>`
-              : isMatchLiveNow(match)
-                ? `<span class="px-2.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold tabular-nums animate-pulse">חי ${esc(getLiveClockLabel(match))} • ${match.homeScore ?? 0}:${match.awayScore ?? 0}</span>`
-                : started
-                  ? `<span class="px-2.5 py-0.5 rounded bg-[#10B981]/15 text-[#F4F4F5] border border-[#10B981]/35 text-xs font-semibold">החל — ההימורים נחשפו</span>`
-                  : `<span class="px-2.5 py-0.5 rounded bg-cream border border-[#242E3D] text-muted text-xs font-bold">נחשף בשריקה</span>`
+              : liveNow
+                ? `<span data-live-clock="${match.id}" class="px-2.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold tabular-nums animate-pulse">חי ${esc(getLiveClockLabel(match, true))} • ${match.homeScore ?? 0}:${match.awayScore ?? 0}</span>`
+                : endedPending
+                  ? `<span class="px-2.5 py-0.5 rounded bg-[#1B2330] text-muted border border-[#242E3D] text-xs font-semibold">הסתיים • ממתין לתוצאה</span>`
+                  : started
+                    ? `<span class="px-2.5 py-0.5 rounded bg-[#10B981]/15 text-[#F4F4F5] border border-[#10B981]/35 text-xs font-semibold">החל — ההימורים נחשפו</span>`
+                    : `<span class="px-2.5 py-0.5 rounded bg-cream border border-[#242E3D] text-muted text-xs font-bold">נחשף בשריקה</span>`
           }
           ${(() => {
             const oddsStage = getMatchOddsStage(match);
@@ -1250,13 +1255,13 @@ function renderMatchCard(match, member) {
                   : '';
               const tip = tr ? `נפתח ב-${openVal.toFixed(2)} ו${tr === 'up' ? 'עלה' : 'ירד'} ל-${val.toFixed(2)} • לחץ לקומבו` : 'לחץ להוספה לקומבו';
               const inCombo = ui.parlayLegs.some(l => l.matchId === match.id && l.market === '1x2' && l.pick === pk);
-              const canCombo = !started && match.status !== 'finished';
+              const canCombo = !started && !endedPending && !match.postponed && match.status !== 'finished';
               return canCombo
                 ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="px-2.5 py-1.5 rounded-lg border transition inline-flex items-center justify-center ${inCombo ? 'bg-[#10B981] text-[#0D1117] border-[#10B981] shadow-sm' : 'bg-cream border-[#242E3D] hover:border-[#10B981]/60 text-ink'}">${pk}: ${val.toFixed(2)}${arrow}</button>`
-                : `<div class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#242E3D] inline-flex items-center justify-center">${pk}: ${val.toFixed(2)}${arrow}</div>`;
+                : `<div ${liveNow ? `data-live-odds="${match.id}:${pk}"` : ''} class="px-2.5 py-1.5 rounded-lg bg-cream border border-[#242E3D] inline-flex items-center justify-center transition-colors">${pk}: ${val.toFixed(2)}${arrow}</div>`;
             }).join('')}
           </div>
-          ${match.status !== 'finished' ? `
+          ${match.status !== 'finished' && !endedPending && !match.postponed && (!started || liveNow) ? `
             <div class="flex items-center gap-1.5">
               ${!started ? `
                 <button type="button" onclick="window.__openH2HModal('${match.id}')" class="px-2.5 py-2 rounded-xl bg-[#1B2330] border border-amber-400/40 text-amber-300 hover:border-amber-300 font-semibold text-xs whitespace-nowrap" title="זרוק אתגר ראש בראש לחבר">
@@ -1266,11 +1271,11 @@ function renderMatchCard(match, member) {
                   ${ui.parlayLegs.some(l => l.matchId === match.id) ? '✓ בקומבו' : '+ קומבו'}
                 </button>
               ` : ''}
-              <button onclick="window.__openBetModal('${match.id}')" class="px-4 py-2 rounded-xl ${started ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'rose-btn'} font-semibold text-xs sm:text-sm whitespace-nowrap">
-                ${started ? 'הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
+              <button onclick="window.__openBetModal('${match.id}')" class="px-4 py-2 rounded-xl ${liveNow ? 'bg-rose-700 hover:bg-rose-800 text-white' : 'rose-btn'} font-semibold text-xs sm:text-sm whitespace-nowrap">
+                ${liveNow ? 'הימור חי' : (myBets.length > 0 ? 'ערוך / הוסף' : 'שלח הימור')}
               </button>
             </div>
-          ` : ''}
+          ` : (endedPending ? `<span class="px-3 py-1.5 rounded-xl bg-[#1B2330] border border-[#242E3D] text-muted text-xs font-bold whitespace-nowrap">ההימורים נסגרו</span>` : '')}
         </div>
       </div>
 
@@ -1306,7 +1311,8 @@ function renderMatchCard(match, member) {
           <div class="text-[11px] font-semibold text-[#E4E4E7]">ההימורים שלך במשחק:</div>
           <div class="flex flex-wrap gap-2">
             ${myBets.map(b => {
-              const coVal = (!b.settled && started && match.status !== 'finished') ? getCashOutValue(b, match) : 0;
+              const coInfo = (!b.settled && liveNow) ? getCashOutDetails(b, match) : null;
+              const coVal = coInfo ? coInfo.value : 0;
               return `
               <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/25 text-xs font-bold">
                 <span class="text-ink">${esc(b.label)}</span>
@@ -1316,7 +1322,7 @@ function renderMatchCard(match, member) {
                   : b.settled
                     ? `<span class="font-semibold ${b.won ? 'text-emerald-300' : 'text-rose-300'}">${b.won ? `+${fmtMoney(b.payout)}` : 'הפסד'}</span>`
                     : ''}
-                ${coVal > 0 ? `<button onclick="window.__cashOutBet('${b.id}')" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold transition">Cash Out ${fmtMoney(coVal)}</button>` : ''}
+                ${coVal > 0 ? `<button onclick="window.__cashOutBet('${b.id}')" data-cashout-bet="${b.id}" data-last-val="${coInfo.valueExact}" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold tabular-nums transition inline-flex items-center gap-1.5"><span>Cash Out ${coInfo.valueExact.toFixed(1)} ₪</span><span class="px-1 py-0.5 rounded text-[10px] ${coInfo.profitPct >= 0 ? 'bg-emerald-950/60 text-emerald-200' : 'bg-rose-950/60 text-rose-200'}">${coInfo.profitPct >= 0 ? '+' : ''}${coInfo.profitPct}% • ${coInfo.winProbPct}%</span></button>` : ''}
                 ${!started ? `<button onclick="window.__cancelBet('${b.id}')" class="text-rose-300 hover:text-rose-100 font-semibold mr-1" title="בטל הימור">&times;</button>` : ''}
               </div>
             `;}).join('')}
@@ -1855,7 +1861,7 @@ function renderPortfolioTab(member) {
 
   const openValue = openBets.reduce((acc, b) => {
     const m = state.matches.find(x => x.id === b.matchId);
-    if (m && m.status === 'live' && typeof getCashOutValue === 'function') {
+    if (m && isMatchLiveNow(m) && typeof getCashOutValue === 'function') {
       const co = getCashOutValue(b, m);
       if (co && co > 0) return acc + co;
     }
@@ -2022,9 +2028,9 @@ function renderPortfolioTab(member) {
                       const net = (b.payout || 0) - (b.stake || 0);
                       let valHtml = '';
                       if (!b.settled) {
-                        const co = (m && m.status === 'live' && typeof getCashOutValue === 'function') ? getCashOutValue(b, m) : 0;
-                        valHtml = co > 0
-                          ? `<button type="button" onclick="window.__cashOutBet('${b.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25">Cash Out ${fmtMoney(co)}</button>`
+                        const coInfo = (m && isMatchLiveNow(m) && typeof getCashOutDetails === 'function') ? getCashOutDetails(b, m) : null;
+                        valHtml = (coInfo && coInfo.value > 0)
+                          ? `<button type="button" onclick="window.__cashOutBet('${b.id}')" data-cashout-bet="${b.id}" data-last-val="${coInfo.valueExact}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold tabular-nums hover:bg-emerald-500/25 inline-flex items-center gap-1.5"><span>Cash Out ${coInfo.valueExact.toFixed(1)} ₪</span><span class="text-[10px] ${coInfo.profitPct >= 0 ? 'text-emerald-200' : 'text-rose-300'}">${coInfo.profitPct >= 0 ? '+' : ''}${coInfo.profitPct}% • ${coInfo.winProbPct}%</span></button>`
                           : `<span class="text-xs font-bold text-[#E4E4E7] tabular-nums">${fmtMoney(b.stake || 0)} (פתוח)</span>`;
                       } else {
                         valHtml = `<span class="font-semibold tabular-nums ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${net >= 0 ? '+' : ''}${fmtMoney(net)}</span>`;
@@ -3869,13 +3875,23 @@ window.__askDeleteLeague = () => { ui.confirmDeleteLeague = true; render(); };
 window.__cancelDeleteLeague = () => { ui.confirmDeleteLeague = false; render(); };
 window.__deleteCurrentLeague = () => deleteCurrentLeague();
 
-// Unified adaptive ESPN sync & lightweight local kickoff/clock tick
+// Unified adaptive ESPN sync + Polymarket-style 1-second surgical DOM ticker
 let lastKnownStartedCount = -1;
+function formatSyncAgeLabel() {
+  if (!espnSyncState.lastSyncTs) return 'רענן לייב';
+  const sec = Math.max(0, Math.floor((Date.now() - espnSyncState.lastSyncTs) / 1000));
+  if (sec < 60) return `LIVE • סונכרן לפני ${sec} שנ׳`;
+  const mins = Math.floor(sec / 60);
+  return `LIVE • סונכרן לפני ${mins} דק׳`;
+}
+function hasLiveMatchNow() {
+  return (state.matches || []).some(m => isMatchLiveNow(m));
+}
 function hasActiveMatchWindow() {
   const now = Date.now();
   return (state.matches || []).some(m => {
-    if (!m || m.status === 'finished') return false;
-    if (m.status === 'live') return true;
+    if (!m || m.status === 'finished' || isMatchEndedPendingResult(m)) return false;
+    if (isMatchLiveNow(m)) return true;
     const ko = getMatchKickoffTs(m);
     return ko !== Number.MAX_SAFE_INTEGER && Math.abs(ko - now) <= 30 * 60 * 1000;
   });
@@ -3887,10 +3903,84 @@ function isSafeToBackgroundRender() {
   if (modalRoot && modalRoot.children && modalRoot.children.length > 0) return false;
   return true;
 }
+function triggerPriceFlash(el, cls) {
+  if (!el || !el.classList) return;
+  el.classList.remove('rs-flash-up', 'rs-flash-down');
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function tickLivePolymarketUI() {
+  if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+  // 1. Update live sync age indicator every second
+  document.querySelectorAll('[data-sync-age]').forEach(el => {
+    if (!espnSyncState.loading) el.textContent = formatSyncAgeLabel();
+  });
+
+  if (!hasLiveMatchNow()) return;
+
+  // 2. Update live match clocks (MM:SS) every second without full re-render
+  document.querySelectorAll('[data-live-clock]').forEach(el => {
+    const mid = el.getAttribute('data-live-clock');
+    const match = (state.matches || []).find(m => m.id === mid);
+    if (match && isMatchLiveNow(match)) {
+      el.textContent = `חי ${getLiveClockLabel(match, true)} • ${match.homeScore ?? 0}:${match.awayScore ?? 0}`;
+    }
+  });
+
+  // 3. Update every Cash Out button with continuous Poisson price, P&L %, and green/red flash
+  document.querySelectorAll('[data-cashout-bet]').forEach(el => {
+    const betId = el.getAttribute('data-cashout-bet');
+    const bet = (state.bets || []).find(b => b.id === betId && !b.settled);
+    if (!bet) return;
+    const match = (state.matches || []).find(m => m.id === bet.matchId);
+    const info = match ? getCashOutDetails(bet, match) : null;
+    if (!info || info.value <= 0) return;
+    const prevVal = parseFloat(el.getAttribute('data-last-val') || '0');
+    const nextVal = info.valueExact;
+    el.setAttribute('data-last-val', String(nextVal));
+    const spans = el.querySelectorAll('span');
+    if (spans.length >= 2) {
+      spans[0].textContent = `Cash Out ${nextVal.toFixed(1)} ₪`;
+      spans[1].textContent = `${info.profitPct >= 0 ? '+' : ''}${info.profitPct}% • ${info.winProbPct}%`;
+    } else {
+      el.textContent = `Cash Out ${nextVal.toFixed(1)} ₪ (${info.profitPct >= 0 ? '+' : ''}${info.profitPct}% • ${info.winProbPct}%)`;
+    }
+    if (prevVal > 0 && Math.abs(nextVal - prevVal) >= 0.05) {
+      triggerPriceFlash(el, nextVal > prevVal ? 'rs-flash-up' : 'rs-flash-down');
+    }
+  });
+
+  // 4. Update live 1X2 odds pills smoothly
+  document.querySelectorAll('[data-live-odds]').forEach(el => {
+    const raw = el.getAttribute('data-live-odds') || '';
+    const idx = raw.lastIndexOf(':');
+    if (idx <= 0) return;
+    const mid = raw.slice(0, idx);
+    const pk = raw.slice(idx + 1);
+    const match = (state.matches || []).find(m => m.id === mid);
+    if (!match || !isMatchLiveNow(match)) return;
+    const dyn = getDynamicOdds(match);
+    const val = pk === '1' ? dyn.home : pk === 'X' ? dyn.draw : dyn.away;
+    const tr = pk === '1' ? dyn.trends.home : pk === 'X' ? dyn.trends.draw : dyn.trends.away;
+    const arrow = tr === 'up' ? '▲' : tr === 'down' ? '▼' : '';
+    const nextTxt = `${pk}: ${val.toFixed(2)}${arrow}`;
+    if (el.textContent !== nextTxt) {
+      const prevOdd = parseFloat(el.getAttribute('data-last-odd') || '0');
+      el.setAttribute('data-last-odd', String(val));
+      el.textContent = nextTxt;
+      if (prevOdd > 0 && Math.abs(val - prevOdd) >= 0.01) {
+        triggerPriceFlash(el, val > prevOdd ? 'rs-flash-up' : 'rs-flash-down');
+      }
+    }
+  });
+}
+
+setInterval(tickLivePolymarketUI, 1000);
+
 setInterval(() => {
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
   const now = Date.now();
-  const pollIntervalMs = hasActiveMatchWindow() ? 45000 : 120000;
+  const pollIntervalMs = hasLiveMatchNow() ? 20000 : (hasActiveMatchWindow() ? 45000 : 120000);
   if (!espnSyncState.lastSyncTs || (now - espnSyncState.lastSyncTs) >= pollIntervalMs) {
     syncLiveEspnData(false);
     if (ui.currentUser) {
@@ -3903,11 +3993,10 @@ setInterval(() => {
   const startedCount = (state.matches || []).filter(m => isMatchStarted(m)).length;
   const kickoffCrossed = lastKnownStartedCount !== -1 && startedCount !== lastKnownStartedCount;
   lastKnownStartedCount = startedCount;
-  const liveVisible = (ui.tab === 'dashboard' || ui.tab === 'live') && (state.matches || []).some(m => isMatchLiveNow(m));
-  if ((kickoffCrossed || liveVisible) && isSafeToBackgroundRender()) {
+  if (kickoffCrossed && isSafeToBackgroundRender()) {
     render();
   }
-}, 15000);
+}, 10000);
 window.__saveWaPhone = (val) => saveWhatsAppPhone(val);
 window.__shareWhatsApp = () => sendStandingsToWhatsApp();
 window.__shareRoundRecap = shareRoundRecapWhatsApp;
