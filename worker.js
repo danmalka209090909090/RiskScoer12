@@ -577,15 +577,27 @@ async function fetchApiFootball(env, mode = 'live', force = false) {
   }, force);
 }
 
-// ─── 365Scores Public API (Unlimited, Real-Time Hebrew Israeli Leagues) ───
-const ISRAEL_365_COMP_MAP = {
-  42: 'ipl',
-  43: 'leumit'
-};
+// ─── 365Scores Public API (Unlimited, Real-Time Hebrew Feed for ALL 10 Competitions) ───
+const COMP_365_LIST = [
+  { cid: 42, league: 'ipl' },
+  { cid: 43, league: 'leumit' },
+  { cid: 49, league: 'il_cup' },
+  { cid: 572, league: 'ucl' },
+  { cid: 573, league: 'uel' },
+  { cid: 7, league: 'epl' },
+  { cid: 11, league: 'laliga' },
+  { cid: 13, league: 'cdr' },
+  { cid: 9, league: 'efl_cup' },
+  { cid: 8, league: 'fa_cup' }
+];
 
-const ISRAEL_365_TEAM_NORM = {
+const COMP_365_MAP = Object.fromEntries(COMP_365_LIST.map(c => [c.cid, c.league]));
+
+const TEAM_365_NORM = {
+  // Israel (Ligat Ha'Al, Leumit, State Cup)
   'הפועל פתח תקוה': 'הפועל פתח תקווה',
   'מכבי פתח תקוה': 'מכבי פתח תקווה',
+  'הפועל כפר-שלם': 'הפועל כפר שלם',
   'מ.ס קרית ים': 'מ.ס. קריית ים',
   'מ.ס. קרית ים': 'מ.ס. קריית ים',
   'מ.ס כפר קאסם סוהיב': 'מ.ס. כפר קאסם',
@@ -594,6 +606,7 @@ const ISRAEL_365_TEAM_NORM = {
   'מ.ס אשדוד': 'מ.ס. אשדוד',
   'מכבי קרית גת': 'מכבי עירוני קריית גת',
   'מכבי קריית גת': 'מכבי עירוני קריית גת',
+  'מכבי קרית מלאכי': 'מכבי קריית מלאכי',
   'עירוני קרית שמונה': 'עירוני קריית שמונה',
   'בני יהודה ת"א': 'בני יהודה תל אביב',
   'בני יהודה': 'בני יהודה תל אביב',
@@ -604,15 +617,44 @@ const ISRAEL_365_TEAM_NORM = {
   'הפועל כפ"ס': 'הפועל כפר סבא',
   'הפועל ראשל"צ': 'הפועל ראשון לציון',
   'מכבי קביליו יפו': 'מכבי יפו',
-  'סקציה נס ציונה': 'סקציה נס ציונה'
+  // England (EPL, EFL Cup, FA Cup)
+  'ניוקאסל יונייטד': 'ניוקאסל',
+  "איפסוויץ'": "איפסוויץ' טאון",
+  'קובנטרי': 'קובנטרי סיטי',
+  // Spain (La Liga, Copa del Rey)
+  'אוסאסונה': 'אוססונה',
+  'אלאבס': 'דפורטיבו אלאבס',
+  'בטיס': 'ריאל בטיס',
+  'ראיו ואיקנו': 'ראיו ואייקאנו',
+  'ראסינג סנטאנדר': 'ראסינג סנטנדר',
+  // Europe (UCL, UEL)
+  'בודו גלימט': 'בודה/גלימט',
+  'וייקינג': 'ויקינג',
+  'לאסק לינץ': 'ל.א.ס.ק. לינץ',
+  'סבאח': 'סבאך',
+  'סלאביה פראג': 'סלביה פראג',
+  'סלובן ברטיסלבה': 'סלובן ברטיסלאבה',
+  'פ.ס.ו איינדהובן': 'פ.ס.וו. איינדהובן',
+  "פסז'": "פריז סן-ז'רמן",
+  'אופי כרתים': 'OFI כרתים',
+  'אלקמאר': 'א.ז. אלקמאר',
+  'אראראט-ארמניה': 'אררט-ארמניה',
+  'ביאליסטוק': 'יגלוניה ביאליסטוק',
+  'בשיקטאש': 'בשיקטש',
+  'ליון': 'אולימפיק ליון',
+  'מארסיי': 'אולימפיק מרסיי',
+  'ניימיכן': 'אן.אה.סיי. ניימכן',
+  "צ'לייה": 'צליה',
+  'ראן': 'סטאד רן',
+  "רויאל אוניון סן-ז'ילואז": 'יוניון סנט. גיל'
 };
 
 function norm365TeamName(name) {
   const clean = String(name || '').trim();
-  return ISRAEL_365_TEAM_NORM[clean] || clean;
+  return TEAM_365_NORM[clean] || clean;
 }
 
-function parse365GameEvents(game) {
+function parse365GameEvents(game, statsJson = null) {
   const rawEvents = Array.isArray(game && game.events) ? game.events : [];
   const membersMap = new Map();
   (Array.isArray(game && game.members) ? game.members : []).forEach(m => {
@@ -674,15 +716,54 @@ function parse365GameEvents(game) {
     }
   });
 
-  const liveStats = (redCardsHome || redCardsAway || yellowCardsHome || yellowCardsAway)
-    ? {
-        cardsOnly: true,
-        redCardsHome,
-        redCardsAway,
+  // Parse full match stats if available from /web/game/stats/
+  let liveStats = null;
+  const rawStats = Array.isArray(statsJson && statsJson.statistics) ? statsJson.statistics : [];
+  if (rawStats.length) {
+    const readNum = (statId, compId) => {
+      const row = rawStats.find(s => Number(s.id) === statId && s.competitorId === compId);
+      if (!row || row.value == null) return null;
+      const n = parseFloat(String(row.value).replace('%', '').trim());
+      return Number.isFinite(n) ? n : null;
+    };
+    const pH = readNum(10, homeId);
+    const pA = readNum(10, awayId);
+    const shH = readNum(3, homeId);
+    const shA = readNum(3, awayId);
+    const sotH = readNum(4, homeId);
+    const sotA = readNum(4, awayId);
+    const cH = readNum(8, homeId);
+    const cA = readNum(8, awayId);
+    const rH = readNum(2, homeId);
+    const rA = readNum(2, awayId);
+    if (pH !== null || shH !== null || sotH !== null || cH !== null) {
+      liveStats = {
+        possessionHome: pH !== null ? Math.round(pH) : (pA !== null ? Math.max(0, 100 - Math.round(pA)) : 50),
+        possessionAway: pA !== null ? Math.round(pA) : (pH !== null ? Math.max(0, 100 - Math.round(pH)) : 50),
+        shotsHome: shH !== null ? Math.round(shH) : 0,
+        shotsAway: shA !== null ? Math.round(shA) : 0,
+        shotsOnTargetHome: sotH !== null ? Math.round(sotH) : 0,
+        shotsOnTargetAway: sotA !== null ? Math.round(sotA) : 0,
+        cornersHome: cH !== null ? Math.round(cH) : 0,
+        cornersAway: cA !== null ? Math.round(cA) : 0,
+        redCardsHome: Math.max(redCardsHome, rH !== null ? Math.round(rH) : 0),
+        redCardsAway: Math.max(redCardsAway, rA !== null ? Math.round(rA) : 0),
         yellowCardsHome,
         yellowCardsAway
-      }
-    : null;
+      };
+      liveStats.dominanceHome = computeDominancePct(liveStats);
+    }
+  }
+
+  if (!liveStats && (redCardsHome || redCardsAway || yellowCardsHome || yellowCardsAway)) {
+    liveStats = {
+      cardsOnly: true,
+      redCardsHome,
+      redCardsAway,
+      yellowCardsHome,
+      yellowCardsAway
+    };
+  }
 
   return { keyEvents: keyEvents.slice(-16), liveStats };
 }
@@ -692,7 +773,7 @@ function parse365GamesList(json) {
   const out = [];
   games.forEach(g => {
     if (!g || !g.id) return;
-    const league = ISRAEL_365_COMP_MAP[Number(g.competitionId)];
+    const league = COMP_365_MAP[Number(g.competitionId)];
     if (!league) return;
     const hc = g.homeCompetitor || {};
     const ac = g.awayCompetitor || {};
@@ -726,7 +807,8 @@ function parse365GamesList(json) {
       : (status === 'finished' ? 'סיום' : '');
 
     out.push({
-      source: 'apifootball',
+      source: '365scores',
+      espnEventId: `365_${g.id}`,
       apiFootballId: `365_${g.id}`,
       game365Id: String(g.id),
       league,
@@ -754,53 +836,63 @@ function parse365GamesList(json) {
   return out;
 }
 
-async function fetch365ScoresIsrael(force = false) {
-  return fetchWithEdgeCache('https://cache.riskscore.internal/365-il-v1', 20, async () => {
-    const baseParams = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6&competitions=42,43';
+async function fetchAll365Scores(force = false) {
+  return fetchWithEdgeCache('https://cache.riskscore.internal/365-all-v1', 20, async () => {
+    const commonParams = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6';
     const headers = {
       'User-Agent': 'Mozilla/5.0 (compatible; RiskScoreBot/1.0)',
       'Accept': 'application/json'
     };
-    const [curRes, resRes] = await Promise.allSettled([
-      fetch(`https://webws.365scores.com/web/games/current/?${baseParams}`, { headers }).then(r => r.ok ? r.json() : null),
-      fetch(`https://webws.365scores.com/web/games/results/?${baseParams}`, { headers }).then(r => r.ok ? r.json() : null)
-    ]);
-
     const byId = new Map();
-    if (resRes.status === 'fulfilled' && resRes.value) {
-      parse365GamesList(resRes.value).forEach(m => byId.set(m.game365Id, m));
-    }
-    if (curRes.status === 'fulfilled' && curRes.value) {
-      parse365GamesList(curRes.value).forEach(m => byId.set(m.game365Id, m));
-    }
 
-    const matches = Array.from(byId.values());
-    // Enrich live matches and recently finished matches (last 36h) with goals, goalscorers, assists & red cards
-    const nowMs = Date.now();
-    const toEnrich = matches.filter(m => {
-      if (m.status === 'live') return true;
-      if (m.status === 'finished' && m.kickoffIso) {
-        const ts = Date.parse(m.kickoffIso);
-        return Number.isFinite(ts) && (nowMs - ts) < 36 * 3600 * 1000;
+    // Fetch current + recent results per competition in parallel (20 lightweight subrequests)
+    await Promise.allSettled(COMP_365_LIST.map(async ({ cid }) => {
+      const [curRes, resRes] = await Promise.allSettled([
+        fetch(`https://webws.365scores.com/web/games/current/?${commonParams}&competitions=${cid}`, { headers }).then(r => r.ok ? r.json() : null),
+        fetch(`https://webws.365scores.com/web/games/results/?${commonParams}&competitions=${cid}`, { headers }).then(r => r.ok ? r.json() : null)
+      ]);
+      if (resRes.status === 'fulfilled' && resRes.value) {
+        parse365GamesList(resRes.value).forEach(m => byId.set(m.game365Id, m));
       }
-      return false;
-    }).slice(0, 14);
+      if (curRes.status === 'fulfilled' && curRes.value) {
+        parse365GamesList(curRes.value).forEach(m => byId.set(m.game365Id, m));
+      }
+    }));
+
+    // Filter out very old results (> 10 days ago) to keep payload clean
+    const nowMs = Date.now();
+    const minTs = nowMs - 10 * 86400 * 1000;
+    const matches = Array.from(byId.values()).filter(m => {
+      if (m.status === 'live') return true;
+      const ts = m.kickoffIso ? Date.parse(m.kickoffIso) : NaN;
+      return !Number.isFinite(ts) || ts >= minTs;
+    });
+
+    // Enrich live matches first, then recently finished matches (last 24h) with events & stats
+    // Cap at 12 matches (up to 24 subrequests) to stay well within Cloudflare's 50 subrequest limit
+    const liveList = matches.filter(m => m.status === 'live');
+    const recentFin = matches.filter(m => {
+      if (m.status !== 'finished' || !m.kickoffIso) return false;
+      const ts = Date.parse(m.kickoffIso);
+      return Number.isFinite(ts) && (nowMs - ts) < 24 * 3600 * 1000;
+    });
+    const toEnrich = [...liveList, ...recentFin].slice(0, 12);
 
     if (toEnrich.length) {
       await Promise.allSettled(toEnrich.map(async (m) => {
         const detailTtl = m.status === 'live' ? 15 : 600;
         const detail = await fetchWithEdgeCache(
-          `https://cache.riskscore.internal/365-game-${m.game365Id}-v1`,
+          `https://cache.riskscore.internal/365-game-${m.game365Id}-v2`,
           detailTtl,
           async () => {
-            const r = await fetch(
-              `https://webws.365scores.com/web/game/?appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6&gameId=${encodeURIComponent(m.game365Id)}`,
-              { headers }
-            );
-            if (!r.ok) return null;
-            const json = await r.json();
-            if (!json || !json.game) return null;
-            return parse365GameEvents(json.game);
+            const [gRes, stRes] = await Promise.allSettled([
+              fetch(`https://webws.365scores.com/web/game/?${commonParams}&gameId=${encodeURIComponent(m.game365Id)}`, { headers }).then(r => r.ok ? r.json() : null),
+              fetch(`https://webws.365scores.com/web/game/stats/?${commonParams}&games=${encodeURIComponent(m.game365Id)}`, { headers }).then(r => r.ok ? r.json() : null)
+            ]);
+            const gameObj = gRes.status === 'fulfilled' && gRes.value ? gRes.value.game : null;
+            if (!gameObj) return null;
+            const statsObj = stRes.status === 'fulfilled' ? stRes.value : null;
+            return parse365GameEvents(gameObj, statsObj);
           },
           force && m.status === 'live'
         );
@@ -829,10 +921,9 @@ export default {
       return new Response(JSON.stringify({
         ok: true,
         service: 'RiskScore Mini-365 Live Worker',
-        espn: true,
-        israel365: true,
-        apiFootballConfigured: Boolean(env && env.API_FOOTBALL_KEY),
-        quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
+        primarySource: '365scores',
+        competitions: COMP_365_LIST.map(c => c.league),
+        espnFallback: true,
         jerusalemDate: getJerusalemDateKey(new Date()),
         endpoints: ['/api/health', '/api/live', '/api/today']
       }), { headers: CORS_HEADERS });
@@ -840,26 +931,33 @@ export default {
 
     if (path === '/api/live' || path === '/api/today') {
       const mode = path === '/api/today' ? 'today' : 'live';
-      const [espnData, israel365Data, apiFbData] = await Promise.all([
-        fetchAllEspn(force),
-        fetch365ScoresIsrael(force),
-        fetchApiFootball(env, mode, force)
-      ]);
-      const ilMatches = (israel365Data && Array.isArray(israel365Data.matches)) ? israel365Data.matches : [];
-      const fbMatches = (apiFbData && Array.isArray(apiFbData.matches)) ? apiFbData.matches : [];
-      const combinedOverlay = [...ilMatches, ...fbMatches];
+      const data365 = await fetchAll365Scores(force);
+      let matches = (data365 && Array.isArray(data365.matches)) ? data365.matches : [];
+      let sourceUsed = '365scores';
+
+      // Automatic fallback to ESPN if 365Scores returned too few matches
+      if (matches.length < 15) {
+        const espnData = await fetchAllEspn(force);
+        const espnMatches = (espnData && Array.isArray(espnData.matches)) ? espnData.matches : [];
+        if (espnMatches.length) {
+          matches = [...matches, ...espnMatches];
+          sourceUsed = matches.length > espnMatches.length ? '365scores+espn' : 'espn';
+        }
+      }
+
       const payload = {
         ok: true,
         mode,
+        source: sourceUsed,
         syncedAt: Date.now(),
-        espnCount: (espnData && espnData.matches ? espnData.matches.length : 0),
-        israel365Count: ilMatches.length,
-        apiFootballConfigured: Boolean(apiFbData && apiFbData.configured),
-        apiFootballCount: combinedOverlay.length,
-        apiFootballError: (apiFbData && apiFbData.error) || null,
-        quota: (apiFbData && apiFbData.quota) || { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
-        espnMatches: (espnData && espnData.matches) || [],
-        apiFootballMatches: combinedOverlay
+        espnCount: matches.length,
+        scores365Count: (data365 && data365.matches ? data365.matches.length : 0),
+        apiFootballConfigured: Boolean(env && env.API_FOOTBALL_KEY),
+        apiFootballCount: 0,
+        apiFootballError: null,
+        quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
+        espnMatches: matches,
+        apiFootballMatches: []
       };
       return new Response(JSON.stringify(payload), {
         headers: {
@@ -876,10 +974,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // Keep free ESPN + 365Scores Israel edge caches warm 24/7 without burning API-Football quota
-    ctx.waitUntil(Promise.all([
-      fetchAllEspn(true),
-      fetch365ScoresIsrael(true)
-    ]));
+    // Keep free 365Scores edge cache warm 24/7 across all 10 competitions
+    ctx.waitUntil(fetchAll365Scores(true));
   }
 };
