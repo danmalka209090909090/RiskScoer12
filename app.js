@@ -537,6 +537,8 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
   if (!member || !prevMatchesMap) return;
   if (!ui.notifiedGoalKeys) ui.notifiedGoalKeys = new Set();
   if (!ui.notifiedNearWinKeys) ui.notifiedNearWinKeys = new Set();
+  if (!ui.notifiedCashOutKeys) ui.notifiedCashOutKeys = new Set();
+  if (!ui.notifiedRedKeys) ui.notifiedRedKeys = new Set();
 
   const myOpenBets = (state.bets || []).filter(b => b.uid === member.uid && !b.settled);
   const myOpenH2H = (state.h2hChallenges || []).filter(c => c.status === 'accepted' && (c.challengerUid === member.uid || c.opponentUid === member.uid));
@@ -548,7 +550,7 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
   myOpenH2H.forEach(c => c.matchId && myMatchIds.add(c.matchId));
 
   (state.matches || []).forEach(m => {
-    if (!m || m.status !== 'live') return;
+    if (!m || m.status !== 'live' || !myMatchIds.has(m.id)) return;
     const prev = prevMatchesMap[m.id];
     const hs = Number(m.homeScore ?? 0);
     const as = Number(m.awayScore ?? 0);
@@ -556,22 +558,65 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
     const prevAs = prev ? Number(prev.awayScore ?? 0) : as;
     const scoreChanged = prev && (hs > prevHs || as > prevAs);
 
-    if (scoreChanged && myMatchIds.has(m.id)) {
+    if (scoreChanged) {
       const gKey = `goal_${m.id}_${hs}_${as}`;
       if (!ui.notifiedGoalKeys.has(gKey)) {
         ui.notifiedGoalKeys.add(gKey);
-        const scorerSide = hs > prevHs ? m.home : m.away;
+        const homeScored = hs > prevHs;
+        const scorerSide = homeScored ? m.home : m.away;
+        const sideKey = homeScored ? 'home' : 'away';
+        const goalEvents = (Array.isArray(m.keyEvents) ? m.keyEvents : []).filter(e => e && e.type === 'goal');
+        const latestGoal = [...goalEvents].reverse().find(e => e.side === sideKey) || goalEvents[goalEvents.length - 1];
+        const scorerName = latestGoal && latestGoal.player ? ` (${latestGoal.player})` : '';
+
+        // Check if user has a single bet on this match to show live status & Cash Out hint
+        const myMatchBet = myOpenBets.find(b => !b.isParlay && b.matchId === m.id);
+        let extraHint = 'המשחק שבהימור שלך התעדכן!';
+        if (myMatchBet) {
+          const ev = evaluateLiveBetStatus(myMatchBet);
+          const co = getCashOutDetails(myMatchBet, m);
+          if (ev && ev.state === 'winning') {
+            extraHint = (co && co.value > myMatchBet.stake)
+              ? `ההימור שלך מוביל! Cash Out זמין: ${fmtMoney(co.value)}`
+              : `ההימור שלך מוביל כרגע (${myMatchBet.label})!`;
+          } else if (ev && ev.state === 'losing') {
+            extraHint = (co && co.value > 0)
+              ? `ההימור שלך בפיגור (${myMatchBet.label}) • Cash Out: ${fmtMoney(co.value)}`
+              : `ההימור שלך בפיגור כרגע (${myMatchBet.label})`;
+          }
+        }
+
         playTone('win');
         sendPersonalNotification(
-          `⚽ גול של ${scorerSide}!`,
-          `${m.home} ${hs}:${as} ${m.away} (דקה ${m.minute ?? 0}׳) — המשחק שבהימור שלך התעדכן!`,
+          `⚽ גול של ${scorerSide}!${scorerName}`,
+          `${m.home} ${hs}:${as} ${m.away} (דקה ${m.minute ?? 0}׳) — ${extraHint}`,
           gKey
+        );
+      }
+    }
+
+    // Red card alert on user's bet matches
+    const curReds = (Array.isArray(m.keyEvents) ? m.keyEvents : []).filter(e => e && e.type === 'red');
+    const prevRedsCount = prev && Array.isArray(prev.keyEvents)
+      ? prev.keyEvents.filter(e => e && e.type === 'red').length
+      : curReds.length;
+    if (prev && curReds.length > prevRedsCount) {
+      const latestRed = curReds[curReds.length - 1];
+      const rKey = `red_${m.id}_${curReds.length}`;
+      if (!ui.notifiedRedKeys.has(rKey)) {
+        ui.notifiedRedKeys.add(rKey);
+        const teamName = latestRed.side === 'away' ? m.away : m.home;
+        const playerTag = latestRed.player ? ` ל-${latestRed.player}` : '';
+        sendPersonalNotification(
+          `🟥 כרטיס אדום ל${teamName}!`,
+          `אדום${playerTag} ב-${m.home} ${hs}:${as} ${m.away} (דקה ${m.minute ?? 0}׳) — בדוק את ה-Cash Out שלך!`,
+          rKey
         );
       }
     }
   });
 
-  // Check bets getting close to winning
+  // Check bets getting close to winning + smart Cash Out suggestions
   myOpenBets.forEach(bet => {
     const liveEval = evaluateLiveBetStatus(bet);
     if (!liveEval) return;
@@ -603,38 +648,66 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
     const hs = Number(m.homeScore ?? 0);
     const as = Number(m.awayScore ?? 0);
     const min = Number(m.minute ?? 0);
+    const coInfo = getCashOutDetails(bet, m);
+    const coVal = coInfo ? coInfo.value : 0;
 
     if ((bet.market === 'scorer' || bet.market === 'score_assist') && liveEval.scorerHit) {
       const sKey = `scorer_hit_${bet.id}`;
       if (!ui.notifiedNearWinKeys.has(sKey)) {
         ui.notifiedNearWinKeys.add(sKey);
         playTone('win');
+        const coText = coVal > 0 ? ` • אפשר לצאת כבר עכשיו ב-${fmtMoney(coVal)} (Cash Out)!` : '';
         sendPersonalNotification(
           bet.market === 'score_assist' ? '⚽🎯 השחקן שלך כבש/בישל!' : '⚽🔥 הכובש שלך הבקיע!',
-          `${bet.pick} תפס ב-${m.home} ${hs}:${as} ${m.away} — זכייה צפויה: ${fmtMoney(liveEval.projected)}!`,
+          `${bet.pick} תפס ב-${m.home} ${hs}:${as} ${m.away} — זכייה צפויה: ${fmtMoney(liveEval.projected)}${coText}`,
           sKey
         );
       }
       return;
     }
 
-    if (liveEval.state === 'winning' && min >= 70) {
+    // Smart Cash Out alert #1: Fragile 1-goal lead in final 12 minutes (min >= 78)
+    const goalDiff = Math.abs(hs - as);
+    if (liveEval.state === 'winning' && min >= 78 && goalDiff <= 1 && coVal >= Math.round(bet.stake * 1.15)) {
+      const lateKey = `cashout_late_${bet.id}`;
+      if (!ui.notifiedCashOutKeys.has(lateKey)) {
+        ui.notifiedCashOutKeys.add(lateKey);
+        sendPersonalNotification(
+          `😬 דקות אחרונות — אולי שווה לצאת ב-${fmtMoney(coVal)}?`,
+          `${m.home} ${hs}:${as} ${m.away} (דקה ${min}׳) • רווח +${coInfo.profitPct}% • גול אחד יכול להפוך הכל — יש Cash Out זמין עכשיו!`,
+          lateKey
+        );
+      }
+    } else if (liveEval.state === 'winning' && min >= 65 && coVal > bet.stake) {
+      // Smart Cash Out alert #2: Approaching win in second half with solid profit
       const nwKey = `nearwin_${bet.id}`;
       if (!ui.notifiedNearWinKeys.has(nwKey)) {
         ui.notifiedNearWinKeys.add(nwKey);
         sendPersonalNotification(
-          '🔥 ההימור שלך מתקרב לזכייה!',
-          `${m.home} ${hs}:${as} ${m.away} (דקה ${min}׳) • ${bet.label} • צפי: ${fmtMoney(liveEval.projected)}`,
+          `💸 ההימור מתקרב — אולי שווה לצאת?`,
+          `${m.home} ${hs}:${as} ${m.away} (דקה ${min}׳) • ${bet.label} • Cash Out: ${fmtMoney(coVal)} (+${coInfo.profitPct}%) מול צפי ${fmtMoney(liveEval.projected)}`,
           nwKey
+        );
+      }
+    } else if (liveEval.state === 'winning' && coInfo && coInfo.profitPct >= 50 && coVal >= Math.round(bet.stake * 1.5)) {
+      // Smart Cash Out alert #3: Big profit earlier in the match (+50% or more)
+      const earlyKey = `cashout_profit_${bet.id}`;
+      if (!ui.notifiedCashOutKeys.has(earlyKey)) {
+        ui.notifiedCashOutKeys.add(earlyKey);
+        sendPersonalNotification(
+          `💰 רווח של +${coInfo.profitPct}% — שווה לשקול Cash Out!`,
+          `${m.home} ${hs}:${as} ${m.away} (דקה ${min}׳) • אפשר לסגור עכשיו ב-${fmtMoney(coVal)} על ${bet.label}`,
+          earlyKey
         );
       }
     } else if (bet.market === 'ou25' && (bet.pick === 'over25' || bet.pick === 'over') && (hs + as) === 2) {
       const oKey = `oneaway_${bet.id}`;
       if (!ui.notifiedNearWinKeys.has(oKey)) {
         ui.notifiedNearWinKeys.add(oKey);
+        const coHint = coVal > bet.stake ? ` • Cash Out זמין: ${fmtMoney(coVal)}` : '';
         sendPersonalNotification(
           '⚡ עוד שער אחד לזכייה!',
-          `${m.home} ${hs}:${as} ${m.away} — חסר שער אחד לאובר 2.5!`,
+          `${m.home} ${hs}:${as} ${m.away} — חסר שער אחד לאובר 2.5!${coHint}`,
           oKey
         );
       }
