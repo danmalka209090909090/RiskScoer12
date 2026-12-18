@@ -681,6 +681,8 @@ function parse365GameEvents(game, statsJson = null) {
       if (subName.includes('פנדלים') || subName.includes('shootout')) return;
       const isOwnGoal = subName.includes('עצמי') || subName.includes('own');
       const isPenalty = subName.includes('פנדל') || subName.includes('pen');
+      // 365Scores penalty shootout kicks have bare kick index ("1", "2", "3") without minute apostrophe "'"
+      if (isPenalty && clock && !clock.includes("'") && !clock.includes('+') && /^\d+$/.test(clock) && Number(clock) <= 20) return;
       keyEvents.push({
         type: 'goal',
         side,

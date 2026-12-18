@@ -1877,6 +1877,16 @@ function levenshteinDist(a, b) {
   return dp[a.length][b.length];
 }
 
+function normalizeHebWordSkeleton(w) {
+  return String(w || '')
+    .replace(/["'״׳`´\-־.]/g, '')
+    .replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ץ/g, 'צ').replace(/ף/g, 'פ').replace(/ך/g, 'כ')
+    .replace(/וו/g, 'ו').replace(/יי/g, 'י')
+    .replace(/ט/g, 'ת').replace(/ק/g, 'כ').replace(/ס/g, 'ש')
+    .replace(/[אהוי]/g, '')
+    .trim();
+}
+
 function matchPlayerNameHebToEng(hebPick, engRaw) {
   const pickClean = String(hebPick || '').trim();
   const engClean = String(engRaw || '').trim();
@@ -1885,6 +1895,31 @@ function matchPlayerNameHebToEng(hebPick, engRaw) {
   const pickNorm = pickClean.replace(/["'״׳`´]/g, '').toLowerCase();
   const engNormRaw = engClean.replace(/["'״׳`´]/g, '').toLowerCase();
   if (pickNorm.length >= 3 && (engNormRaw.includes(pickNorm) || pickNorm.includes(engNormRaw))) return true;
+
+  // Hebrew <-> Hebrew fuzzy phonetic matching (for 365Scores Hebrew player names vs TEAM_SCORERS)
+  const hasHebPick = /[\u0590-\u05FF]/.test(pickClean);
+  const hasHebEvent = /[\u0590-\u05FF]/.test(engClean);
+  if (hasHebPick && hasHebEvent) {
+    const pWords = pickClean.replace(/\s*\([^)]*\)\s*$/g, '').split(/[\s\-־]+/).filter(Boolean);
+    const eWords = engClean.replace(/\s*\([^)]*\)\s*$/g, '').split(/[\s\-־]+/).filter(Boolean);
+    const pSkels = pWords.map(normalizeHebWordSkeleton).filter(s => s.length >= 2);
+    const eSkels = eWords.map(normalizeHebWordSkeleton).filter(s => s.length >= 2);
+    if (pSkels.length && eSkels.length) {
+      const pLast = pSkels[pSkels.length - 1];
+      const eLast = eSkels[eSkels.length - 1];
+      if (pLast.length >= 3 && (eLast === pLast || eLast.includes(pLast) || pLast.includes(eLast))) {
+        if (pSkels.length === 1 || eSkels.length === 1) return true;
+        // Also verify first name shares first consonant or matches skeleton
+        const pFirst = pSkels[0];
+        const eFirst = eSkels[0];
+        if (pFirst === eFirst || pFirst[0] === eFirst[0] || eFirst.includes(pFirst) || pFirst.includes(eFirst)) return true;
+      }
+      // All pick word skeletons present in event word skeletons
+      if (pSkels.length >= 2 && pSkels.every(ps => eSkels.some(es => es === ps || (ps.length >= 3 && (es.includes(ps) || ps.includes(es)))))) {
+        return true;
+      }
+    }
+  }
 
   // Strip trailing ESPN event suffix like " Goal" / " Penalty" / " (פנדל)"
   const engNameOnly = engClean
