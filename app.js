@@ -604,6 +604,20 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
     const as = Number(m.awayScore ?? 0);
     const min = Number(m.minute ?? 0);
 
+    if ((bet.market === 'scorer' || bet.market === 'score_assist') && liveEval.scorerHit) {
+      const sKey = `scorer_hit_${bet.id}`;
+      if (!ui.notifiedNearWinKeys.has(sKey)) {
+        ui.notifiedNearWinKeys.add(sKey);
+        playTone('win');
+        sendPersonalNotification(
+          bet.market === 'score_assist' ? '⚽🎯 השחקן שלך כבש/בישל!' : '⚽🔥 הכובש שלך הבקיע!',
+          `${bet.pick} תפס ב-${m.home} ${hs}:${as} ${m.away} — זכייה צפויה: ${fmtMoney(liveEval.projected)}!`,
+          sKey
+        );
+      }
+      return;
+    }
+
     if (liveEval.state === 'winning' && min >= 70) {
       const nwKey = `nearwin_${bet.id}`;
       if (!ui.notifiedNearWinKeys.has(nwKey)) {
@@ -614,7 +628,7 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
           nwKey
         );
       }
-    } else if (bet.market === 'ou25' && bet.pick === 'over25' && (hs + as) === 2) {
+    } else if (bet.market === 'ou25' && (bet.pick === 'over25' || bet.pick === 'over') && (hs + as) === 2) {
       const oKey = `oneaway_${bet.id}`;
       if (!ui.notifiedNearWinKeys.has(oKey)) {
         ui.notifiedNearWinKeys.add(oKey);
@@ -1580,7 +1594,335 @@ function poissonPmfArray(lambda, maxK = 6) {
   return arr;
 }
 
+const PLAYER_HEB_TO_LATIN = {
+  // Real Madrid / Barcelona / La Liga stars
+  'קיליאן אמבפה': ['mbappe', 'kylian mbappe'],
+  "ויניסיוס ג'וניור": ['vinicius', 'vinicius junior', 'vini jr'],
+  "ג'וד בלינגהאם": ['bellingham', 'jude bellingham'],
+  'רודריגו גויס': ['rodrygo'],
+  'ארדה גולר': ['guler', 'arda guler'],
+  'לאמין ימאל': ['yamal', 'lamine yamal'],
+  'ראפיניה': ['raphinha'],
+  "גבריאל ז'סוס": ['gabriel jesus', 'jesus'],
+  'דני אולמו': ['olmo', 'dani olmo'],
+  'קארים אדיימי': ['adeyemi'],
+  'חוליאן אלברס': ['alvarez', 'julian alvarez'],
+  'אלכסנדר סרלוט': ['sorloth'],
+  "ג'ונתן דייוויד": ['jonathan david', 'david'],
+  'אדמולה לוקמן': ['lookman'],
+  'אנטוני': ['antony'],
+  'איסקו': ['isco'],
+  "קוצ'ו הרננדס": ['cucho', 'cucho hernandez'],
+  'מיקל אויארסבאל': ['oyarzabal'],
+  'טאקה קובו': ['kubo'],
+  'איניאקי וויליאמס': ['inaki williams'],
+  'ניקו וויליאמס': ['nico williams'],
+  'אויחאן סאנסט': ['sancet'],
+  'איוזה פרס': ['ayoze', 'ayoze perez'],
+  "ג'רארד מורנו": ['gerard moreno'],
+  'אנטה בודימיר': ['budimir'],
+  'הוגו דורו': ['hugo duro', 'duro'],
+  'יאגו אספאס': ['aspas', 'iago aspas'],
+  'בורחה מיוראל': ['mayoral'],
+  // Premier League stars
+  'ארלינג האלאנד': ['haaland', 'erling haaland'],
+  'עומאר מרמוש': ['marmoush'],
+  'פיל פודן': ['foden'],
+  'ריאן שרקי': ['cherki'],
+  'ראיין שרקי': ['cherki'],
+  'אנטואן סמניו': ['semenyo'],
+  "ז'רמי דוקו": ['doku'],
+  'ויקטור יוקרס': ['gyokeres'],
+  'בוקאיו סאקה': ['saka'],
+  'קאי האברץ': ['havertz'],
+  "אברצ'י אזה": ['eze'],
+  'מרטין אודגור': ['odegaard'],
+  'אלכסנדר איסאק': ['isak'],
+  'אלכסנדר איסק': ['isak'],
+  'פלוריאן וירץ': ['wirtz'],
+  'הוגו אקיטיקה': ['ekitike'],
+  'קודי גאקפו': ['gakpo'],
+  'בראדלי ברקולה': ['barcola'],
+  'דומיניק סובוסלאי': ['szoboszlai'],
+  'קול פאלמר': ['palmer', 'cole palmer'],
+  "ניקולאס ג'קסון": ['nicolas jackson', 'jackson'],
+  "ניקולס ג'קסון": ['nicolas jackson', 'jackson'],
+  'פדרו נטו': ['pedro neto', 'neto'],
+  'דומיניק סולאנקה': ['solanke'],
+  'יונג מין סון': ['heung-min son', 'son heung-min', 'son'],
+  "ברנן ג'ונסון": ['brennan johnson'],
+  'אנתוני גורדון': ['anthony gordon', 'gordon'],
+  'הארווי בארנס': ['harvey barnes', 'barnes'],
+  "ז'ואאו פדרו": ['joao pedro'],
+  'קאורו מיטומה': ['mitoma'],
+  'דני וולבק': ['welbeck'],
+  "ג'ארוד בואן": ['bowen'],
+  'מוחמד קודוס': ['kudus'],
+  'לוקאס פאקטה': ['paqueta'],
+  'ראול חימנס': ['raul jimenez', 'jimenez'],
+  "ז'אן-פיליפ מאטטה": ['mateta'],
+  'בריאן אמבומו': ['mbeumo'],
+  'יואן ויסה': ['wissa'],
+  'כריס ווד': ['chris wood', 'wood'],
+  'מתאוס קוניה': ['cunha', 'matheus cunha'],
+  'ברונו פרננדש': ['bruno fernandes', 'fernandes'],
+  'בנימין ששקו': ['sesko'],
+  "ג'ושוע זירקזיי": ['zirkzee'],
+  // Bayern / PSG / Serie A / Europe stars
+  'הארי קיין': ['kane', 'harry kane'],
+  "ג'מאל מוסיאלה": ['musiala'],
+  'מייקל אוליסה': ['olise'],
+  'לואיס דיאס': ['luis diaz', 'diaz'],
+  "סרג' גנאברי": ['gnabry'],
+  'עוסמאן דמבלה': ['dembele', 'ousmane dembele'],
+  "חוויצ'ה קווארצחליה": ['kvaratskhelia'],
+  'פראן טורס': ['ferran torres'],
+  'דזירה דואה': ['desire doue', 'doue'],
+  'ויטיניה': ['vitinha'],
+  'לאוטרו מרטינס': ['lautaro martinez', 'lautaro'],
+  'מרכוס תוראם': ['thuram', 'marcus thuram'],
+  "הקאן צ'להאנולו": ['calhanoglu'],
+  'ניקולו בארלה': ['barella'],
+  'סרו גיראסי': ['guirassy'],
+  'רסמוס הוילון': ['hojlund'],
+  'קווין דה בראונה': ['de bruyne'],
+  'סקוט מקטומיניי': ['mctominay'],
+  'ויקטור בוניפייס': ['boniface'],
+  'פטריק שיק': ['schick'],
+  'רפאל לאאו': ['leao', 'rafael leao'],
+  "כריסטיאן פוליסיץ'": ['pulisic'],
+  'מייסון גרינווד': ['greenwood'],
+  'ויקטור אוסימן': ['osimhen'],
+  'רנדל קולו מואני': ['kolo muani'],
+  'קנאן יילדיז': ['yildiz'],
+  'פאולו דיבאלה': ['dybala'],
+  'דונייל מאלן': ['malen'],
+  'ואנגליס פאבלידיס': ['pavlidis'],
+  'אנחל די מריה': ['di maria'],
+  // Israeli Premier League & Leumit stars
+  'דור פרץ': ['dor peretz', 'peretz'],
+  'אסטר סוקלר': ['sokler'],
+  'אלעד מדמון': ['madmon'],
+  'אושר דוידה': ['davida'],
+  "אנדריה נובאקוביץ'": ['novakovich'],
+  'ברוניניו': ['bruninho'],
+  'איתן אזולאי': ['azulay', 'azoulay'],
+  'עומרי אלטמן': ['altman'],
+  "איגור זלאטנוביץ'": ['zlatanovic'],
+  'אמיר גנאח': ['ganah'],
+  'חמודי כנעאן': ['knaan', 'canaan'],
+  "יוג'ין אנסה": ['ansah'],
+  'עומר אצילי': ['atzili', 'atzzili'],
+  'תומר יוספי': ['yosefi'],
+  'ירדן שועה': ['shua'],
+  'מתאוס דאבו': ['davo'],
+  'עוז בילו': ['bilu', 'bilo'],
+  "אלון תורג'מן": ['turgeman'],
+  'וויליאם אגאדה': ['agada'],
+  'סתיו נחמני': ['nahmani', 'nachmani'],
+  'קייס גאנם': ['ganem', 'ghanem'],
+  'איתמר שבירו': ['shviro', 'shbiro'],
+  'גיא חדידה': ['hadida']
+};
+
+function normalizeLatinName(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function latinPhoneticSkeleton(word) {
+  let w = normalizeLatinName(word).replace(/-/g, '');
+  if (!w) return '';
+  w = w
+    .replace(/sch|sh/g, 's')
+    .replace(/tch|ch/g, 'c')
+    .replace(/ts|tz/g, 'z')
+    .replace(/kh|ck|qu/g, 'k')
+    .replace(/ph/g, 'b')
+    .replace(/th/g, 't')
+    .replace(/zh/g, 'g')
+    .replace(/[aeiouyh]/g, '')
+    .replace(/[vwfp]/g, 'b')
+    .replace(/[jq]/g, 'g')
+    .replace(/c/g, 'k')
+    .replace(/x/g, 'ks')
+    .replace(/(.)\1+/g, '$1');
+  return w;
+}
+
+function hebrewPhoneticSkeleton(word) {
+  let w = String(word || '').replace(/["'״׳`´\-]/g, '').trim();
+  if (!w) return '';
+  w = w
+    .replace(/צ׳|צ'|ג׳|ג'|ז׳|ז'/g, (m) => (m[0] === 'צ' ? 'c' : 'g'))
+    .replace(/תש|טש/g, 'c');
+  const map = {
+    'א': '', 'ע': '', 'ה': '', 'י': '', 'ו': 'b',
+    'ב': 'b', 'פ': 'b', 'ף': 'b',
+    'ג': 'g',
+    'ד': 'd',
+    'ז': 'z', 'צ': 'z', 'ץ': 'z',
+    'ח': 'k', 'כ': 'k', 'ך': 'k', 'ק': 'k',
+    'ט': 't', 'ת': 't',
+    'ל': 'l',
+    'מ': 'm', 'ם': 'm',
+    'נ': 'n', 'ן': 'n',
+    'ס': 's', 'ש': 's',
+    'ר': 'r'
+  };
+  let out = '';
+  for (let i = 0; i < w.length; i++) {
+    const ch = w[i];
+    // Treat Hebrew 'ו' inside a word as a vowel unless it's doubled ('וו') or initial
+    if (ch === 'ו') {
+      if (i === 0 || w[i + 1] === 'ו' || w[i - 1] === 'ו') out += 'b';
+      continue;
+    }
+    if (map[ch] !== undefined) out += map[ch];
+    else if (/[a-z]/.test(ch)) out += ch;
+  }
+  return out.replace(/(.)\1+/g, '$1');
+}
+
+function levenshteinDist(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function matchPlayerNameHebToEng(hebPick, engRaw) {
+  const pickClean = String(hebPick || '').trim();
+  const engClean = String(engRaw || '').trim();
+  if (!pickClean || !engClean) return false;
+  // Direct match (e.g. both Hebrew or both English)
+  const pickNorm = pickClean.replace(/["'״׳`´]/g, '').toLowerCase();
+  const engNormRaw = engClean.replace(/["'״׳`´]/g, '').toLowerCase();
+  if (pickNorm.length >= 3 && (engNormRaw.includes(pickNorm) || pickNorm.includes(engNormRaw))) return true;
+
+  // Strip trailing ESPN event suffix like " Goal" / " Penalty" / " (פנדל)"
+  const engNameOnly = engClean
+    .replace(/\s+(own\s+goal|goal|penalty|red\s+card).*$/i, '')
+    .replace(/\s*\([^)]*\)\s*$/g, '')
+    .trim();
+  const engLat = normalizeLatinName(engNameOnly);
+  if (!engLat) return false;
+  const engTokens = engLat.split(' ').filter(Boolean);
+
+  // Layer 1: Curated Hebrew -> Latin map
+  const lookupKey = pickClean.replace(/׳/g, "'").trim();
+  const curated = PLAYER_HEB_TO_LATIN[lookupKey] || PLAYER_HEB_TO_LATIN[pickClean];
+  if (curated) {
+    for (const alias of curated) {
+      const aNorm = normalizeLatinName(alias);
+      if (!aNorm) continue;
+      if (engLat === aNorm || engLat.includes(aNorm)) return true;
+      const aParts = aNorm.split(' ');
+      if (aParts.length === 1 && engTokens.includes(aParts[0])) return true;
+      if (aParts.length >= 2) {
+        const lastA = aParts[aParts.length - 1];
+        const firstInitial = aParts[0][0];
+        if (engTokens.includes(lastA) && engTokens[0] && engTokens[0][0] === firstInitial) return true;
+      }
+    }
+    // If player is in curated map, still allow phonetic check only if exact multi-token match
+    return false;
+  }
+
+  // Layer 2: Universal Hebrew <-> Latin phonetic consonant skeleton matcher
+  const SKIP_HEB = new Set(["ג'וניור", 'גוניור', 'דה', 'אל', 'בן', 'אבו', 'ואן', 'די', 'דל', 'לה', 'סן']);
+  const SKIP_LAT = new Set(['junior', 'jr', 'da', 'de', 'del', 'dos', 'van', 'von', 'al', 'el', 'ben', 'di', 'la', 'le', 'san']);
+  const hebTokens = pickClean.split(/[\s\-]+/).filter(Boolean);
+  const mainHeb = [...hebTokens].reverse().find(t => !SKIP_HEB.has(t.replace(/׳/g, "'"))) || hebTokens[hebTokens.length - 1];
+  const mainLatTokens = engTokens.filter(t => t.length >= 2 && !SKIP_LAT.has(t));
+  if (!mainHeb || !mainLatTokens.length) return false;
+
+  const hebSkel = hebrewPhoneticSkeleton(mainHeb);
+  if (hebSkel.length < 3) return false;
+
+  // Match against any distinctive Latin surname/token
+  let surnameMatched = false;
+  for (const lt of mainLatTokens) {
+    const latSkel = latinPhoneticSkeleton(lt);
+    if (latSkel.length < 3) continue;
+    const dist = levenshteinDist(hebSkel, latSkel);
+    const maxAllowed = Math.max(hebSkel.length, latSkel.length) >= 6 ? 1 : 0;
+    if (dist <= maxAllowed || (hebSkel.length >= 4 && latSkel.length >= 4 && dist <= 1 && hebSkel[0] === latSkel[0])) {
+      surnameMatched = true;
+      break;
+    }
+  }
+  if (!surnameMatched) return false;
+
+  // If both names have a first name token, prevent colliding two brothers/different players with same surname
+  if (hebTokens.length >= 2 && engTokens.length >= 2) {
+    const firstHebSkel = hebrewPhoneticSkeleton(hebTokens[0]);
+    const firstLatSkel = latinPhoneticSkeleton(engTokens[0]);
+    if (firstHebSkel.length >= 1 && firstLatSkel.length >= 1 && firstHebSkel[0] !== firstLatSkel[0]) {
+      // Allow known Hebrew/Latin initial pairs (e.g. א/י/ע vowels omitted in skeleton)
+      const firstHebChar = hebTokens[0][0];
+      const isVowelStart = ['א', 'ע', 'ה', 'י', 'ו'].includes(firstHebChar);
+      if (!isVowelStart) return false;
+    }
+  }
+  return true;
+}
+
+function getMatchGoalEvents(match) {
+  if (!match || !Array.isArray(match.keyEvents)) return [];
+  return match.keyEvents.filter(ev => ev && ev.type === 'goal' && !ev.isShootout);
+}
+
+function didPlayerScoreInMatch(match, playerPick) {
+  if (!match || !playerPick) return false;
+  return getMatchGoalEvents(match).some(ev => {
+    if (ev.isOwnGoal) return false;
+    const raw = (ev.player || ev.text || '').trim();
+    if (!raw || /own\s*goal|עצמי/i.test(raw)) return false;
+    return matchPlayerNameHebToEng(playerPick, raw);
+  });
+}
+
+function didPlayerScoreOrAssistInMatch(match, playerPick) {
+  if (!match || !playerPick) return false;
+  if (didPlayerScoreInMatch(match, playerPick)) return true;
+  return getMatchGoalEvents(match).some(ev => {
+    if (ev.isOwnGoal || !ev.assist) return false;
+    return matchPlayerNameHebToEng(playerPick, ev.assist);
+  });
+}
+
+function canAutoSettleScorerMatch(match) {
+  if (!match || match.status !== 'finished') return false;
+  const hs = Number(match.homeScore);
+  const as = Number(match.awayScore);
+  if (isNaN(hs) || isNaN(as)) return false;
+  if (hs === 0 && as === 0) return true;
+  if (match.scorerEventsVerified) return true;
+  const goalEvs = getMatchGoalEvents(match);
+  return goalEvs.length >= (hs + as) && (hs + as) > 0;
+}
+
 function computeLiveWinProb(bet, match) {
+  if (bet && bet.market === 'scorer' && didPlayerScoreInMatch(match, bet.pick)) {
+    return 0.995;
+  }
+  if (bet && bet.market === 'score_assist' && didPlayerScoreOrAssistInMatch(match, bet.pick)) {
+    return 0.995;
+  }
   const hs = Number(match.homeScore ?? 0);
   const as = Number(match.awayScore ?? 0);
   const elapsedSec = Math.min(90 * 60, Math.max(0, getLiveMatchSeconds(match)));
@@ -1639,7 +1981,7 @@ function computeLiveWinProb(bet, match) {
           else if (bet.pick === 'home_+1') wins = (fH - fA) >= 0;
           else if (bet.pick === 'away_+1') wins = (fA - fH) >= 0;
         } else if (bet.market === 'ou25') {
-          wins = bet.pick === 'over' ? (fH + fA) >= 3 : (fH + fA) <= 2;
+          wins = (bet.pick === 'over' || bet.pick === 'over25') ? (fH + fA) >= 3 : (fH + fA) <= 2;
         } else if (bet.market === 'btts') {
           wins = bet.pick === 'yes' ? (fH > 0 && fA > 0) : (fH === 0 || fA === 0);
         }
@@ -1843,6 +2185,18 @@ function getCashOutDetails(bet, match) {
   }
   if (bet.market === 'btts' && bet.pick === 'no' && hs > 0 && as > 0) {
     return { value: 0, valueExact: 0, winProbPct: 0, profit: -stake, profitPct: -100 };
+  }
+
+  // Instant already-won player prop bets (goalscorer scored / score_assist hit!)
+  const scorerAlreadyWon = (bet.market === 'scorer' && didPlayerScoreInMatch(match, bet.pick))
+    || (bet.market === 'score_assist' && didPlayerScoreOrAssistInMatch(match, bet.pick));
+  if (scorerAlreadyWon) {
+    const rawExact = Math.max(1, potential * 0.98);
+    const valueExact = Number(rawExact.toFixed(1));
+    const value = Math.max(1, Math.round(rawExact));
+    const profit = valueExact - stake;
+    const profitPct = Number(((profit / stake) * 100).toFixed(1));
+    return { value, valueExact, winProbPct: 100, profit, profitPct, scorerHit: true };
   }
 
   const winProb = computeLiveWinProb(bet, match);
@@ -2721,6 +3075,14 @@ function evaluateLiveBetStatus(bet) {
   }
   const m = state.matches.find(x => x.id === bet.matchId);
   if (!m || (m.status !== 'live' && m.status !== 'finished')) return { state: 'pending', projected: bet.stake };
+  if (bet.market === 'scorer' || bet.market === 'score_assist') {
+    const hit = bet.market === 'scorer'
+      ? didPlayerScoreInMatch(m, bet.pick)
+      : didPlayerScoreOrAssistInMatch(m, bet.pick);
+    if (hit) return { state: 'winning', projected: Math.round(bet.stake * bet.odds), scorerHit: true };
+    if (m.status === 'finished' && canAutoSettleScorerMatch(m)) return { state: 'losing', projected: 0 };
+    return { state: 'pending', projected: bet.stake };
+  }
   if (!PARLAY_MARKETS.has(bet.market)) return { state: 'pending', projected: bet.stake };
   const hs = Number(m.homeScore ?? 0);
   const as = Number(m.awayScore ?? 0);
@@ -2730,6 +3092,7 @@ function evaluateLiveBetStatus(bet) {
 
 function autoSettleFinishedMatches() {
   const AUTO_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
+  const SCORER_MARKETS = new Set(['scorer', 'score_assist']);
   const patch = { matchesMap: {}, betsMap: {}, membersMap: {}, ledgerMap: {} };
   let settledCount = 0;
   let myWinCount = 0;
@@ -2743,14 +3106,32 @@ function autoSettleFinishedMatches() {
     if (isNaN(hs) || isNaN(as)) return;
 
     settledCount += settleH2HForMatch(match, patch);
-    const openBets = state.bets.filter(b => b.matchId === match.id && !b.settled && AUTO_MARKETS.has(b.market));
+    const scorerVerified = canAutoSettleScorerMatch(match);
+    const openBets = state.bets.filter(b => {
+      if (b.matchId !== match.id || b.settled) return false;
+      if (AUTO_MARKETS.has(b.market)) return true;
+      if (SCORER_MARKETS.has(b.market)) {
+        const hit = b.market === 'scorer'
+          ? didPlayerScoreInMatch(match, b.pick)
+          : didPlayerScoreOrAssistInMatch(match, b.pick);
+        return hit || scorerVerified;
+      }
+      return false;
+    });
     if (!openBets.length) return;
 
     match.manualLock = true;
     patch.matchesMap[match.id] = match;
 
     openBets.forEach(bet => {
-      const won = Boolean(evaluateStandardBetWin(bet, hs, as));
+      let won = false;
+      if (bet.market === 'scorer') {
+        won = didPlayerScoreInMatch(match, bet.pick);
+      } else if (bet.market === 'score_assist') {
+        won = didPlayerScoreOrAssistInMatch(match, bet.pick);
+      } else {
+        won = Boolean(evaluateStandardBetWin(bet, hs, as));
+      }
       const member = state.members.find(m => m.uid === bet.uid);
       bet.settled = true;
       bet.won = won;
@@ -2769,7 +3150,7 @@ function autoSettleFinishedMatches() {
             uid: member.uid,
             type: 'payout',
             amount: payout,
-            note: `זכייה אוטומטית: ${match.home} ${hs}:${as} ${match.away}`,
+            note: `זכייה אוטומטית: ${match.home} ${hs}:${as} ${match.away}${SCORER_MARKETS.has(bet.market) ? ' (' + bet.pick + ')' : ''}`,
             actor: 'מערכת',
             createdAt: new Date().toISOString()
           };

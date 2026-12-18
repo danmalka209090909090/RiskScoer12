@@ -1197,11 +1197,14 @@ function renderDashboard(member) {
 function renderLiveStatsStrip(match) {
   if (!match) return '';
   const st = match.liveStats;
-  const evs = Array.isArray(match.keyEvents) ? match.keyEvents.slice(-6) : [];
+  const evs = Array.isArray(match.keyEvents) ? match.keyEvents.slice(-8) : [];
   if (!st && !evs.length) return '';
-  if (!st) {
+  if (!st || st.cardsOnly || match.status === 'finished') {
+    const hasReds = st && (Number(st.redCardsHome || 0) > 0 || Number(st.redCardsAway || 0) > 0);
+    if (!evs.length && !hasReds) return '';
     return `
       <div class="mt-3 pt-2.5 border-t border-[#242E3D]/80 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-muted">
+        ${hasReds ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-200">🟥 אדומים: ${st.redCardsHome ?? 0} - ${st.redCardsAway ?? 0}</span>` : ''}
         ${evs.map(e => `<span class="px-2 py-0.5 rounded bg-[#1B2330] border border-[#242E3D] text-ink">${e.type === 'red' ? '🟥' : '⚽'} ${esc(e.clock || '')} ${esc(e.text || '')}</span>`).join('')}
       </div>
     `;
@@ -1396,7 +1399,7 @@ function renderMatchCard(match, member) {
         </div>
       </div>
 
-      ${liveNow && (match.liveStats || (Array.isArray(match.keyEvents) && match.keyEvents.length)) ? renderLiveStatsStrip(match) : ''}
+      ${(liveNow && (match.liveStats || (Array.isArray(match.keyEvents) && match.keyEvents.length))) || (match.status === 'finished' && Array.isArray(match.keyEvents) && match.keyEvents.length) ? renderLiveStatsStrip(match) : ''}
 
       ${intelOpen ? `
         <div class="mt-4 pt-3 border-t border-[#242E3D] bg-[#151B24]/80 rounded-xl p-3.5 text-xs space-y-2.5">
@@ -1433,9 +1436,10 @@ function renderMatchCard(match, member) {
               const coInfo = (!b.settled && liveNow) ? getCashOutDetails(b, match) : null;
               const coVal = coInfo ? coInfo.value : 0;
               return `
-              <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/25 text-xs font-bold">
+              <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1B2330] border ${coInfo && coInfo.scorerHit ? 'border-emerald-400/70 bg-emerald-950/30' : 'border-[#10B981]/25'} text-xs font-bold">
                 <span class="text-ink">${esc(b.label)}</span>
                 <span class="text-[#E4E4E7] tabular-nums">(${fmtMoney(b.stake)} × ${b.odds.toFixed(2)})</span>
+                ${coInfo && coInfo.scorerHit ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold">⚽ כבש!</span>` : ''}
                 ${b.cashedOut
                   ? `<span class="font-semibold text-emerald-300">נמשך ${fmtMoney(b.payout)}</span>`
                   : b.settled

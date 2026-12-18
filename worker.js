@@ -94,27 +94,37 @@ function parseEspnSummaryStats(sumJson, homeRaw, awayRaw) {
   };
   stats.homeDomPct = computeDominancePct(stats);
 
-  // Extract latest key events (goals & red cards)
+  // Extract latest key events (goals & red cards) with structured scorer/assist metadata
   const rawEvents = Array.isArray(sumJson.keyEvents) ? sumJson.keyEvents : [];
   const events = [];
   rawEvents.forEach(ev => {
     const typeText = String((ev.type && (ev.type.text || ev.type.type)) || '').toLowerCase();
+    const isShootout = Boolean(ev.shootout);
     const isGoal = Boolean(ev.scoringPlay) || typeText.includes('goal');
     const isRed = typeText.includes('red card') || typeText.includes('redcard');
-    if (!isGoal && !isRed) return;
+    if ((!isGoal && !isRed) || isShootout) return;
+    const isOwnGoal = typeText.includes('own goal') || typeText.includes('own-goal') || String(ev.shortText || '').toLowerCase().includes('own goal');
     const teamName = String((ev.team && (ev.team.displayName || ev.team.name)) || '');
     const side = norm(teamName) === norm(homeRaw) ? 'home' : (norm(teamName) === norm(awayRaw) ? 'away' : '');
     const clk = String((ev.clock && ev.clock.displayValue) || '').trim();
-    const shortTxt = String(ev.shortText || ev.text || '').trim().slice(0, 64);
+    const parts = Array.isArray(ev.participants) ? ev.participants : [];
+    const player = String((parts[0] && parts[0].athlete && (parts[0].athlete.displayName || parts[0].athlete.shortName)) || '').trim();
+    const assist = (!isOwnGoal && isGoal && parts[1] && parts[1].athlete)
+      ? String(parts[1].athlete.displayName || parts[1].athlete.shortName || '').trim()
+      : '';
+    const shortTxt = String(ev.shortText || ev.text || player || '').trim().slice(0, 64);
     events.push({
       type: isGoal ? 'goal' : 'red',
       side,
       clock: clk,
-      text: shortTxt
+      text: shortTxt,
+      player,
+      assist,
+      isOwnGoal
     });
   });
 
-  return { liveStats: stats, keyEvents: events.slice(-10) };
+  return { liveStats: stats, keyEvents: events.slice(-16) };
 }
 
 async function enrichLiveEspnMatches(matches, force = false) {
@@ -262,6 +272,89 @@ function parseEspnEvents(json, leagueId, slug) {
   });
 }
 
+function parseApiFootballEvents(item) {
+  const rawEvents = Array.isArray(item && item.events) ? item.events : [];
+  if (!rawEvents.length) return { keyEvents: [], cardStats: null };
+  const homeId = item && item.teams && item.teams.home ? item.teams.home.id : null;
+  const awayId = item && item.teams && item.teams.away ? item.teams.away.id : null;
+  const homeName = String((item && item.teams && item.teams.home && item.teams.home.name) || '').toLowerCase().trim();
+  const awayName = String((item && item.teams && item.teams.away && item.teams.away.name) || '').toLowerCase().trim();
+
+  const events = [];
+  let redCardsHome = 0, redCardsAway = 0, yellowCardsHome = 0, yellowCardsAway = 0;
+
+  for (const ev of rawEvents) {
+    if (!ev) continue;
+    const type = String(ev.type || '').toLowerCase();
+    const detail = String(ev.detail || '').toLowerCase();
+    const evTeamId = ev.team && ev.team.id;
+    const evTeamName = String((ev.team && ev.team.name) || '').toLowerCase().trim();
+    const side = (homeId !== null && evTeamId === homeId) || (homeName && evTeamName === homeName)
+      ? 'home'
+      : ((awayId !== null && evTeamId === awayId) || (awayName && evTeamName === awayName) ? 'away' : '');
+    const elapsed = ev.time && Number.isFinite(Number(ev.time.elapsed)) ? Number(ev.time.elapsed) : null;
+    const extra = ev.time && Number.isFinite(Number(ev.time.extra)) && Number(ev.time.extra) > 0 ? Number(ev.time.extra) : null;
+    const clock = elapsed !== null ? (extra ? `${elapsed}+${extra}'` : `${elapsed}'`) : '';
+    const player = String((ev.player && ev.player.name) || '').trim();
+    const assist = String((ev.assist && ev.assist.name) || '').trim();
+
+    if (type === 'goal' && !detail.includes('missed')) {
+      const isOwnGoal = detail.includes('own goal');
+      const isPenalty = detail.includes('penalty');
+      const suffix = isOwnGoal ? ' (עצמי)' : (isPenalty ? ' (פנדל)' : '');
+      events.push({
+        type: 'goal',
+        side,
+        clock,
+        text: `${player || 'שער'}${suffix}`,
+        player,
+        assist: isOwnGoal ? '' : assist,
+        isOwnGoal
+      });
+    } else if (type === 'card') {
+      const isRed = detail.includes('red') || detail.includes('second yellow');
+      if (isRed) {
+        if (side === 'home') redCardsHome++;
+        else if (side === 'away') redCardsAway++;
+        events.push({
+          type: 'red',
+          side,
+          clock,
+          text: player ? `${player} — אדום` : 'כרטיס אדום',
+          player,
+          assist: '',
+          isOwnGoal: false
+        });
+      } else if (detail.includes('yellow')) {
+        if (side === 'home') yellowCardsHome++;
+        else if (side === 'away') yellowCardsAway++;
+      }
+    }
+  }
+
+  const hasCards = redCardsHome > 0 || redCardsAway > 0 || yellowCardsHome > 0 || yellowCardsAway > 0;
+  const cardStats = hasCards ? {
+    possessionHome: 50,
+    possessionAway: 50,
+    shotsHome: 0,
+    shotsAway: 0,
+    shotsOnTargetHome: 0,
+    shotsOnTargetAway: 0,
+    cornersHome: 0,
+    cornersAway: 0,
+    yellowCardsHome,
+    yellowCardsAway,
+    redCardsHome,
+    redCardsAway,
+    dangerousAttacksHome: 0,
+    dangerousAttacksAway: 0,
+    homeDomPct: computeDominancePct({ possessionHome: 50, redCardsHome, redCardsAway }),
+    cardsOnly: true
+  } : null;
+
+  return { keyEvents: events.slice(-16), cardStats };
+}
+
 function parseApiFootball(json) {
   const list = (json && Array.isArray(json.response)) ? json.response : [];
   const FINISHED_CODES = new Set(['FT', 'AET', 'PEN']);
@@ -302,6 +395,7 @@ function parseApiFootball(json) {
     const asRaw = item.goals && item.goals.away;
     const hs = (status !== 'open' && hsRaw !== null && hsRaw !== undefined) ? Number(hsRaw) : null;
     const as = (status !== 'open' && asRaw !== null && asRaw !== undefined) ? Number(asRaw) : null;
+    const parsedEvs = parseApiFootballEvents(item);
 
     out.push({
       source: 'apifootball',
@@ -322,6 +416,8 @@ function parseApiFootball(json) {
       awayScore: Number.isFinite(as) ? as : null,
       minute,
       displayClock,
+      liveStats: parsedEvs.cardStats || null,
+      keyEvents: parsedEvs.keyEvents,
       syncedAt: now
     });
   }

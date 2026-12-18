@@ -139,7 +139,30 @@ async function syncFromMini365Worker(mode = 'live', manual = false) {
          (!fTs || !x.kickoffIso || Math.abs(new Date(x.kickoffIso).getTime() - fTs) < 10 * 86400000))
       );
       if (idx !== -1) {
-        pool[idx] = { ...pool[idx], ...fm, id: pool[idx].id, espnEventId: pool[idx].espnEventId, espnSlug: pool[idx].espnSlug };
+        const base = pool[idx];
+        const mergedStats = (fm.liveStats && !fm.liveStats.cardsOnly)
+          ? fm.liveStats
+          : (base.liveStats && fm.liveStats && fm.liveStats.cardsOnly)
+            ? {
+                ...base.liveStats,
+                redCardsHome: Math.max(Number(base.liveStats.redCardsHome || 0), Number(fm.liveStats.redCardsHome || 0)),
+                redCardsAway: Math.max(Number(base.liveStats.redCardsAway || 0), Number(fm.liveStats.redCardsAway || 0)),
+                yellowCardsHome: Math.max(Number(base.liveStats.yellowCardsHome || 0), Number(fm.liveStats.yellowCardsHome || 0)),
+                yellowCardsAway: Math.max(Number(base.liveStats.yellowCardsAway || 0), Number(fm.liveStats.yellowCardsAway || 0))
+              }
+            : (base.liveStats || fm.liveStats || null);
+        const mergedEvents = (Array.isArray(base.keyEvents) && base.keyEvents.length)
+          ? base.keyEvents
+          : (Array.isArray(fm.keyEvents) ? fm.keyEvents : []);
+        pool[idx] = {
+          ...base,
+          ...fm,
+          id: base.id,
+          espnEventId: base.espnEventId,
+          espnSlug: base.espnSlug,
+          liveStats: mergedStats,
+          keyEvents: mergedEvents
+        };
       } else {
         pool.push(fm);
       }
@@ -149,6 +172,7 @@ async function syncFromMini365Worker(mode = 'live', manual = false) {
     state.matches = mergeAllMatches(prevMap);
     checkLiveGoalAndBetNotifications(prevMap);
     autoSettleFinishedMatches();
+    ensureFinishedMatchScorersSynced();
 
     if (isAdminUser() && ui.cloudHydrated) {
       const changedMap = {};
@@ -745,6 +769,7 @@ function mergeAllMatches(cloudMatchesObj) {
         injurySyncedAt: m.injurySyncedAt || cm.injurySyncedAt,
         liveStats: m.liveStats || cm.liveStats || null,
         keyEvents: (Array.isArray(m.keyEvents) && m.keyEvents.length) ? m.keyEvents : (cm.keyEvents || []),
+        scorerEventsVerified: Boolean(m.scorerEventsVerified || cm.scorerEventsVerified),
         settled: cm.settled,
         settledAt: cm.settledAt,
         dateLabel: getMatchDateLabel(m)
@@ -853,20 +878,27 @@ function parseEspnSummaryClient(sumJson, homeTeam, awayTeam) {
   const events = [];
   rawEvents.forEach(ev => {
     const typeText = String((ev.type && (ev.type.text || ev.type.type)) || '').toLowerCase();
+    const isShootout = Boolean(ev.shootout);
     const isGoal = Boolean(ev.scoringPlay) || typeText.includes('goal');
     const isRed = typeText.includes('red card') || typeText.includes('redcard');
-    if (!isGoal && !isRed) return;
+    if ((!isGoal && !isRed) || isShootout) return;
+    const isOwnGoal = typeText.includes('own goal') || typeText.includes('own-goal') || String(ev.shortText || '').toLowerCase().includes('own goal');
     const teamName = String((ev.team && (ev.team.displayName || ev.team.name)) || '');
     const mappedTeam = ev.team ? mapEspnTeam(ev.team) : '';
     const side = (norm(teamName) === norm(homeRaw) || normalizeTeamKey(mappedTeam) === normalizeTeamKey(homeTeam))
       ? 'home'
       : ((norm(teamName) === norm(awayRaw) || normalizeTeamKey(mappedTeam) === normalizeTeamKey(awayTeam)) ? 'away' : '');
     const clk = String((ev.clock && ev.clock.displayValue) || '').trim();
-    const shortTxt = String(ev.shortText || ev.text || '').trim().slice(0, 64);
-    events.push({ type: isGoal ? 'goal' : 'red', side, clock: clk, text: shortTxt });
+    const parts = Array.isArray(ev.participants) ? ev.participants : [];
+    const player = String((parts[0] && parts[0].athlete && (parts[0].athlete.displayName || parts[0].athlete.shortName)) || '').trim();
+    const assist = (!isOwnGoal && isGoal && parts[1] && parts[1].athlete)
+      ? String(parts[1].athlete.displayName || parts[1].athlete.shortName || '').trim()
+      : '';
+    const shortTxt = String(ev.shortText || ev.text || player || '').trim().slice(0, 64);
+    events.push({ type: isGoal ? 'goal' : 'red', side, clock: clk, text: shortTxt, player, assist, isOwnGoal });
   });
 
-  return { liveStats: stats, keyEvents: events.slice(-10) };
+  return { liveStats: stats, keyEvents: events.slice(-16) };
 }
 
 async function fetchEspnLeagueScoreboard(slug, leagueId, daysBack, daysForward) {
@@ -927,6 +959,65 @@ async function enrichLiveEspnMatchesClient(matches) {
       }
     } catch (e) {}
   }));
+}
+
+const finishedScorerSyncInFlight = new Set();
+async function ensureFinishedMatchScorersSynced() {
+  const openScorerMatchIds = new Set();
+  (state.bets || []).forEach(b => {
+    if (!b || b.settled) return;
+    if ((b.market === 'scorer' || b.market === 'score_assist') && b.matchId) {
+      openScorerMatchIds.add(b.matchId);
+    }
+    if (b.isParlay && Array.isArray(b.legs)) {
+      b.legs.forEach(l => {
+        if (!l.settled && (l.market === 'scorer' || l.market === 'score_assist') && l.matchId) {
+          openScorerMatchIds.add(l.matchId);
+        }
+      });
+    }
+  });
+  if (!openScorerMatchIds.size) return;
+
+  const candidates = (state.matches || []).filter(m => {
+    if (!m || m.status !== 'finished' || m.scorerEventsVerified) return false;
+    if (!openScorerMatchIds.has(m.id)) return false;
+    if (!m.espnEventId || !m.espnSlug) return false;
+    if (finishedScorerSyncInFlight.has(m.id)) return false;
+    return true;
+  }).slice(0, 8);
+  if (!candidates.length) return;
+
+  const updatedMatches = {};
+  await Promise.allSettled(candidates.map(async (m) => {
+    finishedScorerSyncInFlight.add(m.id);
+    try {
+      const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const sumJson = await res.json();
+      const enriched = parseEspnSummaryClient(sumJson, m.home, m.away);
+      if (enriched) {
+        m.keyEvents = enriched.keyEvents || [];
+        if (enriched.liveStats && !m.liveStats) m.liveStats = enriched.liveStats;
+        m.scorerEventsVerified = true;
+        updatedMatches[m.id] = m;
+      }
+    } catch (e) {
+    } finally {
+      finishedScorerSyncInFlight.delete(m.id);
+    }
+  }));
+
+  if (Object.keys(updatedMatches).length > 0) {
+    autoSettleFinishedMatches();
+    if (isAdminUser() && ui.cloudHydrated) {
+      saveCloudPatch({ matchesMap: updatedMatches });
+    } else {
+      saveLocalCache();
+    }
+    render();
+  }
 }
 
 async function syncLiveEspnData(manual = false) {
@@ -1007,6 +1098,7 @@ async function syncLiveEspnData(manual = false) {
     state.matches = mergeAllMatches(prevMap);
     checkLiveGoalAndBetNotifications(prevMap);
     autoSettleFinishedMatches();
+    ensureFinishedMatchScorersSynced();
     syncMatchInjuriesFromEspn();
     // Persist meaningful ESPN schedule/status/score changes to Firestore when admin syncs
     if (isAdminUser() && ui.cloudHydrated) {
@@ -1056,6 +1148,65 @@ function mapApiFootballTeam(teamObj) {
   return heb;
 }
 
+function parseApiFootballEventsClient(item) {
+  const rawEvents = Array.isArray(item && item.events) ? item.events : [];
+  if (!rawEvents.length) return { keyEvents: [], cardStats: null };
+  const homeId = item && item.teams && item.teams.home ? item.teams.home.id : null;
+  const awayId = item && item.teams && item.teams.away ? item.teams.away.id : null;
+  const homeName = String((item && item.teams && item.teams.home && item.teams.home.name) || '').toLowerCase().trim();
+  const awayName = String((item && item.teams && item.teams.away && item.teams.away.name) || '').toLowerCase().trim();
+  const events = [];
+  let redCardsHome = 0, redCardsAway = 0, yellowCardsHome = 0, yellowCardsAway = 0;
+
+  rawEvents.forEach(ev => {
+    if (!ev) return;
+    const type = String(ev.type || '').toLowerCase();
+    const detail = String(ev.detail || '').toLowerCase();
+    const evTeamId = ev.team && ev.team.id;
+    const evTeamName = String((ev.team && ev.team.name) || '').toLowerCase().trim();
+    const side = (homeId !== null && evTeamId === homeId) || (homeName && evTeamName === homeName)
+      ? 'home'
+      : ((awayId !== null && evTeamId === awayId) || (awayName && evTeamName === awayName) ? 'away' : '');
+    const elapsed = ev.time && Number.isFinite(Number(ev.time.elapsed)) ? Number(ev.time.elapsed) : null;
+    const extra = ev.time && Number.isFinite(Number(ev.time.extra)) && Number(ev.time.extra) > 0 ? Number(ev.time.extra) : null;
+    const clock = elapsed !== null ? (extra ? `${elapsed}+${extra}'` : `${elapsed}'`) : '';
+    const player = String((ev.player && ev.player.name) || '').trim();
+    const assist = String((ev.assist && ev.assist.name) || '').trim();
+
+    if (type === 'goal' && !detail.includes('missed')) {
+      const isOwnGoal = detail.includes('own goal');
+      const isPenalty = detail.includes('penalty');
+      const suffix = isOwnGoal ? ' (עצמי)' : (isPenalty ? ' (פנדל)' : '');
+      events.push({ type: 'goal', side, clock, text: `${player || 'שער'}${suffix}`, player, assist: isOwnGoal ? '' : assist, isOwnGoal });
+    } else if (type === 'card') {
+      const isRed = detail.includes('red') || detail.includes('second yellow');
+      if (isRed) {
+        if (side === 'home') redCardsHome++;
+        else if (side === 'away') redCardsAway++;
+        events.push({ type: 'red', side, clock, text: player ? `${player} — אדום` : 'כרטיס אדום', player, assist: '', isOwnGoal: false });
+      } else if (detail.includes('yellow')) {
+        if (side === 'home') yellowCardsHome++;
+        else if (side === 'away') yellowCardsAway++;
+      }
+    }
+  });
+
+  const hasCards = redCardsHome > 0 || redCardsAway > 0 || yellowCardsHome > 0 || yellowCardsAway > 0;
+  const cardStats = hasCards ? {
+    possessionHome: 50, possessionAway: 50,
+    shotsHome: 0, shotsAway: 0,
+    shotsOnTargetHome: 0, shotsOnTargetAway: 0,
+    cornersHome: 0, cornersAway: 0,
+    yellowCardsHome, yellowCardsAway,
+    redCardsHome, redCardsAway,
+    dangerousAttacksHome: 0, dangerousAttacksAway: 0,
+    homeDomPct: typeof computeMatchDominancePct === 'function' ? computeMatchDominancePct({ possessionHome: 50, redCardsHome, redCardsAway }) : 50,
+    cardsOnly: true
+  } : null;
+
+  return { keyEvents: events.slice(-16), cardStats };
+}
+
 function parseApiFootballFixtures(json) {
   const list = (json && Array.isArray(json.response)) ? json.response : [];
   if (!list.length) return [];
@@ -1102,6 +1253,7 @@ function parseApiFootballFixtures(json) {
     const asRaw = item.goals && item.goals.away;
     const homeScore = (status !== 'open' && hsRaw !== null && hsRaw !== undefined) ? Number(hsRaw) : null;
     const awayScore = (status !== 'open' && asRaw !== null && asRaw !== undefined) ? Number(asRaw) : null;
+    const parsedEvs = parseApiFootballEventsClient(item);
     out.push({
       id: `apifb_${leagueId}_${fx.id}`,
       apiFootballId: String(fx.id || ''),
@@ -1124,6 +1276,8 @@ function parseApiFootballFixtures(json) {
       isHalftime,
       espnClockSyncedAt: status === 'live' ? now : null,
       espnSyncedAt: now,
+      liveStats: parsedEvs.cardStats || null,
+      keyEvents: parsedEvs.keyEvents,
       odds: computeDynamicOdds(home, away, leagueId),
       intel: `${leagueIntelNames[leagueId] || leagueId} • מחזור ${roundNum}`,
       fromEspn: true,
@@ -1182,7 +1336,22 @@ async function syncApiFootballData(mode = 'live', manual = false) {
            (!fTs || !x.kickoffIso || Math.abs(new Date(x.kickoffIso).getTime() - fTs) < 10 * 86400000))
         );
         if (idx !== -1) {
-          pool[idx] = { ...pool[idx], ...fm, id: pool[idx].id, espnEventId: pool[idx].espnEventId, espnSlug: pool[idx].espnSlug };
+          const base = pool[idx];
+          const mergedStats = (fm.liveStats && !fm.liveStats.cardsOnly)
+            ? fm.liveStats
+            : (base.liveStats && fm.liveStats && fm.liveStats.cardsOnly)
+              ? {
+                  ...base.liveStats,
+                  redCardsHome: Math.max(Number(base.liveStats.redCardsHome || 0), Number(fm.liveStats.redCardsHome || 0)),
+                  redCardsAway: Math.max(Number(base.liveStats.redCardsAway || 0), Number(fm.liveStats.redCardsAway || 0)),
+                  yellowCardsHome: Math.max(Number(base.liveStats.yellowCardsHome || 0), Number(fm.liveStats.yellowCardsHome || 0)),
+                  yellowCardsAway: Math.max(Number(base.liveStats.yellowCardsAway || 0), Number(fm.liveStats.yellowCardsAway || 0))
+                }
+              : (base.liveStats || fm.liveStats || null);
+          const mergedEvents = (Array.isArray(base.keyEvents) && base.keyEvents.length)
+            ? base.keyEvents
+            : (Array.isArray(fm.keyEvents) ? fm.keyEvents : []);
+          pool[idx] = { ...base, ...fm, id: base.id, espnEventId: base.espnEventId, espnSlug: base.espnSlug, liveStats: mergedStats, keyEvents: mergedEvents };
         } else {
           pool.push(fm);
         }
