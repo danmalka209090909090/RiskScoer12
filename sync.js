@@ -89,6 +89,7 @@ function normalizeWorkerMatch(raw) {
     odds: computeDynamicOdds(home, away, raw.league),
     intel: `${leagueIntelNames[raw.league] || raw.league} • מחזור ${roundNum}`,
     fromEspn: true,
+    from365Scores: raw.source === '365scores',
     fromApiFootball: isApiFb,
     fromWorker: true
   };

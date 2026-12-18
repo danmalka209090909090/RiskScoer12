@@ -779,7 +779,7 @@ function renderLiveTab(member) {
           </div>
         ` : `
           <div class="card-surface rounded-xl p-6 text-center text-sm text-muted font-bold">
-            אין כרגע משחקים חיים. לחץ על "רענן תוצאות חיות" כדי למשוך עדכונים מ-ESPN או בחר מהמשחקים הקרובים למטה.
+            אין כרגע משחקים חיים. לחץ על "רענן תוצאות חיות" כדי למשוך עדכונים מ-365Scores או בחר מהמשחקים הקרובים למטה.
           </div>
         `}
       </section>
@@ -3343,7 +3343,7 @@ function renderAdminTab() {
           { id: 'bailouts', label: `בקשות טעינה (${pendingBailouts.length})` },
           { id: 'bankroll', label: 'ניהול קופות' },
           { id: 'matches', label: `סטטוס משחקים אוטומטי (${activeMatches.length})` },
-          { id: 'sync', label: 'סנכרון היברידי (Worker + ESPN) ואבטחה' }
+          { id: 'sync', label: 'סנכרון חי (365Scores) ואבטחה' }
         ].map(t => `
           <button onclick="window.__setAdminSubTab('${t.id}')" class="px-3.5 py-2 rounded-lg ${ui.adminSubTab === t.id ? 'rose-btn' : 'bg-[#1B2330] text-ink border border-[#242E3D]'}">${t.label}</button>
         `).join('')}
@@ -3435,7 +3435,7 @@ function renderAdminTab() {
       ${ui.adminSubTab === 'matches' ? `
         <div class="card-surface rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-ink">🤖 מעקב משחקים אוטומטי 100% (Cloudflare Worker: API-Football + ESPN)</h3>
+            <h3 class="text-sm font-semibold text-ink">🤖 מעקב משחקים אוטומטי 100% (365Scores Live Worker)</h3>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="window.__syncLive()" class="px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#00E701]/45 text-[#00E701] text-xs font-extrabold hover:bg-[#00E701]/10">🔄 רענן ענן עכשיו</button>
               <button type="button" onclick="window.__syncWorkerToday()" class="px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#FFDF1B]/45 text-[#FFDF1B] text-xs font-extrabold hover:bg-[#FFDF1B]/10">📅 משוך תוצאות היום</button>
@@ -3470,11 +3470,13 @@ function renderAdminTab() {
                     : isMatchStarted(m)
                       ? `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35 text-xs font-semibold">🔒 נעול ונחשף</span>`
                       : `<span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/35 text-xs font-semibold">🟢 פתוח להימורים</span>`;
-            const sourceTag = m.fromApiFootball
-              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">API-Football</span>'
-              : m.fromEspn
-                ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">ESPN</span>'
-                : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0F212E] text-muted border border-[#2F4553]">לוח עונתי</span>';
+            const sourceTag = (m.from365Scores || m.fromWorker)
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">365Scores</span>'
+              : m.fromApiFootball
+                ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">API-Football</span>'
+                : m.fromEspn
+                  ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">ESPN גיבוי</span>'
+                  : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0F212E] text-muted border border-[#2F4553]">לוח עונתי</span>';
             return `
             <div class="rounded-xl bg-[#0F212E] border border-[#2F4553] p-3.5 space-y-2">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -3504,8 +3506,8 @@ function renderAdminTab() {
           <div class="rounded-xl bg-[#0F2A4A]/50 border border-sky-400/35 p-3.5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-semibold text-sky-200">☁️ שרת מיני-365 (Cloudflare Worker חינמי 24/7)</h3>
-                <p class="text-xs text-muted font-bold mt-0.5">מאחד ESPN + API-Football בקאש משותף לכל החברים בליגה (0 חשיפת מפתחות, 100,000 בקשות חינם ביום).</p>
+                <h3 class="text-sm font-semibold text-sky-200">☁️ שרת 365Scores חי (Cloudflare Worker חינמי 24/7)</h3>
+                <p class="text-xs text-muted font-bold mt-0.5">מושך את כל 10 הליגות והמפעלים ישירות מ-365Scores בזמן אמת (גולים, כובשים, אדומים וסטטיסטיקות) עם גיבוי אוטומטי ל-ESPN.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${workerUrl ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35' : 'bg-[#1B2330] text-muted border border-[#242E3D]'}">
                 ${workerUrl ? '☁️ Worker מחובר לכל הליגה' : '⚪ לא מוגדר'}
@@ -3520,7 +3522,7 @@ function renderAdminTab() {
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="window.__testWorkerHealth()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-semibold hover:bg-emerald-500/25">🩺 בדוק תקינות Worker</button>
                 <button type="button" onclick="window.__syncWorkerToday()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/25">📅 משוך תוצאות היום דרך Worker</button>
-                ${workerSyncState.lastSyncAt ? `<span class="text-[11px] text-muted font-bold">סנכרון Worker אחרון: ${workerSyncState.lastSyncAt} (${workerSyncState.espnCount} ESPN • ${workerSyncState.apiFbCount} API-FB)</span>` : ''}
+                ${workerSyncState.lastSyncAt ? `<span class="text-[11px] text-muted font-bold">סנכרון Worker אחרון: ${workerSyncState.lastSyncAt} (${workerSyncState.espnCount} משחקי 365Scores)</span>` : ''}
               </div>
             ` : ''}
             ${workerSyncState.error ? `<div class="text-xs text-rose-300 font-bold">שגיאת Worker: ${esc(workerSyncState.error)}</div>` : ''}
@@ -3528,11 +3530,11 @@ function renderAdminTab() {
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div>
-              <h3 class="text-sm font-semibold text-ink">⚡ מנוע סנכרון היברידי ישיר: ESPN + API-Football (חינמי)</h3>
-              <p class="text-xs text-muted font-bold mt-0.5">ESPN פועל ללא הגבלה על 8 מפעלים, ו-API-Football משלים בזמן אמת גם את הליגה הלאומית, גביע המדינה וגולים מהירים (100 בקשות חינם ביום).</p>
+              <h3 class="text-sm font-semibold text-ink">⚡ מנוע סנכרון ראשי: 365Scores (כל 10 הליגות ללא הגבלה)</h3>
+              <p class="text-xs text-muted font-bold mt-0.5">365Scores מעדכן תוצאות, כובשים, בישולים, כרטיסים אדומים וסטטיסטיקות חיות לכל הליגות (כולל ליגת העל, לאומית וגביע המדינה), עם גיבוי אוטומטי ל-ESPN.</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ ESPN פעיל</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">✅ 365Scores פעיל</span>
               <span class="px-2.5 py-1 rounded-full ${(apiFbKey || workerSyncState.apiFbConfigured || (workerUrl && apiFootballState.remaining !== null)) ? 'bg-sky-500/15 text-sky-300 border border-sky-500/35' : 'bg-[#1B2330] text-muted border border-[#242E3D]'}">
                 ${(workerUrl && (workerSyncState.apiFbConfigured || apiFootballState.remaining !== null))
                   ? `⚡ API-Football מחובר דרך Worker${apiFootballState.remaining !== null ? ` (${apiFootballState.remaining}/${apiFootballState.limit} נותרו היום)` : ''}`
@@ -3876,7 +3878,7 @@ function renderRulesTab() {
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
           <span class="px-3 py-1.5 rounded-xl bg-[#10161E] border border-[#10B981]/30 text-xs font-medium text-[#E4E4E7]">💎 כסף דמו בלבד</span>
-          <span class="px-3 py-1.5 rounded-xl bg-[#10161E] border border-[#2B374A] text-xs font-medium text-emerald-300">🤖 סנכרון חי מ-ESPN</span>
+          <span class="px-3 py-1.5 rounded-xl bg-[#10161E] border border-[#2B374A] text-xs font-medium text-emerald-300">🤖 סנכרון חי מ-365Scores</span>
         </div>
       </div>
 
