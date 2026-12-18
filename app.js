@@ -1909,14 +1909,16 @@ function matchPlayerNameHebToEng(hebPick, engRaw) {
       const eLast = eSkels[eSkels.length - 1];
       if (pLast.length >= 3 && (eLast === pLast || eLast.includes(pLast) || pLast.includes(eLast))) {
         if (pSkels.length === 1 || eSkels.length === 1) return true;
-        // Also verify first name shares first consonant or matches skeleton
+        // Require first name to start with same letter (or close phonetic pair) so brothers like ניקו vs איניאקי don't collide
+        const pFirstRaw = pWords[0].replace(/["'״׳`´\-־.]/g, '');
+        const eFirstRaw = eWords[0].replace(/["'״׳`´\-־.]/g, '');
+        const sameStart = pFirstRaw[0] === eFirstRaw[0] ||
+          (['ט','ת'].includes(pFirstRaw[0]) && ['ט','ת'].includes(eFirstRaw[0])) ||
+          (['כ','ק'].includes(pFirstRaw[0]) && ['כ','ק'].includes(eFirstRaw[0])) ||
+          (['ס','ש'].includes(pFirstRaw[0]) && ['ס','ש'].includes(eFirstRaw[0]));
         const pFirst = pSkels[0];
         const eFirst = eSkels[0];
-        if (pFirst === eFirst || pFirst[0] === eFirst[0] || eFirst.includes(pFirst) || pFirst.includes(eFirst)) return true;
-      }
-      // All pick word skeletons present in event word skeletons
-      if (pSkels.length >= 2 && pSkels.every(ps => eSkels.some(es => es === ps || (ps.length >= 3 && (es.includes(ps) || ps.includes(es)))))) {
-        return true;
+        if (sameStart && (pFirst === eFirst || pFirst[0] === eFirst[0] || eFirst.includes(pFirst) || pFirst.includes(eFirst))) return true;
       }
     }
   }

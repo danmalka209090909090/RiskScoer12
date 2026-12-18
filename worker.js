@@ -884,7 +884,7 @@ async function fetchAll365Scores(force = false) {
       await Promise.allSettled(toEnrich.map(async (m) => {
         const detailTtl = m.status === 'live' ? 15 : 600;
         const detail = await fetchWithEdgeCache(
-          `https://cache.riskscore.internal/365-game-${m.game365Id}-v2`,
+          `https://cache.riskscore.internal/365-game-${m.game365Id}-v3`,
           detailTtl,
           async () => {
             const [gRes, stRes] = await Promise.allSettled([
