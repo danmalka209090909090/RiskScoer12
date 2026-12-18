@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>הוספת מוזיקה לסרטון — עד 01:36</title>
+  <title>הוספת שירים אמיתיים לסרטון — עד 01:36</title>
   <link rel="icon" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
@@ -27,7 +27,7 @@
       min-height: 100vh;
     }
     .wrap {
-      max-width: 480px;
+      max-width: 500px;
       margin: 0 auto;
     }
     .header {
@@ -91,42 +91,26 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 22px 16px;
+      padding: 20px 16px;
       border: 2px dashed rgba(74, 222, 128, 0.45);
       border-radius: 14px;
       background: rgba(34, 197, 94, 0.06);
       cursor: pointer;
       text-align: center;
-      transition: background 0.2s, border-color 0.2s;
+      transition: background 0.2s;
     }
     .upload-box:active {
       background: rgba(34, 197, 94, 0.14);
     }
-    .upload-icon {
-      font-size: 34px;
-    }
-    .upload-main {
-      font-size: 16px;
-      font-weight: 700;
-      color: #fff;
-    }
-    .upload-hint {
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-    input[type="file"] {
-      display: none;
-    }
-    .video-preview-wrap {
-      display: none;
-      margin-top: 12px;
-    }
-    .video-preview-wrap.active {
-      display: block;
-    }
+    .upload-icon { font-size: 32px; }
+    .upload-main { font-size: 16px; font-weight: 700; color: #fff; }
+    .upload-hint { font-size: 12.5px; color: var(--muted); }
+    input[type="file"] { display: none; }
+    .video-preview-wrap { display: none; margin-top: 12px; }
+    .video-preview-wrap.active { display: block; }
     video {
       width: 100%;
-      max-height: 280px;
+      max-height: 270px;
       border-radius: 12px;
       background: #000;
       display: block;
@@ -142,66 +126,231 @@
       padding: 8px 12px;
       border-radius: 10px;
     }
-    .tracks-grid {
+
+    /* Music Tabs */
+    .music-tabs {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 9px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 5px;
+      border-radius: 12px;
     }
-    .track-item {
+    .music-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .music-tab.active {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.45);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Search Bar & Artist Chips */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search-input {
+      flex: 1;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0b1120;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+    .search-btn {
+      padding: 0 16px;
+      border: none;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #04130a;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chips-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chip:active, .chip.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Selected Song Banner */
+    .selected-song-banner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 12px;
+      gap: 10px;
+      padding: 10px 12px;
       border-radius: 12px;
-      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      background: rgba(34, 197, 94, 0.13);
+      border: 1.5px solid rgba(34, 197, 94, 0.5);
+      margin-bottom: 12px;
+    }
+    .selected-song-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .selected-cover {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #1e293b;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .selected-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .selected-sub {
+      font-size: 12px;
+      color: #86efac;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Song Results List */
+    .songs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 330px;
+      overflow-y: auto;
+      padding-left: 2px;
+    }
+    .song-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
       background: rgba(255, 255, 255, 0.03);
       cursor: pointer;
       transition: all 0.15s;
     }
-    .track-item.selected {
+    .song-card.selected {
       border-color: var(--accent);
-      background: rgba(34, 197, 94, 0.11);
+      background: rgba(34, 197, 94, 0.12);
     }
-    .track-info {
+    .song-left {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
+      flex: 1;
     }
-    .track-radio {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid #64748b;
+    .song-art {
+      width: 46px;
+      height: 46px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+    .song-emoji-art {
+      width: 46px;
+      height: 46px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 22px;
       flex-shrink: 0;
     }
-    .track-item.selected .track-radio {
-      border-color: var(--accent);
+    .song-meta {
+      min-width: 0;
+      flex: 1;
     }
-    .track-item.selected .track-radio::after {
-      content: "";
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-    .track-name {
+    .song-title {
       font-weight: 700;
-      font-size: 14.5px;
+      font-size: 14px;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .track-desc {
+    .song-artist {
       font-size: 12px;
       color: var(--muted);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-tag {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+    }
+    .song-tag.full {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
     }
     .preview-btn {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.11);
       color: #fff;
       border: none;
       border-radius: 9px;
-      padding: 7px 11px;
+      padding: 8px 11px;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
@@ -211,22 +360,42 @@
       background: var(--gold);
       color: #111;
     }
+    .status-msg {
+      text-align: center;
+      padding: 18px 10px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .section-divider {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin: 12px 0 8px;
+    }
+
     .custom-audio-box {
-      margin-top: 10px;
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1.5px dashed rgba(245, 158, 11, 0.45);
-      background: rgba(245, 158, 11, 0.07);
+      padding: 18px 14px;
+      border-radius: 14px;
+      border: 2px dashed rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.08);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      text-align: center;
+      gap: 8px;
       cursor: pointer;
     }
-    .custom-audio-box.selected {
-      border-style: solid;
-      border-color: var(--gold);
-      background: rgba(245, 158, 11, 0.15);
+    .tip-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #bae6fd;
     }
+
     .row {
       display: flex;
       align-items: center;
@@ -234,7 +403,6 @@
       gap: 10px;
       margin-bottom: 12px;
     }
-    .row:last-child { margin-bottom: 0; }
     .time-inputs {
       display: flex;
       align-items: center;
@@ -274,9 +442,7 @@
       background: rgba(34, 197, 94, 0.14);
       color: #fff;
     }
-    .slider-row {
-      margin-top: 10px;
-    }
+    .slider-row { margin-top: 10px; }
     .slider-label {
       display: flex;
       justify-content: space-between;
@@ -284,10 +450,7 @@
       color: #cbd5e1;
       margin-bottom: 5px;
     }
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -299,11 +462,7 @@
       color: #e2e8f0;
       cursor: pointer;
     }
-    .checkbox-row input {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent);
-    }
+    .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
     .main-btn {
       width: 100%;
       padding: 16px;
@@ -315,15 +474,11 @@
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 8px 24px var(--accent-glow);
-      transition: opacity 0.2s, transform 0.1s;
     }
     .main-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
       box-shadow: none;
-    }
-    .main-btn:active:not(:disabled) {
-      transform: scale(0.99);
     }
     .progress-box {
       display: none;
@@ -333,9 +488,7 @@
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .progress-box.active {
-      display: block;
-    }
+    .progress-box.active { display: block; }
     .progress-text {
       font-size: 14px;
       font-weight: 700;
@@ -361,9 +514,7 @@
       border-color: rgba(34, 197, 94, 0.5);
       background: linear-gradient(180deg, rgba(22, 163, 74, 0.13), var(--card));
     }
-    .result-card.active {
-      display: block;
-    }
+    .result-card.active { display: block; }
     .action-btns {
       display: flex;
       flex-direction: column;
@@ -396,9 +547,10 @@
     }
     .privacy-note {
       text-align: center;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      margin-top: 12px;
+      margin-top: 14px;
+      line-height: 1.5;
     }
     .err-box {
       display: none;
@@ -415,9 +567,9 @@
 <body>
   <div class="wrap">
     <div class="header">
-      <div class="badge">🎬 עורך מוזיקה מהיר לגלריה</div>
-      <h1>הוספת מוזיקה לסרטון</h1>
-      <p class="sub">בחר סרטון מהגלריה בטלפון, הוסף מוזיקה עד <b>01:36</b> ושמור ישר חזרה לגלריה או לווטסאפ — באיכות המקור המלאה.</p>
+      <div class="badge">🎵 שירים אמיתיים + עריכה ישירה מהגלריה</div>
+      <h1>הוספת שיר אמיתי לסרטון</h1>
+      <p class="sub">חפש כל שיר ישראלי או בינלאומי, או בחר שיר מלא — הוסף לסרטון עד <b>01:36</b> ושמור ישר לגלריה או לווטסאפ.</p>
     </div>
 
     <!-- STEP 1: Pick Video from Gallery -->
@@ -425,8 +577,8 @@
       <div class="step-title"><span class="step-num">1</span> בחר סרטון מהגלריה</div>
       <label class="upload-box" for="videoInput">
         <div class="upload-icon">📱</div>
-        <div class="upload-main" id="uploadLabel">לחץ לבחירת סרטון מהגלריה</div>
-        <div class="upload-hint">תומך בסרטוני אייפון ואנדרואיד (MP4 / MOV) בכל איכות</div>
+        <div class="upload-main" id="uploadLabel">לחץ לבחירת הסרטון מהגלריה</div>
+        <div class="upload-hint">תומך בסרטוני אייפון ואנדרואיד (MP4 / MOV) באיכות המקור</div>
       </label>
       <input type="file" id="videoInput" accept="video/*" />
 
@@ -439,73 +591,81 @@
       </div>
     </div>
 
-    <!-- STEP 2: Choose Music -->
+    <!-- STEP 2: Choose Real Music -->
     <div class="card">
-      <div class="step-title"><span class="step-num">2</span> בחר מוזיקה</div>
-      <div class="tracks-grid" id="tracksGrid">
-        <div class="track-item selected" data-track="goodvibes">
-          <div class="track-info">
-            <div class="track-radio"></div>
-            <div>
-              <div class="track-name">🎉 אווירה טובה וחגיגית (מומלץ!)</div>
-              <div class="track-desc">טרופיקל-פופ שמח, חם ומרים — מותאם בדיוק ל-01:36</div>
-            </div>
-          </div>
-          <button type="button" class="preview-btn" data-preview="goodvibes">▶️ דוגמה</button>
-        </div>
+      <div class="step-title"><span class="step-num">2</span> בחר שיר אמיתי</div>
 
-        <div class="track-item" data-track="upbeat">
-          <div class="track-info">
-            <div class="track-radio"></div>
-            <div>
-              <div class="track-name">⚡ קצבי ואנרגטי (Upbeat Beat)</div>
-              <div class="track-desc">קצב מודרני, בס חם ואנרגיה גבוהה</div>
-            </div>
+      <!-- Active Selected Song Banner -->
+      <div class="selected-song-banner" id="selectedBanner">
+        <div class="selected-song-left">
+          <div class="selected-cover" id="selCoverWrap">🎉</div>
+          <div style="min-width:0;">
+            <div class="selected-title" id="selTitle">Carefree — אווירה טובה וחגיגית</div>
+            <div class="selected-sub" id="selSub">שיר אולפן מלא (יוקללי, גיטרה אקוסטית ותופים)</div>
           </div>
-          <button type="button" class="preview-btn" data-preview="upbeat">▶️ דוגמה</button>
         </div>
+        <button type="button" class="preview-btn" id="bannerPreviewBtn">▶️ השמע</button>
+      </div>
 
-        <div class="track-item" data-track="chill">
-          <div class="track-info">
-            <div class="track-radio"></div>
-            <div>
-              <div class="track-name">🌊 צ׳יל יוקרתי (Smooth Lounge)</div>
-              <div class="track-desc">אווירה נעימה, נקייה ורגועה ברקע</div>
-            </div>
-          </div>
-          <button type="button" class="preview-btn" data-preview="chill">▶️ דוגמה</button>
+      <!-- 3 Music Source Tabs -->
+      <div class="music-tabs">
+        <button type="button" class="music-tab active" data-tab="hits">🇮🇱 חיפוש להיטים</button>
+        <button type="button" class="music-tab" data-tab="full">🎸 שירים מלאים</button>
+        <button type="button" class="music-tab" data-tab="phone">📱 מהטלפון / יוטיוב</button>
+      </div>
+
+      <!-- TAB 1: Israeli & Global Hits Search (Apple Music / iTunes IL) -->
+      <div class="tab-pane active" id="pane-hits">
+        <div class="search-row">
+          <input type="search" id="hitsSearchInput" class="search-input" placeholder="חפש זמר או שיר (למשל: אושר כהן, עומר אדם...)" />
+          <button type="button" id="hitsSearchBtn" class="search-btn">חפש</button>
         </div>
-
-        <div class="track-item" data-track="epic">
-          <div class="track-info">
-            <div class="track-radio"></div>
-            <div>
-              <div class="track-name">🎬 דרמטי / קולנועי (Cinematic)</div>
-              <div class="track-desc">בניית מתח עוצמתית ומרגשת</div>
-            </div>
-          </div>
-          <button type="button" class="preview-btn" data-preview="epic">▶️ דוגמה</button>
+        <div class="chips-row" id="hitsChips">
+          <button type="button" class="chip active" data-q="עומר אדם שמח">👑 עומר אדם</button>
+          <button type="button" class="chip" data-q="אושר כהן">🔥 אושר כהן</button>
+          <button type="button" class="chip" data-q="פאר טסי">🎤 פאר טסי</button>
+          <button type="button" class="chip" data-q="ששון שאולוב">❤️ ששון שאולוב</button>
+          <button type="button" class="chip" data-q="עדן חסון">🎸 עדן חסון</button>
+          <button type="button" class="chip" data-q="אייל גולן">🎉 אייל גולן</button>
+          <button type="button" class="chip" data-q="אודיה">💃 אודיה</button>
+          <button type="button" class="chip" data-q="Avicii">☀️ Avicii</button>
+          <button type="button" class="chip" data-q="Bruno Mars">🕺 Bruno Mars</button>
+          <button type="button" class="chip" data-q="Coldplay">✨ Coldplay</button>
         </div>
-
-        <div class="track-item" data-track="happy">
-          <div class="track-info">
-            <div class="track-radio"></div>
-            <div>
-              <div class="track-name">🎉 שמח וקיצי (Feel-Good Pop)</div>
-              <div class="track-desc">קליל, שמח ומרים את האווירה</div>
-            </div>
-          </div>
-          <button type="button" class="preview-btn" data-preview="happy">▶️ דוגמה</button>
+        <div class="songs-list" id="hitsResultsList">
+          <div class="status-msg">טוען שירים אמיתיים...</div>
         </div>
       </div>
 
-      <label class="custom-audio-box" id="customAudioBox" for="customAudioInput">
-        <div>
-          <div class="track-name" style="color:#fbbf24;">🎵 או בחר שיר / סרטון עם שיר מהטלפון</div>
-          <div class="track-desc" id="customAudioName">אפשר לבחור קובץ MP3/M4A או אפילו סרטון מהגלריה שניקח ממנו את המוזיקה!</div>
+      <!-- TAB 2: Full-Length Songs (Bundled Studio Songs + Audius Full Streaming) -->
+      <div class="tab-pane" id="pane-full">
+        <div class="search-row">
+          <input type="search" id="fullSearchInput" class="search-input" placeholder="חפש שירים מלאים באנגלית (Summer, Party, Chill...)" />
+          <button type="button" id="fullSearchBtn" class="search-btn">חפש</button>
         </div>
-      </label>
-      <input type="file" id="customAudioInput" accept="audio/*,video/*" />
+        <div class="section-divider">⭐ שירי אולפן מלאים מוכנים מיידית (כלי נגינה אמיתיים):</div>
+        <div class="songs-list" id="studioList" style="max-height:none;margin-bottom:10px;"></div>
+
+        <div class="section-divider">🌍 שירים מלאים מסטרימינג (באורך מלא ללא לופ):</div>
+        <div class="songs-list" id="audiusResultsList">
+          <div class="status-msg">לחץ חפש או בחר משירי האולפן למעלה</div>
+        </div>
+      </div>
+
+      <!-- TAB 3: From Phone / Screen Recording -->
+      <div class="tab-pane" id="pane-phone">
+        <label class="custom-audio-box" for="customAudioInput">
+          <div style="font-size:30px;">🎵</div>
+          <div style="font-size:15.5px;font-weight:800;color:#fbbf24;">בחר שיר או הקלטת מסך עם שיר מהגלריה</div>
+          <div style="font-size:12.5px;color:#cbd5e1;" id="customAudioName">תומך ב-MP3, M4A או כל סרטון מהגלריה שניקח ממנו רק את השיר!</div>
+        </label>
+        <input type="file" id="customAudioInput" accept="audio/*,video/*" />
+
+        <div class="tip-box">
+          💡 <b>טריק אדיר לאייפון (לשיר מלא שלם מיוטיוב / ספוטיפיי / טיקטוק):</b><br/>
+          רוצה שיר ספציפי במלואו מתחילתו ועד 01:36? הפעל הקלטת מסך באייפון בזמן שהשיר מתנגן ביוטיוב/ספוטיפיי, ואז בחר כאן את הקלטת המסך מהגלריה — המערכת שואבת ממנה <b>רק את המוזיקה</b> ישר לתוך הסרטון שלך!
+        </div>
+      </div>
     </div>
 
     <!-- STEP 3: Duration (01:36) & Sound Mixing -->
@@ -513,7 +673,7 @@
       <div class="step-title"><span class="step-num">3</span> הגדרות זמן וסאונד</div>
 
       <div class="row">
-        <div style="font-size:14.5px;font-weight:700;">⏱️ נגן מוזיקה עד דקה ושנייה:</div>
+        <div style="font-size:14.5px;font-weight:700;">⏱️ נגן את השיר עד דקה ושנייה:</div>
         <div class="time-inputs">
           <input type="number" id="endMin" min="0" max="30" value="1" aria-label="דקות" />
           <span style="font-weight:800;font-size:18px;">:</span>
@@ -523,15 +683,15 @@
 
       <div class="mode-pills">
         <div class="mode-pill active" id="modeMixBtn">🔊 שלב עם הסאונד המקורי</div>
-        <div class="mode-pill" id="modeReplaceBtn">🔇 מוזיקה בלבד (השתק מקור)</div>
+        <div class="mode-pill" id="modeReplaceBtn">🔇 השיר בלבד (השתק מקור)</div>
       </div>
 
       <div class="slider-row">
         <div class="slider-label">
-          <span>עוצמת המוזיקה</span>
-          <span id="musicVolLabel">70%</span>
+          <span>עוצמת השיר</span>
+          <span id="musicVolLabel">75%</span>
         </div>
-        <input type="range" id="musicVol" min="10" max="150" value="70" />
+        <input type="range" id="musicVol" min="10" max="150" value="75" />
       </div>
 
       <div class="slider-row" id="origVolRow">
@@ -544,16 +704,16 @@
 
       <label class="checkbox-row">
         <input type="checkbox" id="trimVideoChk" />
-        <span>חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">01:36</b> (אם לא מסומן — כל הסרטון נשמר והמוזיקה נעצרת חלק ב-01:36)</span>
+        <span>חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">01:36</b> (אם לא מסומן — כל הסרטון נשמר והשיר נעצר חלק ב-01:36)</span>
       </label>
     </div>
 
     <!-- MIX BUTTON -->
-    <button type="button" class="main-btn" id="renderBtn" disabled>✨ הוסף מוזיקה לסרטון</button>
+    <button type="button" class="main-btn" id="renderBtn" disabled>✨ הוסף את השיר לסרטון</button>
 
     <div class="progress-box" id="progressBox">
       <div class="progress-text">
-        <span id="progressStatus">מכין את המוזיקה...</span>
+        <span id="progressStatus">מכין את השיר...</span>
         <span id="progressPct">0%</span>
       </div>
       <div class="progress-bar-bg">
@@ -565,15 +725,18 @@
 
     <!-- RESULT -->
     <div class="card result-card" id="resultCard" style="margin-top:16px;">
-      <div class="step-title">✅ הסרטון שלך מוכן עם מוזיקה!</div>
+      <div class="step-title">✅ הסרטון שלך מוכן עם השיר!</div>
       <video id="outputVideoPreview" controls playsinline></video>
       <div class="action-btns">
         <button type="button" class="share-btn" id="shareGalleryBtn">📲 שמור לגלריה / שלח בווטסאפ</button>
-        <a class="dl-btn" id="downloadLink" href="#" download="video-with-music.mp4">⬇️ הורד קובץ MP4 למכשיר</a>
+        <a class="dl-btn" id="downloadLink" href="#" download="video-with-song.mp4">⬇️ הורד קובץ MP4 למכשיר</a>
       </div>
     </div>
 
-    <div class="privacy-note">🔒 הסרטון מעובד ישירות אצלך בדפדפן בטלפון — הוא לא מועלה לשום שרת חיצוני.</div>
+    <div class="privacy-note">
+      🔒 הסרטון מעובד ישירות בדפדפן בטלפון שלך ולא מועלה לשום שרת.<br/>
+      שירי האולפן המובנים באדיבות Kevin MacLeod (incompetech.com, CC BY 4.0).
+    </div>
   </div>
 
   <script type="module">
@@ -581,15 +744,57 @@
     const FFMPEG_ESM = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
     const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js';
 
+    // Built-in real studio-recorded songs (105s real instruments)
+    const STUDIO_SONGS = [
+      {
+        id: 'studio_carefree',
+        kind: 'url_full',
+        title: 'Carefree — אווירה טובה וחגיגית',
+        artist: 'יוקללי, גיטרה אקוסטית, מרימבה ותופים',
+        url: './tracks/carefree.m4a',
+        ext: '.m4a',
+        emoji: '🎉',
+        tag: 'שיר אולפן מלא (מומלץ!)'
+      },
+      {
+        id: 'studio_celebration',
+        kind: 'url_full',
+        title: 'Celebration — חגיגה עם סקסופון ובראס',
+        artist: 'סקסופונים, טרומבונים ותופים חיים',
+        url: './tracks/celebration.m4a',
+        ext: '.m4a',
+        emoji: '🎷',
+        tag: 'שיר אולפן מלא'
+      },
+      {
+        id: 'studio_funkorama',
+        kind: 'url_full',
+        title: 'Funkorama — גרוב פאנק מרים ומקפיץ',
+        artist: 'גיטרה חשמלית, בס פאנק, אורגן ותופים',
+        url: './tracks/funkorama.m4a',
+        ext: '.m4a',
+        emoji: '🎸',
+        tag: 'שיר אולפן מלא'
+      },
+      {
+        id: 'studio_chill',
+        kind: 'url_full',
+        title: 'Smooth Vibes — צ׳יל רגוע ומרגש',
+        artist: 'פסנתר, ויברפון, כלי מיתר ובס חם',
+        url: './tracks/chill-vibes.m4a',
+        ext: '.m4a',
+        emoji: '🌊',
+        tag: 'שיר אולפן מלא'
+      }
+    ];
+
     let selectedVideoFile = null;
     let videoDurationSec = 144;
-    let selectedTrack = 'goodvibes'; // default: pre-mastered 01:36 feel-good celebration track
-    let customAudioFile = null;
-    let audioMode = 'mix'; // 'mix' | 'replace'
-    let previewCtx = null;
-    let previewSource = null;
+    // selectedSong: { id, kind: 'itunes_hook' | 'url_full' | 'file', title, artist, url?, file?, ext, cover?, emoji? }
+    let selectedSong = { ...STUDIO_SONGS[0] };
+    let audioMode = 'mix';
     let previewAudioEl = null;
-    let activePreviewBtn = null;
+    let activePreviewId = null;
     let ffmpegInstance = null;
     let lastOutputFile = null;
     let lastOutputUrl = null;
@@ -601,9 +806,24 @@
     const videoNameMeta = document.getElementById('videoNameMeta');
     const videoDurMeta = document.getElementById('videoDurMeta');
     const renderBtn = document.getElementById('renderBtn');
+
+    const selCoverWrap = document.getElementById('selCoverWrap');
+    const selTitle = document.getElementById('selTitle');
+    const selSub = document.getElementById('selSub');
+    const bannerPreviewBtn = document.getElementById('bannerPreviewBtn');
+
+    const hitsSearchInput = document.getElementById('hitsSearchInput');
+    const hitsSearchBtn = document.getElementById('hitsSearchBtn');
+    const hitsResultsList = document.getElementById('hitsResultsList');
+
+    const fullSearchInput = document.getElementById('fullSearchInput');
+    const fullSearchBtn = document.getElementById('fullSearchBtn');
+    const studioList = document.getElementById('studioList');
+    const audiusResultsList = document.getElementById('audiusResultsList');
+
     const customAudioInput = document.getElementById('customAudioInput');
-    const customAudioBox = document.getElementById('customAudioBox');
     const customAudioName = document.getElementById('customAudioName');
+
     const endMinInput = document.getElementById('endMin');
     const endSecInput = document.getElementById('endSec');
     const trimTimeText = document.getElementById('trimTimeText');
@@ -615,6 +835,7 @@
     const musicVolLabel = document.getElementById('musicVolLabel');
     const origVolLabel = document.getElementById('origVolLabel');
     const origVolRow = document.getElementById('origVolRow');
+
     const progressBox = document.getElementById('progressBox');
     const progressStatus = document.getElementById('progressStatus');
     const progressPct = document.getElementById('progressPct');
@@ -638,20 +859,30 @@
       return Math.max(1, m * 60 + s);
     }
 
-    function updateTrimLabel() {
-      trimTimeText.textContent = fmtTime(getTargetMusicSec());
-    }
-    endMinInput.addEventListener('input', updateTrimLabel);
-    endSecInput.addEventListener('input', updateTrimLabel);
+    endMinInput.addEventListener('input', () => { trimTimeText.textContent = fmtTime(getTargetMusicSec()); });
+    endSecInput.addEventListener('input', () => { trimTimeText.textContent = fmtTime(getTargetMusicSec()); });
 
+    // Tabs switching
+    document.querySelectorAll('.music-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.music-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('pane-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'full' && !audiusLoadedOnce) {
+          searchAudius('good vibes summer pop');
+        }
+      });
+    });
+
+    // Video picker
     videoInput.addEventListener('change', () => {
       const f = videoInput.files && videoInput.files[0];
       if (!f) return;
       selectedVideoFile = f;
       uploadLabel.textContent = '✅ נבחר: ' + f.name;
       videoNameMeta.textContent = f.name + ' (' + (f.size / (1024 * 1024)).toFixed(1) + ' MB)';
-      const url = URL.createObjectURL(f);
-      inputVideoPreview.src = url;
+      inputVideoPreview.src = URL.createObjectURL(f);
       videoPreviewWrap.classList.add('active');
       renderBtn.disabled = false;
       resultCard.classList.remove('active');
@@ -665,28 +896,253 @@
       };
     });
 
-    // Track selection
-    document.querySelectorAll('.track-item').forEach((item) => {
-      item.addEventListener('click', (e) => {
-        if (e.target.closest('.preview-btn')) return;
-        document.querySelectorAll('.track-item').forEach((el) => el.classList.remove('selected'));
-        customAudioBox.classList.remove('selected');
-        item.classList.add('selected');
-        selectedTrack = item.dataset.track;
+    // Preview player
+    function stopPreview() {
+      if (previewAudioEl) {
+        try { previewAudioEl.pause(); previewAudioEl.currentTime = 0; } catch (_) {}
+        previewAudioEl = null;
+      }
+      activePreviewId = null;
+      document.querySelectorAll('.preview-btn').forEach((b) => {
+        b.classList.remove('playing');
+        b.textContent = b.id === 'bannerPreviewBtn' ? '▶️ השמע' : '▶️';
+      });
+    }
+
+    async function togglePreview(song) {
+      if (activePreviewId === song.id) {
+        stopPreview();
+        return;
+      }
+      stopPreview();
+      let srcUrl = song.url;
+      if (song.kind === 'file' && song.file) {
+        srcUrl = URL.createObjectURL(song.file);
+      }
+      if (!srcUrl) return;
+
+      activePreviewId = song.id;
+      updatePreviewButtonsUI();
+
+      const aud = new Audio(srcUrl);
+      previewAudioEl = aud;
+      aud.onended = () => stopPreview();
+      try {
+        await aud.play();
+      } catch (_) {
+        stopPreview();
+      }
+    }
+
+    function updatePreviewButtonsUI() {
+      document.querySelectorAll('.preview-btn[data-sid]').forEach((b) => {
+        const isPlaying = b.dataset.sid === activePreviewId;
+        b.classList.toggle('playing', isPlaying);
+        b.textContent = isPlaying ? '⏹️' : '▶️';
+      });
+      const bannerPlaying = selectedSong && selectedSong.id === activePreviewId;
+      bannerPreviewBtn.classList.toggle('playing', bannerPlaying);
+      bannerPreviewBtn.textContent = bannerPlaying ? '⏹️ עצור' : '▶️ השמע';
+    }
+
+    bannerPreviewBtn.addEventListener('click', () => {
+      if (selectedSong) togglePreview(selectedSong);
+    });
+
+    function selectSong(song) {
+      selectedSong = song;
+      selTitle.textContent = song.title;
+      selSub.textContent = song.artist + (song.kind === 'itunes_hook' ? ' • מיקס פזמון חלק עד 01:36' : ' • שיר מלא');
+      if (song.cover) {
+        selCoverWrap.innerHTML = `<img src="${song.cover}" alt="" style="width:100%;height:100%;border-radius:9px;object-fit:cover;" />`;
+      } else {
+        selCoverWrap.textContent = song.emoji || '🎵';
+      }
+      document.querySelectorAll('.song-card').forEach((c) => {
+        c.classList.toggle('selected', c.dataset.sid === song.id);
+      });
+      updatePreviewButtonsUI();
+    }
+
+    function createSongCard(song) {
+      const div = document.createElement('div');
+      div.className = 'song-card' + (selectedSong && selectedSong.id === song.id ? ' selected' : '');
+      div.dataset.sid = song.id;
+
+      const left = document.createElement('div');
+      left.className = 'song-left';
+
+      if (song.cover) {
+        const img = document.createElement('img');
+        img.className = 'song-art';
+        img.src = song.cover;
+        img.alt = '';
+        left.appendChild(img);
+      } else {
+        const em = document.createElement('div');
+        em.className = 'song-emoji-art';
+        em.textContent = song.emoji || '🎵';
+        left.appendChild(em);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'song-meta';
+      const t = document.createElement('div');
+      t.className = 'song-title';
+      t.textContent = song.title;
+      const a = document.createElement('div');
+      a.className = 'song-artist';
+      a.textContent = song.artist;
+      meta.appendChild(t);
+      meta.appendChild(a);
+
+      if (song.tag) {
+        const tag = document.createElement('span');
+        tag.className = 'song-tag' + (song.kind !== 'itunes_hook' ? ' full' : '');
+        tag.textContent = song.tag;
+        meta.appendChild(tag);
+      }
+      left.appendChild(meta);
+
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'preview-btn';
+      pBtn.dataset.sid = song.id;
+      pBtn.textContent = activePreviewId === song.id ? '⏹️' : '▶️';
+      pBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectSong(song);
+        togglePreview(song);
+      });
+
+      div.addEventListener('click', () => selectSong(song));
+      div.appendChild(left);
+      div.appendChild(pBtn);
+      return div;
+    }
+
+    // Render built-in studio songs
+    function renderStudioSongs() {
+      studioList.innerHTML = '';
+      STUDIO_SONGS.forEach((s) => studioList.appendChild(createSongCard(s)));
+    }
+    renderStudioSongs();
+
+    // --- TAB 1: Apple Music / iTunes Israel Search ---
+    async function searchItunesHits(query) {
+      const q = (query || '').trim();
+      if (!q) return;
+      hitsResultsList.innerHTML = '<div class="status-msg">מחפש שירים אמיתיים... 🎵</div>';
+      try {
+        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=IL&entity=song&limit=16`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const items = (data.results || []).filter((r) => r.previewUrl);
+        if (!items.length) {
+          hitsResultsList.innerHTML = '<div class="status-msg">לא נמצאו תוצאות, נסה שם זמר או שיר אחר.</div>';
+          return;
+        }
+        hitsResultsList.innerHTML = '';
+        items.forEach((item, idx) => {
+          const song = {
+            id: 'itunes_' + item.trackId,
+            kind: 'itunes_hook',
+            title: item.trackName,
+            artist: item.artistName,
+            url: item.previewUrl,
+            ext: '.m4a',
+            cover: (item.artworkUrl100 || '').replace('100x100bb', '200x200bb'),
+            tag: 'להיט מקורי • מיקס פזמון חלק עד 01:36'
+          };
+          hitsResultsList.appendChild(createSongCard(song));
+          // Auto-select first result if user hasn't picked anything custom yet on initial load? Keep studio default or select when clicked!
+        });
+      } catch (err) {
+        hitsResultsList.innerHTML = '<div class="status-msg">שגיאת חיבור בחיפוש. אפשר לבחור משירי האולפן בלשונית השנייה או מהטלפון.</div>';
+      }
+    }
+
+    hitsSearchBtn.addEventListener('click', () => searchItunesHits(hitsSearchInput.value));
+    hitsSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchItunesHits(hitsSearchInput.value);
+      }
+    });
+
+    document.querySelectorAll('#hitsChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#hitsChips .chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        hitsSearchInput.value = chip.dataset.q.replace(' שמח', '');
+        searchItunesHits(chip.dataset.q);
       });
     });
 
+    // Load initial Israeli feel-good hits right away!
+    searchItunesHits('עומר אדם');
+
+    // --- TAB 2: Audius Full-Length Streaming Search ---
+    let audiusLoadedOnce = false;
+    async function searchAudius(query) {
+      const q = (query || '').trim();
+      if (!q) return;
+      audiusLoadedOnce = true;
+      audiusResultsList.innerHTML = '<div class="status-msg">טוען שירים מלאים... 🌍</div>';
+      try {
+        const res = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=RiskScoreStudio`);
+        const data = await res.json();
+        const items = (data.data || []).filter((t) => t.duration >= 75 && t.is_streamable !== false).slice(0, 12);
+        if (!items.length) {
+          audiusResultsList.innerHTML = '<div class="status-msg">לא נמצאו שירים מלאים לחיפוש הזה, נסה מילה באנגלית כמו Party או Chill.</div>';
+          return;
+        }
+        audiusResultsList.innerHTML = '';
+        items.forEach((t) => {
+          const song = {
+            id: 'audius_' + t.id,
+            kind: 'url_full',
+            title: t.title,
+            artist: (t.user && t.user.name ? t.user.name : 'Artist') + ' (' + fmtTime(t.duration) + ')',
+            url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=RiskScoreStudio`,
+            ext: '.mp3',
+            cover: (t.artwork && (t.artwork['150x150'] || t.artwork['480x480'])) || '',
+            tag: 'שיר מלא באורך ' + fmtTime(t.duration)
+          };
+          audiusResultsList.appendChild(createSongCard(song));
+        });
+      } catch (err) {
+        audiusResultsList.innerHTML = '<div class="status-msg">שירות הסטרימינג לא זמין כרגע — שירי האולפן המלאים למעלה זמינים מיידית!</div>';
+      }
+    }
+
+    fullSearchBtn.addEventListener('click', () => searchAudius(fullSearchInput.value));
+    fullSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchAudius(fullSearchInput.value);
+      }
+    });
+
+    // --- TAB 3: Custom song or screen-recorded video from iPhone ---
     customAudioInput.addEventListener('change', () => {
       const f = customAudioInput.files && customAudioInput.files[0];
       if (!f) return;
       stopPreview();
-      customAudioFile = f;
-      selectedTrack = 'custom';
-      document.querySelectorAll('.track-item').forEach((el) => el.classList.remove('selected'));
-      customAudioBox.classList.add('selected');
-      customAudioName.textContent = '✅ נבחר: ' + f.name;
+      const ext = (f.name.match(/\.[a-zA-Z0-9]+$/) || ['.mp3'])[0].toLowerCase();
+      customAudioName.textContent = '✅ נבחר מהמכשיר: ' + f.name;
+      selectSong({
+        id: 'custom_' + Date.now(),
+        kind: 'file',
+        title: f.name,
+        artist: 'קובץ מהטלפון / גלריה',
+        file: f,
+        ext: ext,
+        emoji: '📱'
+      });
     });
 
+    // Audio mode & sliders
     modeMixBtn.addEventListener('click', () => {
       audioMode = 'mix';
       modeMixBtn.classList.add('active');
@@ -699,324 +1155,8 @@
       modeMixBtn.classList.remove('active');
       origVolRow.style.display = 'none';
     });
-
-    musicVolInput.addEventListener('input', () => {
-      musicVolLabel.textContent = musicVolInput.value + '%';
-    });
-    origVolInput.addEventListener('input', () => {
-      origVolLabel.textContent = origVolInput.value + '%';
-    });
-
-    // --- PROCEDURAL HQ STEREO MUSIC SYNTHESIZER ---
-    async function renderMusicBuffer(style, durationSec) {
-      const sampleRate = 44100;
-      const totalFrames = Math.ceil(durationSec * sampleRate);
-      const ctx = new OfflineAudioContext(2, totalFrames, sampleRate);
-
-      // Master bus + gentle compressor + fade-in / fade-out
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.ratio.value = 3.5;
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.001, 0);
-      master.gain.linearRampToValueAtTime(0.85, Math.min(1.2, durationSec * 0.2));
-      const fadeStart = Math.max(0, durationSec - 2.5);
-      master.gain.setValueAtTime(0.85, fadeStart);
-      master.gain.linearRampToValueAtTime(0.0001, durationSec);
-      comp.connect(master);
-      master.connect(ctx.destination);
-
-      // White noise buffer for snares / hi-hats
-      const noiseBuf = ctx.createBuffer(1, sampleRate * 0.3, sampleRate);
-      const nd = noiseBuf.getChannelData(0);
-      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-
-      const presets = {
-        upbeat: {
-          bpm: 124,
-          chords: [
-            [220.0, 261.63, 329.63], // Am
-            [174.61, 220.0, 261.63], // F
-            [261.63, 329.63, 392.0], // C
-            [196.0, 246.94, 293.66]  // G
-          ],
-          bass: [55.0, 43.65, 65.41, 49.0],
-          arp: [440, 523.25, 659.25, 523.25, 587.33, 523.25, 659.25, 783.99],
-          wave: 'sawtooth',
-          kickEvery: 1,
-          hatEvery: 0.5
-        },
-        chill: {
-          bpm: 92,
-          chords: [
-            [293.66, 349.23, 440.0, 523.25], // Dm7
-            [196.0, 246.94, 293.66, 349.23], // G7
-            [261.63, 329.63, 392.0, 493.88], // Cmaj7
-            [220.0, 261.63, 329.63, 392.0]   // Am7
-          ],
-          bass: [73.42, 49.0, 65.41, 55.0],
-          arp: [523.25, 493.88, 440.0, 392.0, 440.0, 523.25, 392.0, 329.63],
-          wave: 'triangle',
-          kickEvery: 2,
-          hatEvery: 0.5
-        },
-        epic: {
-          bpm: 108,
-          chords: [
-            [146.83, 220.0, 293.66, 349.23], // Dm
-            [116.54, 174.61, 233.08, 293.66], // Bb
-            [130.81, 196.0, 261.63, 329.63], // C
-            [110.0, 164.81, 220.0, 277.18]   // A
-          ],
-          bass: [36.71, 58.27, 65.41, 55.0],
-          arp: [293.66, 349.23, 440.0, 587.33, 440.0, 349.23, 523.25, 440.0],
-          wave: 'sawtooth',
-          kickEvery: 1,
-          hatEvery: 0.5
-        },
-        happy: {
-          bpm: 118,
-          chords: [
-            [261.63, 329.63, 392.0], // C
-            [196.0, 246.94, 392.0],  // G
-            [220.0, 261.63, 329.63], // Am
-            [174.61, 220.0, 349.23]  // F
-          ],
-          bass: [65.41, 49.0, 55.0, 43.65],
-          arp: [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 783.99, 1046.5],
-          wave: 'triangle',
-          kickEvery: 1,
-          hatEvery: 0.5
-        }
-      };
-
-      const p = presets[style] || presets.upbeat;
-      const beat = 60 / p.bpm;
-      const bar = beat * 4;
-
-      // Schedule bars
-      for (let t = 0, barIdx = 0; t < durationSec; t += bar, barIdx++) {
-        const chord = p.chords[barIdx % p.chords.length];
-        const bassFreq = p.bass[barIdx % p.bass.length];
-
-        // Warm stereo chord pad
-        chord.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const flt = ctx.createBiquadFilter();
-          const g = ctx.createGain();
-          const pan = ctx.createStereoPanner();
-          osc.type = p.wave;
-          osc.frequency.setValueAtTime(freq, t);
-          osc.detune.setValueAtTime((idx % 2 === 0 ? 5 : -5), t);
-          flt.type = 'lowpass';
-          flt.frequency.setValueAtTime(style === 'chill' ? 1100 : 1800, t);
-          pan.pan.setValueAtTime((idx - 1.5) * 0.25, t);
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.11, t + 0.12);
-          g.gain.setValueAtTime(0.09, Math.min(durationSec, t + bar - 0.1));
-          g.gain.linearRampToValueAtTime(0.001, Math.min(durationSec, t + bar));
-          osc.connect(flt);
-          flt.connect(g);
-          g.connect(pan);
-          pan.connect(comp);
-          osc.start(t);
-          osc.stop(Math.min(durationSec, t + bar));
-        });
-
-        // Driving bassline (8th or quarter notes)
-        for (let b = 0; b < 8; b++) {
-          const bt = t + b * (beat * 0.5);
-          if (bt >= durationSec) break;
-          if (style === 'chill' && b % 2 === 1) continue;
-          const bOsc = ctx.createOscillator();
-          const bFlt = ctx.createBiquadFilter();
-          const bG = ctx.createGain();
-          bOsc.type = 'sawtooth';
-          bOsc.frequency.setValueAtTime(bassFreq * (b === 6 ? 1.5 : 1), bt);
-          bFlt.type = 'lowpass';
-          bFlt.frequency.setValueAtTime(320, bt);
-          bFlt.frequency.exponentialRampToValueAtTime(110, bt + beat * 0.42);
-          bG.gain.setValueAtTime(0.26, bt);
-          bG.gain.exponentialRampToValueAtTime(0.005, bt + beat * 0.45);
-          bOsc.connect(bFlt);
-          bFlt.connect(bG);
-          bG.connect(comp);
-          bOsc.start(bt);
-          bOsc.stop(Math.min(durationSec, bt + beat * 0.46));
-        }
-
-        // Melodic pluck / arp (after bar 1 for dynamic intro, or gentle right away)
-        for (let a = 0; a < 8; a++) {
-          const at = t + a * (beat * 0.5);
-          if (at >= durationSec) break;
-          const note = p.arp[(a + barIdx * 2) % p.arp.length];
-          const aOsc = ctx.createOscillator();
-          const aG = ctx.createGain();
-          const aPan = ctx.createStereoPanner();
-          aOsc.type = 'sine';
-          aOsc.frequency.setValueAtTime(note, at);
-          aPan.pan.setValueAtTime(Math.sin(a * 1.3) * 0.45, at);
-          const peak = barIdx === 0 ? 0.06 : 0.13;
-          aG.gain.setValueAtTime(peak, at);
-          aG.gain.exponentialRampToValueAtTime(0.001, at + beat * 0.42);
-          aOsc.connect(aG);
-          aG.connect(aPan);
-          aPan.connect(comp);
-          aOsc.start(at);
-          aOsc.stop(Math.min(durationSec, at + beat * 0.44));
-        }
-
-        // Drums: Kick, Snare/Clap & Hi-Hats
-        for (let k = 0; k < 4; k += p.kickEvery) {
-          const kt = t + k * beat;
-          if (kt >= durationSec) break;
-          const kOsc = ctx.createOscillator();
-          const kG = ctx.createGain();
-          kOsc.type = 'sine';
-          kOsc.frequency.setValueAtTime(145, kt);
-          kOsc.frequency.exponentialRampToValueAtTime(42, kt + 0.13);
-          kG.gain.setValueAtTime(style === 'chill' ? 0.35 : 0.52, kt);
-          kG.gain.exponentialRampToValueAtTime(0.001, kt + 0.22);
-          kOsc.connect(kG);
-          kG.connect(comp);
-          kOsc.start(kt);
-          kOsc.stop(Math.min(durationSec, kt + 0.23));
-        }
-
-        // Snare on beats 2 and 4
-        [1, 3].forEach((sb) => {
-          const st = t + sb * beat;
-          if (st >= durationSec) return;
-          const nSrc = ctx.createBufferSource();
-          nSrc.buffer = noiseBuf;
-          const sFlt = ctx.createBiquadFilter();
-          sFlt.type = 'bandpass';
-          sFlt.frequency.setValueAtTime(1850, st);
-          const sG = ctx.createGain();
-          sG.gain.setValueAtTime(style === 'chill' ? 0.12 : 0.22, st);
-          sG.gain.exponentialRampToValueAtTime(0.001, st + 0.16);
-          nSrc.connect(sFlt);
-          sFlt.connect(sG);
-          sG.connect(comp);
-          nSrc.start(st);
-          nSrc.stop(Math.min(durationSec, st + 0.17));
-        });
-
-        // Hi-hats
-        for (let h = 0; h < 4; h += p.hatEvery) {
-          const ht = t + h * beat;
-          if (ht >= durationSec) break;
-          const hSrc = ctx.createBufferSource();
-          hSrc.buffer = noiseBuf;
-          const hFlt = ctx.createBiquadFilter();
-          hFlt.type = 'highpass';
-          hFlt.frequency.setValueAtTime(6800, ht);
-          const hG = ctx.createGain();
-          hG.gain.setValueAtTime(h % 1 === 0 ? 0.05 : 0.09, ht);
-          hG.gain.exponentialRampToValueAtTime(0.001, ht + 0.055);
-          hSrc.connect(hFlt);
-          hFlt.connect(hG);
-          hG.connect(comp);
-          hSrc.start(ht);
-          hSrc.stop(Math.min(durationSec, ht + 0.06));
-        }
-      }
-
-      return await ctx.startRendering();
-    }
-
-    function audioBufferToWavUint8(buffer) {
-      const numChannels = buffer.numberOfChannels;
-      const sampleRate = buffer.sampleRate;
-      const numFrames = buffer.length;
-      const bytesPerSample = 2;
-      const blockAlign = numChannels * bytesPerSample;
-      const dataSize = numFrames * blockAlign;
-      const out = new ArrayBuffer(44 + dataSize);
-      const view = new DataView(out);
-
-      const writeStr = (off, s) => {
-        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
-      };
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + dataSize, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, numChannels, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * blockAlign, true);
-      view.setUint16(32, blockAlign, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, dataSize, true);
-
-      const chans = [];
-      for (let c = 0; c < numChannels; c++) chans.push(buffer.getChannelData(c));
-
-      let offset = 44;
-      for (let i = 0; i < numFrames; i++) {
-        for (let c = 0; c < numChannels; c++) {
-          let s = Math.max(-1, Math.min(1, chans[c][i]));
-          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-          offset += 2;
-        }
-      }
-      return new Uint8Array(out);
-    }
-
-    function stopPreview() {
-      if (previewSource) {
-        try { previewSource.stop(); } catch (_) {}
-        previewSource = null;
-      }
-      if (previewAudioEl) {
-        try { previewAudioEl.pause(); previewAudioEl.currentTime = 0; } catch (_) {}
-        previewAudioEl = null;
-      }
-      if (activePreviewBtn) {
-        activePreviewBtn.classList.remove('playing');
-        activePreviewBtn.textContent = '▶️ דוגמה';
-        activePreviewBtn = null;
-      }
-    }
-
-    document.querySelectorAll('.preview-btn').forEach((btn) => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const style = btn.dataset.preview;
-        if (activePreviewBtn === btn) {
-          stopPreview();
-          return;
-        }
-        stopPreview();
-        btn.classList.add('playing');
-        btn.textContent = '⏹️ עצור';
-        activePreviewBtn = btn;
-
-        if (style === 'goodvibes') {
-          const aud = new Audio('./good-vibes-96s.m4a');
-          previewAudioEl = aud;
-          aud.onended = () => { if (activePreviewBtn === btn) stopPreview(); };
-          try { await aud.play(); } catch (_) { stopPreview(); }
-          return;
-        }
-
-        const buf = await renderMusicBuffer(style, 8);
-        if (activePreviewBtn !== btn) return;
-        if (!previewCtx) previewCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (previewCtx.state === 'suspended') await previewCtx.resume();
-        const src = previewCtx.createBufferSource();
-        src.buffer = buf;
-        src.connect(previewCtx.destination);
-        src.onended = () => {
-          if (activePreviewBtn === btn) stopPreview();
-        };
-        previewSource = src;
-        src.start();
-      });
-    });
+    musicVolInput.addEventListener('input', () => { musicVolLabel.textContent = musicVolInput.value + '%'; });
+    origVolInput.addEventListener('input', () => { origVolLabel.textContent = origVolInput.value + '%'; });
 
     function setProgress(text, pct) {
       progressBox.classList.add('active');
@@ -1039,7 +1179,7 @@
       });
       ffmpeg.on('progress', ({ progress }) => {
         if (progress > 0 && progress <= 1) {
-          setProgress('משלב את המוזיקה בסרטון...', 35 + progress * 60);
+          setProgress('משלב את השיר בסרטון...', 35 + progress * 60);
         }
       });
 
@@ -1060,7 +1200,7 @@
     }
 
     renderBtn.addEventListener('click', async () => {
-      if (!selectedVideoFile) return;
+      if (!selectedVideoFile || !selectedSong) return;
       stopPreview();
       errBox.style.display = 'none';
       resultCard.classList.remove('active');
@@ -1074,10 +1214,10 @@
         const inExt = extMatch ? extMatch[0].toLowerCase() : '.mp4';
         const inName = 'input_vid' + inExt;
 
-        setProgress('קורא את הסרטון מהגלריה...', 20);
+        setProgress('קורא את הסרטון מהגלריה...', 18);
         await ffmpeg.writeFile(inName, await fetchFile(selectedVideoFile));
 
-        // Probe input streams & exact duration
+        // Probe video streams & duration
         probeLogs = [];
         await ffmpeg.exec(['-i', inName]);
         const logText = probeLogs.join('\n');
@@ -1096,53 +1236,80 @@
         const finalVideoDur = trimVideo ? Math.min(dur, targetMusicLimit) : dur;
         const effectiveMusicDur = Math.min(finalVideoDur, targetMusicLimit);
 
-        setProgress('מייצר ומכין את ערוץ המוזיקה (עד ' + fmtTime(effectiveMusicDur) + ')...', 28);
-        let musicInputName = 'music.wav';
-        let loopMusic = false;
+        setProgress('מוריד ומכין את השיר (' + selectedSong.title + ')...', 28);
+        const musicInputName = 'song_in' + (selectedSong.ext || '.m4a');
 
-        if (selectedTrack === 'custom' && customAudioFile) {
-          const cExt = (customAudioFile.name.match(/\.[a-zA-Z0-9]+$/) || ['.mp3'])[0].toLowerCase();
-          musicInputName = 'custom_music' + cExt;
-          loopMusic = true;
-          await ffmpeg.writeFile(musicInputName, await fetchFile(customAudioFile));
-        } else if (selectedTrack === 'goodvibes') {
-          musicInputName = 'goodvibes.m4a';
-          loopMusic = effectiveMusicDur > 96;
-          await ffmpeg.writeFile(musicInputName, await fetchFile('./good-vibes-96s.m4a'));
+        if (selectedSong.kind === 'file' && selectedSong.file) {
+          await ffmpeg.writeFile(musicInputName, await fetchFile(selectedSong.file));
         } else {
-          const musicBuf = await renderMusicBuffer(selectedTrack, effectiveMusicDur);
-          const wavBytes = audioBufferToWavUint8(musicBuf);
-          await ffmpeg.writeFile('music.wav', wavBytes);
+          const resp = await fetch(selectedSong.url);
+          if (!resp.ok) throw new Error('לא הצלחנו להוריד את קובץ השיר (' + resp.status + ')');
+          const buf = new Uint8Array(await resp.arrayBuffer());
+          await ffmpeg.writeFile(musicInputName, buf);
+        }
+
+        // Probe music file duration so we know whether to DJ-crossfade or loop
+        probeLogs = [];
+        await ffmpeg.exec(['-i', musicInputName]);
+        const musicLog = probeLogs.join('\n');
+        let songDur = 30;
+        const sDurMatch = musicLog.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+        if (sDurMatch) {
+          songDur = parseInt(sDurMatch[1], 10) * 3600 + parseInt(sDurMatch[2], 10) * 60 + parseFloat(sDurMatch[3]);
         }
 
         const mVol = (parseInt(musicVolInput.value, 10) / 100).toFixed(2);
         const oVol = (parseInt(origVolInput.value, 10) / 100).toFixed(2);
-        const fadeOutStart = Math.max(0, effectiveMusicDur - 2.2).toFixed(2);
+        const fadeOutStart = Math.max(0, effectiveMusicDur - 2.4).toFixed(2);
 
-        // Build music filter chain: trim cleanly at effectiveMusicDur (e.g. 01:36) + smooth fade-out + pad to video end if needed
-        let musicChain = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${effectiveMusicDur.toFixed(2)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeOutStart}:d=2.2,volume=${mVol}`;
-        if (finalVideoDur > effectiveMusicDur + 0.05) {
-          musicChain += `,apad=whole_dur=${finalVideoDur.toFixed(2)}`;
+        let preChain = '';
+        let musicSourceLabel = '[1:a:0]';
+        let useStreamLoop = false;
+
+        // If song is shorter than effectiveMusicDur (e.g. 30s Apple Music hit chorus for 01:36), build seamless DJ crossfade!
+        if (songDur > 4 && songDur < effectiveMusicDur - 0.5) {
+          const cfDur = 1.6;
+          const stepLen = Math.max(3, songDur - cfDur);
+          const copies = Math.min(12, Math.max(2, Math.ceil(effectiveMusicDur / stepLen) + 1));
+          const splitLabels = [];
+          for (let i = 0; i < copies; i++) splitLabels.push(`[sc${i}]`);
+          preChain = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,asplit=${copies}${splitLabels.join('')};`;
+
+          let prev = '[sc0]';
+          for (let i = 1; i < copies; i++) {
+            const nextOut = `[scf${i}]`;
+            preChain += `${prev}[sc${i}]acrossfade=d=${cfDur}:c1=tri:c2=tri${nextOut};`;
+            prev = nextOut;
+          }
+          musicSourceLabel = prev;
         } else {
-          musicChain += `,atrim=0:${finalVideoDur.toFixed(2)}`;
+          musicSourceLabel = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,`;
         }
+
+        let musicTail = `atrim=0:${effectiveMusicDur.toFixed(2)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=2.4,volume=${mVol}`;
+        if (finalVideoDur > effectiveMusicDur + 0.05) {
+          musicTail += `,apad=whole_dur=${finalVideoDur.toFixed(2)}`;
+        } else {
+          musicTail += `,atrim=0:${finalVideoDur.toFixed(2)}`;
+        }
+
+        const fullMusicChain = preChain
+          ? `${preChain}${musicSourceLabel}${musicTail}`
+          : `${musicSourceLabel}${musicTail}`;
 
         let filterComplex = '';
         if (audioMode === 'mix' && hasOrigAudio) {
           filterComplex =
+            `${fullMusicChain}[ma];` +
             `[0:a:0]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${finalVideoDur.toFixed(2)},asetpts=PTS-STARTPTS,volume=${oVol}[oa];` +
-            `${musicChain}[ma];` +
             `[oa][ma]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]`;
         } else {
-          filterComplex = `${musicChain}[aout]`;
+          filterComplex = `${fullMusicChain}[aout]`;
         }
 
         const args = ['-i', inName];
-        if (loopMusic) {
-          args.push('-stream_loop', '-1', '-i', musicInputName);
-        } else {
-          args.push('-i', musicInputName);
-        }
+        if (useStreamLoop) args.push('-stream_loop', '-1');
+        args.push('-i', musicInputName);
 
         if (trimVideo) {
           args.push('-t', finalVideoDur.toFixed(2));
@@ -1154,7 +1321,6 @@
           '-map', '[aout]',
           '-c:v', 'copy'
         );
-        // Critical for iPhone HEVC (.mov -> .mp4) playback in iOS Photos & Safari
         if (isHevc) {
           args.push('-tag:v', 'hvc1');
         }
@@ -1165,7 +1331,7 @@
           'output.mp4'
         );
 
-        setProgress('משלב את המוזיקה בסרטון...', 40);
+        setProgress('משלב את השיר בסרטון...', 40);
         const exitCode = await ffmpeg.exec(args);
         if (exitCode !== 0) {
           throw new Error('שגיאה בעיבוד הסרטון (קוד ' + exitCode + ')');
@@ -1175,7 +1341,7 @@
         const data = await ffmpeg.readFile('output.mp4');
         const blob = new Blob([data.buffer], { type: 'video/mp4' });
         const baseName = selectedVideoFile.name.replace(/\.[^.]+$/, '');
-        const outFileName = baseName + '-music.mp4';
+        const outFileName = baseName + '-with-song.mp4';
         lastOutputFile = new File([blob], outFileName, { type: 'video/mp4' });
 
         if (lastOutputUrl) URL.revokeObjectURL(lastOutputUrl);
@@ -1185,7 +1351,6 @@
         downloadLink.href = lastOutputUrl;
         downloadLink.download = outFileName;
 
-        // Clean up virtual FS to free RAM on phone
         try { await ffmpeg.deleteFile(inName); } catch (_) {}
         try { await ffmpeg.deleteFile(musicInputName); } catch (_) {}
         try { await ffmpeg.deleteFile('output.mp4'); } catch (_) {}
@@ -1210,14 +1375,13 @@
         try {
           await navigator.share({
             files: [lastOutputFile],
-            title: 'סרטון עם מוזיקה'
+            title: 'סרטון עם שיר'
           });
           return;
         } catch (e) {
           if (e && e.name === 'AbortError') return;
         }
       }
-      // Fallback: trigger direct download
       downloadLink.click();
     });
   </script>
