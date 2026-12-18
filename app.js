@@ -117,7 +117,10 @@ let ui = {
   cloudHydrated: false,
   seenChatIds: null,
   seenPendingUids: null,
+  seenH2HKeys: null,
   unreadChatCount: 0,
+  inboxOpen: false,
+  inboxFilter: 'all', // 'all' | 'bets' | 'chat' | 'social'
   confirmRemoveUid: null,
   adminSubTab: 'approvals', // 'approvals' | 'bankroll' | 'bailouts' | 'matches' | 'sync'
   parlayLegs: [],
@@ -170,6 +173,329 @@ function markWinNotified(betId) {
   const s = getNotifiedWinSet();
   s.add(betId);
   try { localStorage.setItem(NOTIFIED_WINS_KEY, JSON.stringify(Array.from(s).slice(-200))); } catch (e) {}
+}
+
+// ─── Per-User Dynamic Notification Inbox (Local + Service Worker Offline Sync) ───
+const RS_INBOX_DB_NAME = 'riskscore_inbox_db';
+const RS_INBOX_DB_STORE = 'pending_pushes';
+
+function inferInboxCategory(tag, title) {
+  const s = (String(tag || '') + ' ' + String(title || '')).toLowerCase();
+  if (s.includes('chat_')) return 'chat';
+  if (s.includes('h2h_') || s.includes('אתגר')) return 'h2h';
+  if (s.includes('trn_') || s.includes('טורניר')) return 'tournament';
+  if (s.includes('pending_') || s.includes('להצטרף')) return 'admin';
+  if (s.includes('win_') || s.includes('זכית')) return 'win';
+  if (s.includes('co_') || s.includes('cashout') || s.includes('לצאת')) return 'cashout';
+  if (s.includes('red') || s.includes('r_') || s.includes('אדום')) return 'red';
+  if (s.includes('g_') || s.includes('goal') || s.includes('גול') || s.includes('prop_') || s.includes('scorer') || s.includes('shots') || s.includes('nearwin') || s.includes('oneaway') || s.includes('parlay_near')) return 'goal';
+  if (s.includes('bet_') || s.includes('הימור נשלח')) return 'bet';
+  if (s.includes('pre45') || s.includes('שריקת')) return 'reminder';
+  return 'system';
+}
+
+function inferInboxTargetTab(category) {
+  if (category === 'chat') return 'chat';
+  if (category === 'goal' || category === 'red' || category === 'cashout') return 'live';
+  if (category === 'win' || category === 'bet') return 'portfolio';
+  if (category === 'tournament') return 'tournament';
+  if (category === 'admin') return 'admin';
+  if (category === 'h2h' || category === 'reminder') return 'dashboard';
+  return 'dashboard';
+}
+
+function getInboxStorageKey(uid) {
+  const cleanUid = String(uid || (ui.currentUser && ui.currentUser.uid) || '').trim();
+  if (!cleanUid) return '';
+  return `rs_inbox_v1_${LEAGUE_ID}_${cleanUid}`;
+}
+
+function getUserInbox(uid) {
+  const key = getInboxStorageKey(uid);
+  if (!key) return [];
+  try {
+    const raw = localStorage.getItem(key);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function getUnreadInboxCount(uid) {
+  return getUserInbox(uid).reduce((acc, it) => acc + (it && !it.read ? 1 : 0), 0);
+}
+
+function updateAppBadgeCount(count) {
+  try {
+    const n = Math.max(0, Number(count) || 0);
+    if (typeof navigator !== 'undefined') {
+      if (n > 0 && typeof navigator.setAppBadge === 'function') {
+        navigator.setAppBadge(n).catch(() => {});
+      } else if (n === 0 && typeof navigator.clearAppBadge === 'function') {
+        navigator.clearAppBadge().catch(() => {});
+      }
+    }
+  } catch (e) {}
+}
+
+function syncInboxBadgeDom() {
+  try {
+    const uid = ui.currentUser && ui.currentUser.uid;
+    if (!uid) return;
+    const unread = getUnreadInboxCount(uid);
+    updateAppBadgeCount(unread);
+    const badgeEl = document.getElementById('inbox-header-badge');
+    const btnEl = document.getElementById('inbox-header-btn');
+    if (badgeEl) {
+      if (unread > 0) {
+        badgeEl.textContent = '+' + (unread > 99 ? '99' : unread);
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.textContent = '';
+        badgeEl.classList.add('hidden');
+      }
+    }
+    if (btnEl) {
+      btnEl.classList.toggle('inbox-btn-has-unread', unread > 0);
+    }
+    const adminExtras = isAdminUser()
+      ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length)
+      : 0;
+    const total = unread + adminExtras;
+    document.title = total > 0 ? `(+${total}) RiskScore` : 'RiskScore';
+  } catch (e) {}
+}
+
+function saveUserInbox(uid, items) {
+  const key = getInboxStorageKey(uid);
+  if (!key) return;
+  const trimmed = Array.isArray(items) ? items.slice(0, 80) : [];
+  try { localStorage.setItem(key, JSON.stringify(trimmed)); } catch (e) {}
+  syncInboxBadgeDom();
+}
+
+function isUserTypingInInput() {
+  try {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = (el.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  } catch (e) {
+    return false;
+  }
+}
+
+function addInboxNotification(opts) {
+  if (!opts || (!opts.title && !opts.body)) return null;
+  const uid = String(opts.uid || (ui.currentUser && ui.currentUser.uid) || '').trim();
+  if (!uid) return null;
+  const items = getUserInbox(uid);
+  const tag = String(opts.tag || '').trim();
+  if (tag && items.some(it => it && it.tag === tag)) {
+    return null;
+  }
+  const category = String(opts.category || inferInboxCategory(tag, opts.title));
+  const targetTab = String(opts.targetTab || inferInboxTargetTab(category));
+  const item = {
+    id: opts.id || tag || ('inb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    uid,
+    title: String(opts.title || 'התראה חדשה'),
+    body: String(opts.body || ''),
+    tag,
+    category,
+    targetTab,
+    createdAt: opts.createdAt || new Date().toISOString(),
+    read: Boolean(opts.read),
+    fromPush: Boolean(opts.fromPush)
+  };
+  items.unshift(item);
+  saveUserInbox(uid, items);
+  if (!opts.skipRender && typeof render === 'function') {
+    if (ui.inboxOpen || !isUserTypingInInput()) {
+      render();
+    } else {
+      syncInboxBadgeDom();
+    }
+  }
+  return item;
+}
+
+function markInboxItemRead(itemId, navigate = true) {
+  const uid = ui.currentUser && ui.currentUser.uid;
+  if (!uid) return;
+  const items = getUserInbox(uid);
+  let targetTab = '';
+  let changed = false;
+  items.forEach(it => {
+    if (it && it.id === itemId) {
+      if (!it.read) { it.read = true; changed = true; }
+      targetTab = it.targetTab || inferInboxTargetTab(it.category);
+    }
+  });
+  if (changed) saveUserInbox(uid, items);
+  if (navigate && targetTab) {
+    ui.inboxOpen = false;
+    ui.sidebarOpen = false;
+    if (targetTab === 'chat') ui.unreadChatCount = 0;
+    ui.tab = targetTab;
+    playTone('click');
+    render();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  } else {
+    render();
+  }
+}
+
+function markAllInboxRead() {
+  const uid = ui.currentUser && ui.currentUser.uid;
+  if (!uid) return;
+  const items = getUserInbox(uid).map(it => ({ ...it, read: true }));
+  ui.unreadChatCount = 0;
+  saveUserInbox(uid, items);
+  playTone('click');
+  render();
+}
+
+function clearReadInboxItems() {
+  const uid = ui.currentUser && ui.currentUser.uid;
+  if (!uid) return;
+  const remaining = getUserInbox(uid).filter(it => it && !it.read);
+  saveUserInbox(uid, remaining);
+  playTone('click');
+  render();
+}
+
+function clearAllInboxItems() {
+  const uid = ui.currentUser && ui.currentUser.uid;
+  if (!uid) return;
+  ui.unreadChatCount = 0;
+  saveUserInbox(uid, []);
+  playTone('click');
+  render();
+}
+
+function sendPushToUsers(targetUids, title, body, tag, category = 'system', targetTab = 'dashboard') {
+  try {
+    const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
+    const uids = Array.isArray(targetUids) ? targetUids.map(String).filter(Boolean) : [];
+    if (!workerUrl || !uids.length || !body) return;
+    fetch(`${workerUrl}/api/push/notify-users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetUids: uids, title, body, tag, category, targetTab })
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+function openSwInboxDbClient() {
+  return new Promise((resolve, reject) => {
+    try {
+      if (typeof indexedDB === 'undefined') return reject(new Error('no_idb'));
+      const req = indexedDB.open(RS_INBOX_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(RS_INBOX_DB_STORE)) {
+          db.createObjectStore(RS_INBOX_DB_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+let swDrainInFlight = false;
+async function drainSwPendingPushes() {
+  const myUid = ui.currentUser && ui.currentUser.uid;
+  if (!myUid || swDrainInFlight) return;
+  swDrainInFlight = true;
+  try {
+    const db = await openSwInboxDbClient();
+    const allRows = await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(RS_INBOX_DB_STORE, 'readonly');
+        const req = tx.objectStore(RS_INBOX_DB_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      } catch (e) {
+        resolve([]);
+      }
+    });
+    const toImport = allRows
+      .filter(r => r && (!r.uid || String(r.uid) === String(myUid)))
+      .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+    let imported = 0;
+    const deleteIds = [];
+    toImport.forEach(r => {
+      deleteIds.push(r.id);
+      const added = addInboxNotification({
+        id: r.id,
+        uid: myUid,
+        title: r.title,
+        body: r.body,
+        tag: r.tag || r.id,
+        category: r.category,
+        targetTab: r.targetTab,
+        createdAt: r.createdAt,
+        fromPush: true,
+        skipRender: true
+      });
+      if (added) imported++;
+    });
+
+    if (deleteIds.length) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(RS_INBOX_DB_STORE, 'readwrite');
+          const store = tx.objectStore(RS_INBOX_DB_STORE);
+          deleteIds.forEach(id => store.delete(id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+    db.close();
+    syncInboxBadgeDom();
+    if (imported > 0 && typeof render === 'function' && (ui.inboxOpen || !isUserTypingInInput())) {
+      render();
+    }
+  } catch (e) {
+  } finally {
+    swDrainInFlight = false;
+  }
+}
+
+// Listen for real-time pushes from Service Worker & return-from-background sync
+if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener('message', (ev) => {
+    const msg = ev && ev.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'RS_PUSH_RECEIVED' && msg.item) {
+      const myUid = ui.currentUser && ui.currentUser.uid;
+      if (myUid && (!msg.item.uid || String(msg.item.uid) === String(myUid))) {
+        addInboxNotification({ ...msg.item, uid: myUid, fromPush: true });
+        drainSwPendingPushes();
+      }
+    } else if (msg.type === 'RS_OPEN_INBOX') {
+      ui.inboxOpen = true;
+      drainSwPendingPushes();
+      if (typeof render === 'function') render();
+    }
+  });
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      drainSwPendingPushes();
+    }
+  });
 }
 
 function sanitizeForFirestore(obj) {
@@ -264,64 +590,177 @@ function hydrateCloudState(data) {
     tournament: data.tournament || null
   };
 
-  // Detect new chat messages & new pending join requests after initial hydration
+  // Detect new chat messages, H2H challenges, wins & pending join requests (per-user dynamic Inbox)
   const curChatIds = new Set(state.chatMessages.map(c => c.id));
   const curPending = state.members.filter(m => m.status === 'pending');
   const curPendingUids = new Set(curPending.map(m => m.uid));
+  const curH2HKeys = new Set((state.h2hChallenges || []).map(c => `${c.id}_${c.status}_${c.lastProposerUid || ''}_${c.stake || 0}`));
 
-  if (prevReady && myUid) {
-    if (prevMatchesMap) checkLiveGoalAndBetNotifications(prevMatchesMap);
+  if (myUid) {
+    if (prevReady && prevMatchesMap) checkLiveGoalAndBetNotifications(prevMatchesMap);
+
+    // Wins (even if settled while app was closed, up to 48h ago, deduplicated permanently)
     state.bets.forEach(b => {
       if (b.uid === myUid && b.settled && (b.payout || 0) > 0 && b.settledAt && !hasWinBeenNotified(b.id)) {
         const ageMs = Date.now() - new Date(b.settledAt).getTime();
         markWinNotified(b.id);
-        if (ageMs >= 0 && ageMs < 120000) {
-          sendPersonalNotification('🏆 זכית בסכום הסופי!', `נכנסו ${fmtMoney(b.payout)} לקופה שלך!`, 'win_' + b.id);
+        if (ageMs >= 0 && ageMs < 48 * 3600 * 1000) {
+          sendPersonalNotification(
+            '🏆 זכית בסכום הסופי!',
+            `נכנסו ${fmtMoney(b.payout)} לקופה שלך!`,
+            'win_' + b.id,
+            { category: 'win', targetTab: 'portfolio', createdAt: b.settledAt }
+          );
         }
       }
     });
-  }
-  if (prevReady && ui.seenChatIds) {
-    const newMsgs = state.chatMessages.filter(c => !ui.seenChatIds.has(c.id) && c.uid !== myUid);
-    if (newMsgs.length > 0) {
-      const myMember = state.members.find(m => m.uid === myUid) || null;
-      const last = newMsgs[newMsgs.length - 1];
-      const sender = state.members.find(m => m.uid === last.uid);
-      const senderName = sender ? sender.name : 'חבר ליגה';
-      const mentionedMe = newMsgs.some(m => isChatMessageMentioningMe(m, myMember));
-      const mode = ui.chatMuteMode || 'all';
-      const shouldAlert = mode === 'all' || (mode === 'mentions' && mentionedMe);
 
-      if (ui.tab !== 'chat') {
-        ui.unreadChatCount = (ui.unreadChatCount || 0) + newMsgs.length;
-      }
-      if (shouldAlert) {
-        playTone('chat');
-        if (ui.tab !== 'chat') {
-          showToast(`${mentionedMe ? '📣 תיוג בצ׳אט' : '💬 ' + senderName}: ${String(last.text || '').slice(0, 45)}`, 'gold');
+    // Missed chat messages while app was closed (first hydration for this user)
+    const chatSeenTsKey = `rs_last_chat_seen_ts_${LEAGUE_ID}_${myUid}`;
+    const myMember = state.members.find(m => m.uid === myUid) || null;
+    const mode = ui.chatMuteMode || 'all';
+    if (!prevReady) {
+      let lastSeenTs = 0;
+      try { lastSeenTs = Number(localStorage.getItem(chatSeenTsKey) || 0) || 0; } catch (e) {}
+      if (lastSeenTs > 0 && ui.tab !== 'chat' && mode !== 'none') {
+        const missed = state.chatMessages.filter(c => {
+          if (!c || c.uid === myUid) return false;
+          const ts = new Date(c.createdAt || 0).getTime();
+          if (!ts || ts <= lastSeenTs) return false;
+          if (mode === 'mentions' && !isChatMessageMentioningMe(c, myMember)) return false;
+          return true;
+        });
+        missed.slice(-15).forEach(m => {
+          const sender = state.members.find(u => u.uid === m.uid);
+          const senderName = sender ? sender.name : 'חבר ליגה';
+          const mentionedMe = isChatMessageMentioningMe(m, myMember);
+          addInboxNotification({
+            uid: myUid,
+            title: mentionedMe ? `📣 ${senderName} תייג אותך בצ׳אט!` : `💬 ${senderName} בצ׳אט`,
+            body: String(m.text || '').slice(0, 120),
+            tag: 'chat_' + m.id,
+            category: 'chat',
+            targetTab: 'chat',
+            createdAt: m.createdAt,
+            skipRender: true
+          });
+        });
+        if (missed.length > 0) {
+          ui.unreadChatCount = (ui.unreadChatCount || 0) + missed.length;
         }
-        sendPersonalNotification(
-          mentionedMe ? `📣 ${senderName} תייג אותך בצ׳אט!` : `💬 ${senderName} שלח הודעה בצ׳אט`,
-          String(last.text || '').slice(0, 90),
-          'chat_' + last.id
-        );
       }
+      try { localStorage.setItem(chatSeenTsKey, String(Date.now())); } catch (e) {}
+    } else if (ui.seenChatIds) {
+      const newMsgs = state.chatMessages.filter(c => !ui.seenChatIds.has(c.id) && c.uid !== myUid);
+      if (newMsgs.length > 0) {
+        let alertedAny = false;
+        if (ui.tab !== 'chat') {
+          ui.unreadChatCount = (ui.unreadChatCount || 0) + newMsgs.length;
+        }
+        newMsgs.forEach(msg => {
+          const sender = state.members.find(m => m.uid === msg.uid);
+          const senderName = sender ? sender.name : 'חבר ליגה';
+          const mentionedMe = isChatMessageMentioningMe(msg, myMember);
+          const shouldAlert = mode === 'all' || (mode === 'mentions' && mentionedMe);
+          if (shouldAlert && ui.tab !== 'chat') {
+            alertedAny = true;
+            sendPersonalNotification(
+              mentionedMe ? `📣 ${senderName} תייג אותך בצ׳אט!` : `💬 ${senderName} שלח הודעה בצ׳אט`,
+              String(msg.text || '').slice(0, 120),
+              'chat_' + msg.id,
+              { category: 'chat', targetTab: 'chat', createdAt: msg.createdAt }
+            );
+          }
+        });
+        if (alertedAny) playTone('chat');
+      }
+      try { localStorage.setItem(chatSeenTsKey, String(Date.now())); } catch (e) {}
+    }
+
+    // Dynamic H2H challenge updates for this user (pending turn / accepted / settled)
+    if (prevReady && ui.seenH2HKeys) {
+      (state.h2hChallenges || []).forEach(c => {
+        if (!c || (c.challengerUid !== myUid && c.opponentUid !== myUid)) return;
+        const key = `${c.id}_${c.status}_${c.lastProposerUid || ''}_${c.stake || 0}`;
+        if (ui.seenH2HKeys.has(key)) return;
+        const match = state.matches.find(m => m.id === c.matchId);
+        const matchLabel = match ? `${match.home} - ${match.away}` : 'משחק בליגה';
+        const otherUid = c.challengerUid === myUid ? c.opponentUid : c.challengerUid;
+        const other = state.members.find(m => m.uid === otherUid);
+        const otherName = other ? other.name : 'חבר ליגה';
+        if (c.status === 'pending' && c.lastProposerUid !== myUid) {
+          playTone('chat');
+          sendPersonalNotification(
+            `⚔️ אתגר ראש בראש מ-${otherName}!`,
+            `${matchLabel} • הצעה על ${fmtMoney(c.stake)}${c.note ? ` ("${c.note}")` : ''}`,
+            'h2h_p_' + key,
+            { category: 'h2h', targetTab: 'dashboard' }
+          );
+        } else if (c.status === 'accepted' && c.lastProposerUid === myUid) {
+          playTone('win');
+          sendPersonalNotification(
+            `🤝 ${otherName} אישר את האתגר!`,
+            `${matchLabel} • קופה נעולה על ${fmtMoney(c.pot)}`,
+            'h2h_a_' + c.id,
+            { category: 'h2h', targetTab: 'dashboard' }
+          );
+        } else if (c.status === 'settled') {
+          const won = c.winnerUid === myUid;
+          const draw = c.winnerUid === 'draw_refund';
+          sendPersonalNotification(
+            won ? `🏆 ניצחת באתגר נגד ${otherName}!` : (draw ? `🤝 תיקו באתגר נגד ${otherName}` : `⚔️ הפסדת באתגר נגד ${otherName}`),
+            won ? `זכית בקופה של ${fmtMoney(c.pot)} (${matchLabel})` : (draw ? `${fmtMoney(c.stake)} הוחזרו לקופה (${matchLabel})` : `${matchLabel}`),
+            'h2h_s_' + c.id,
+            { category: won ? 'win' : 'h2h', targetTab: 'dashboard' }
+          );
+        }
+      });
+    } else if (!prevReady) {
+      // On initial open, surface any active H2H challenges currently waiting on this user's response
+      (state.h2hChallenges || []).forEach(c => {
+        if (!c || c.status !== 'pending' || c.lastProposerUid === myUid) return;
+        if (c.challengerUid !== myUid && c.opponentUid !== myUid) return;
+        const match = state.matches.find(m => m.id === c.matchId);
+        if (match && (isMatchStarted(match) || match.status === 'finished')) return;
+        const otherUid = c.challengerUid === myUid ? c.opponentUid : c.challengerUid;
+        const other = state.members.find(m => m.uid === otherUid);
+        const matchLabel = match ? `${match.home} - ${match.away}` : 'משחק בליגה';
+        addInboxNotification({
+          uid: myUid,
+          title: `⚔️ ממתין לתגובתך: אתגר מ-${other ? other.name : 'חבר ליגה'}`,
+          body: `${matchLabel} • ${fmtMoney(c.stake)}`,
+          tag: `h2h_p_${c.id}_${c.status}_${c.lastProposerUid || ''}_${c.stake || 0}`,
+          category: 'h2h',
+          targetTab: 'dashboard',
+          createdAt: c.createdAt,
+          skipRender: true
+        });
+      });
     }
   }
+
   if (prevReady && ui.seenPendingUids && isAdminUser()) {
     const newPending = curPending.filter(m => !ui.seenPendingUids.has(m.uid));
     if (newPending.length > 0) {
       playTone('join');
-      showToast(`🔔 ${newPending[0].name} ביקש להצטרף לליגה!`, 'green');
+      newPending.forEach(p => {
+        addInboxNotification({
+          title: '🙋 בקשת הצטרפות לליגה',
+          body: `${p.name} (${p.email || ''}) ביקש להצטרף לליגה וממתין לאישור.`,
+          tag: 'pending_' + p.uid,
+          category: 'admin',
+          targetTab: 'admin'
+        });
+      });
     }
   }
   if (prevReady && state.tournament && state.tournament.id && state.tournament.id !== ui.seenTournamentId) {
     playTone('win');
-    showToast(`🏆 טורניר חדש נפתח בליגה: ${state.tournament.title || 'טורניר'}!`, 'gold');
     sendPersonalNotification(
       '🏆 טורניר חדש נפתח בליגה!',
       `${state.tournament.title || 'טורניר חדש'} — היכנסו עכשיו להירשם!`,
-      'trn_' + state.tournament.id
+      'trn_' + state.tournament.id,
+      { category: 'tournament', targetTab: 'tournament' }
     );
   }
   if (state.tournament && state.tournament.id) {
@@ -330,10 +769,14 @@ function hydrateCloudState(data) {
 
   ui.seenChatIds = curChatIds;
   ui.seenPendingUids = curPendingUids;
+  ui.seenH2HKeys = curH2HKeys;
   saveLocalCache();
-  if (myUid && ui.notificationsOn && !ui.webPushAutoSubscribed && typeof subscribeToWebPush === 'function') {
-    ui.webPushAutoSubscribed = true;
-    subscribeToWebPush(false);
+  if (myUid) {
+    drainSwPendingPushes();
+    if (ui.notificationsOn && !ui.webPushAutoSubscribed && typeof subscribeToWebPush === 'function') {
+      ui.webPushAutoSubscribed = true;
+      subscribeToWebPush(false);
+    }
   }
   checkUpcomingMatchReminders();
   autoAdvanceTournamentIfReady();
@@ -781,11 +1224,11 @@ function checkUpcomingMatchReminders() {
       reminded[m.id] = now;
       changed = true;
       playTone('chat');
-      showToast(`⏰ עוד ${mins} דק׳ לפתיחה: ${m.home} — ${m.away}`, 'gold');
       sendPersonalNotification(
         `⏰ עוד ${mins} דקות לשריקת הפתיחה!`,
         `${m.home} נגד ${m.away} — מהרו לשלוח סימון לפני שהמשחק ננעל!`,
-        'rs_pre45_' + m.id
+        'rs_pre45_' + m.id,
+        { category: 'reminder', targetTab: 'dashboard' }
       );
     }
   });
@@ -1331,6 +1774,9 @@ function handleLocalPreviewLogin(asAdmin = false) {
   };
   try { localStorage.setItem(AUTH_LOCAL_KEY, JSON.stringify(ui.currentUser)); } catch (e) {}
   ensureUserRecord(ui.currentUser);
+  ui.inboxOpen = false;
+  ui.unreadChatCount = 0;
+  drainSwPendingPushes();
   playTone('click');
   render();
 }
@@ -1350,6 +1796,8 @@ function handleQuickResumeLogin() {
           isLocal: false,
           isRemembered: true
         };
+        ui.inboxOpen = false;
+        drainSwPendingPushes();
         if (firebaseReady) {
           ui.syncMode = 'cloud';
           subscribeCloudLeague();
@@ -1372,6 +1820,10 @@ function handleLogout() {
   }
   ui.currentUser = null;
   ui.tab = 'dashboard';
+  ui.inboxOpen = false;
+  ui.unreadChatCount = 0;
+  ui.seenH2HKeys = null;
+  updateAppBadgeCount(0);
   render();
 }
 
@@ -1402,7 +1854,7 @@ function syncBodyScrollLock() {
   try {
     const modalRoot = document.getElementById('modal-root');
     const hasModal = Boolean(modalRoot && modalRoot.children && modalRoot.children.length > 0);
-    const shouldLock = hasModal || Boolean(ui && (ui.sidebarOpen || ui.leagueModalOpen || ui.confirmRemoveUid));
+    const shouldLock = hasModal || Boolean(ui && (ui.sidebarOpen || ui.inboxOpen || ui.leagueModalOpen || ui.confirmRemoveUid));
     document.body.classList.toggle('modal-open', shouldLock);
   } catch (e) {}
 }
@@ -2600,6 +3052,14 @@ function submitH2HChallenge() {
   if (!Array.isArray(state.h2hChallenges)) state.h2hChallenges = [];
   state.h2hChallenges.unshift(ch);
   saveCloudPatch({ h2hMap: { [ch.id]: ch } });
+  sendPushToUsers(
+    [opponent.uid],
+    `⚔️ אתגר ראש בראש מ-${member.name}!`,
+    `${match.home} - ${match.away} • ${fmtMoney(stake)}${note ? ` ("${note}")` : ''}`,
+    `h2h_p_${ch.id}_pending_${member.uid}_${stake}`,
+    'h2h',
+    'dashboard'
+  );
   closeBetModal();
   playTone('bet');
   showToast(`⚔️ האתגר נשלח ל-${opponent.name} על ${fmtMoney(stake)}!`, 'green');
@@ -2651,6 +3111,15 @@ function counterH2HChallenge(chId) {
   if (!Array.isArray(ch.negotiationHistory)) ch.negotiationHistory = [];
   ch.negotiationHistory.push({ uid: member.uid, stake: newStake, note: 'הצעה נגדית', at: new Date().toISOString() });
   saveCloudPatch({ h2hMap: { [ch.id]: ch } });
+  const targetUid = member.uid === ch.challengerUid ? ch.opponentUid : ch.challengerUid;
+  sendPushToUsers(
+    [targetUid],
+    `⚔️ הצעה נגדית מ-${member.name}!`,
+    `${match.home} - ${match.away} • הציע ${fmtMoney(newStake)}`,
+    `h2h_p_${ch.id}_pending_${member.uid}_${newStake}`,
+    'h2h',
+    'dashboard'
+  );
   playTone('click');
   showToast(`💬 שלחת הצעה נגדית: ${fmtMoney(newStake)}`, 'green');
   render();
@@ -2711,6 +3180,15 @@ function acceptH2HChallenge(chId) {
     membersMap: { [challenger.uid]: challenger, [opponent.uid]: opponent },
     ledgerMap: { [l1.id]: l1, [l2.id]: l2 }
   });
+  const otherUid = member.uid === ch.challengerUid ? ch.opponentUid : ch.challengerUid;
+  sendPushToUsers(
+    [otherUid],
+    `🤝 ${member.name} אישר את האתגר!`,
+    `${match.home} - ${match.away} • קופה נעולה על ${fmtMoney(ch.pot)}`,
+    `h2h_a_${ch.id}`,
+    'h2h',
+    'dashboard'
+  );
   playTone('bet');
   showToast(`🤝 האתגר אושר! קופה נעולה על ${fmtMoney(ch.pot)}`, 'green');
   render();
@@ -3737,6 +4215,10 @@ window.addEventListener('keydown', (e) => {
   const modalRoot = document.getElementById('modal-root');
   if (modalRoot && modalRoot.children && modalRoot.children.length > 0) {
     closeBetModal();
+    return;
+  }
+  if (ui && ui.inboxOpen && typeof window.__closeInbox === 'function') {
+    window.__closeInbox();
     return;
   }
   if (ui && ui.leagueModalOpen && typeof window.__closeLeagueModal === 'function') {

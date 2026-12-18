@@ -520,9 +520,26 @@ aside {
   100% { box-shadow: 0 0 0 0 rgba(0, 231, 1, 0); }
 }
 
+/* Dynamic Notification Inbox Button & Drawer */
+@keyframes inboxUnreadGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 231, 1, 0.35); }
+  50% { box-shadow: 0 0 0 5px rgba(0, 231, 1, 0); }
+}
+.inbox-btn-has-unread {
+  animation: inboxUnreadGlow 2.2s ease-in-out infinite;
+  background: linear-gradient(180deg, #132A38 0%, #0F212E 100%);
+}
+@keyframes inboxSlideIn {
+  from { opacity: 0; transform: translateX(-22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.inbox-drawer {
+  animation: inboxSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Accessibility: Respect reduced motion across macOS, Windows, iOS & Android */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .rs-ticker-track, .rs-live-dot, .toast-enter { animation: none !important; }
+  .rs-ticker-track, .rs-live-dot, .toast-enter, .inbox-btn-has-unread, .inbox-drawer { animation: none !important; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

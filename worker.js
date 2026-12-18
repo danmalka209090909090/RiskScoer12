@@ -1150,6 +1150,9 @@ export default {
           if (mode === 'none') return;
           if (mode === 'mentions' && !isMentioned) return;
           const res = await sendWebPush(rec.subscription, {
+            uid: String(rec.uid || ''),
+            category: 'chat',
+            targetTab: 'chat',
             title: isMentioned ? `📣 ${senderName} תייג אותך בצ׳אט!` : `💬 ${senderName} בצ׳אט`,
             body: text,
             tag: `chat_${msgId}`,
@@ -1172,6 +1175,8 @@ export default {
         const title = String(body && body.title || 'RiskScore').slice(0, 100);
         const msgBody = String(body && body.body || '').slice(0, 160);
         const tag = String(body && body.tag || ('rs_u_' + Date.now()));
+        const category = String(body && body.category || 'system').slice(0, 24);
+        const targetTab = String(body && body.targetTab || '').slice(0, 24);
         if (!targetUids.length || !msgBody) return new Response(JSON.stringify({ ok: false }), { status: 400, headers: CORS_HEADERS });
         const appUrl = 'https://danmalka209090909090.github.io/RiskScoer12/';
         let sentCount = 0;
@@ -1180,7 +1185,7 @@ export default {
           await Promise.allSettled((list.keys || []).map(async (k) => {
             const rec = await env.PUSH_KV.get(k.name, 'json');
             if (!rec || !rec.subscription) return;
-            const res = await sendWebPush(rec.subscription, { title, body: msgBody, tag, url: appUrl }, env);
+            const res = await sendWebPush(rec.subscription, { uid: String(uid), category, targetTab, title, body: msgBody, tag, url: appUrl }, env);
             if (res.expired) await env.PUSH_KV.delete(k.name);
             else if (res.ok) sentCount++;
           }));
@@ -1549,7 +1554,7 @@ async function runBackgroundPushChecks(env, matches) {
     if (!toSend.length) return;
     let expired = false;
     for (const msg of toSend.slice(0, 4)) {
-      const r = await sendWebPush(rec.subscription, msg, env);
+      const r = await sendWebPush(rec.subscription, { uid: String(rec.uid || ''), targetTab: 'live', ...msg }, env);
       if (r.expired) { expired = true; break; }
     }
     if (expired) {

@@ -231,17 +231,49 @@ function testAllNotifications() {
   }
   sendPersonalNotification(
     '🔔 בדיקת התראות RiskScore',
-    'ההתראות פועלות! תקבל עדכון על גולים, 45 דקות לפני פתיחה וזכיות.',
-    'rs_test_' + Date.now()
+    'ההתראות פועלות! הודעות למסך הנעול יגיעו גם כשהאפליקציה סגורה, וברגע שנכנסים הכל מחכה בתיבת ההודעות.',
+    'rs_test_' + Date.now(),
+    { category: 'system', targetTab: 'dashboard', forceNative: true }
   );
+  if (typeof showToast === 'function') {
+    showToast('נשלחה התראת בדיקה לתיבת ההודעות ולמסך! 🔔', 'green');
+  }
 }
 
-function sendPersonalNotification(title, body, tag) {
+function sendPersonalNotification(title, body, tag, meta = null) {
   let sentNative = false;
   const nTag = tag || ('rs_' + Date.now());
+  const optsMeta = (meta && typeof meta === 'object') ? meta : {};
+
+  // Always store inside this user's dynamic Inbox button (+1, +2...) instead of spamming screen toasts
   try {
-    if (ui.notificationsOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const opts = { body, tag: nTag, dir: 'rtl', lang: 'he', vibrate: [150, 80, 150] };
+    if (typeof addInboxNotification === 'function' && ui.currentUser) {
+      addInboxNotification({
+        title,
+        body,
+        tag: nTag,
+        category: optsMeta.category,
+        targetTab: optsMeta.targetTab,
+        createdAt: optsMeta.createdAt
+      });
+    }
+  } catch (e) {}
+
+  // Send native OS / lock-screen notification when backgrounded or explicitly tested
+  const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  const shouldFireNative = isHidden || Boolean(optsMeta.forceNative);
+  try {
+    if (shouldFireNative && ui.notificationsOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const opts = {
+        body,
+        tag: nTag,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        dir: 'rtl',
+        lang: 'he',
+        vibrate: [150, 80, 150],
+        data: { url: './?openInbox=1', tag: nTag }
+      };
       if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
         navigator.serviceWorker.ready.then(reg => {
           if (reg && typeof reg.showNotification === 'function') {
@@ -253,11 +285,6 @@ function sendPersonalNotification(title, body, tag) {
         new Notification(title, opts);
         sentNative = true;
       }
-    }
-  } catch (e) {}
-  try {
-    if (typeof showToast === 'function' && ui.currentUser) {
-      showToast(`${title} ${body ? '• ' + body : ''}`, 'gold');
     }
   } catch (e) {}
   return sentNative;
@@ -663,10 +690,189 @@ function renderDesktopSidebar(member, navItems) {
   `;
 }
 
+function fmtRelativeInboxTime(iso) {
+  if (!iso) return '';
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 45) return 'עכשיו';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `לפני ${diffMin} דק׳`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `לפני ${diffHr} שע׳`;
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${d.getDate()}/${d.getMonth() + 1} • ${hh}:${mm}`;
+}
+
+function getInboxCategoryMeta(category) {
+  switch (category) {
+    case 'win': return { icon: '🏆', label: 'זכייה', action: 'לתיק שלי', ring: 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300' };
+    case 'cashout': return { icon: '💸', label: 'Cash Out', action: 'למשחק חי', ring: 'border-amber-400/45 bg-amber-500/15 text-amber-300' };
+    case 'goal': return { icon: '⚽', label: 'גול / עדכון', action: 'למשחק חי', ring: 'border-[#00E701]/45 bg-[#00E701]/15 text-[#00E701]' };
+    case 'red': return { icon: '🟥', label: 'כרטיס אדום', action: 'למשחק חי', ring: 'border-rose-500/45 bg-rose-500/15 text-rose-300' };
+    case 'chat': return { icon: '💬', label: 'צ׳אט', action: 'פתח צ׳אט', ring: 'border-sky-400/45 bg-sky-500/15 text-sky-300' };
+    case 'h2h': return { icon: '⚔️', label: 'אתגר H2H', action: 'לאתגרים', ring: 'border-amber-400/45 bg-amber-500/15 text-amber-300' };
+    case 'tournament': return { icon: '🏅', label: 'טורניר', action: 'לטורניר', ring: 'border-yellow-400/45 bg-yellow-500/15 text-yellow-300' };
+    case 'admin': return { icon: '⚙️', label: 'ניהול', action: 'לניהול', ring: 'border-purple-400/45 bg-purple-500/15 text-purple-300' };
+    case 'reminder': return { icon: '⏰', label: 'תזכורת', action: 'למשחקים', ring: 'border-cyan-400/45 bg-cyan-500/15 text-cyan-300' };
+    case 'bet': return { icon: '🎯', label: 'הימור', action: 'לתיק שלי', ring: 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300' };
+    default: return { icon: '🔔', label: 'מערכת', action: 'פתח', ring: 'border-[#2F4553] bg-[#1A2C38] text-[#94A8B8]' };
+  }
+}
+
+function renderInboxDrawer(member) {
+  if (!ui.inboxOpen || !member) return '';
+  const allItems = typeof getUserInbox === 'function' ? getUserInbox(member.uid) : [];
+  const unreadTotal = allItems.filter(it => it && !it.read).length;
+  const activeFilter = ui.inboxFilter || 'all';
+
+  const matchesFilter = (it, f) => {
+    if (!it) return false;
+    if (f === 'all') return true;
+    if (f === 'bets') return ['win', 'cashout', 'goal', 'red', 'bet', 'reminder'].includes(it.category);
+    if (f === 'chat') return it.category === 'chat';
+    if (f === 'social') return ['h2h', 'tournament', 'admin', 'system'].includes(it.category);
+    return true;
+  };
+
+  const filtered = allItems.filter(it => matchesFilter(it, activeFilter));
+  const betsUnread = allItems.filter(it => !it.read && matchesFilter(it, 'bets')).length;
+  const chatUnread = allItems.filter(it => !it.read && matchesFilter(it, 'chat')).length;
+  const socialUnread = allItems.filter(it => !it.read && matchesFilter(it, 'social')).length;
+  const readCount = allItems.length - unreadTotal;
+
+  const filterBtns = [
+    { id: 'all', label: 'הכל', unread: unreadTotal },
+    { id: 'bets', label: '⚽ הימורים', unread: betsUnread },
+    { id: 'chat', label: '💬 צ׳אט', unread: chatUnread },
+    { id: 'social', label: '⚔️ אתגרים', unread: socialUnread }
+  ];
+
+  return `
+    <div class="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="תיבת הודעות">
+      <div onclick="window.__closeInbox()" class="fixed inset-0 bg-black/65 backdrop-blur-sm"></div>
+      <aside class="inbox-drawer relative z-10 w-full max-w-md h-full bg-[#0F1B26] border-r border-[#2F4553] shadow-2xl flex flex-col">
+        <div class="px-4 min-h-[4.25rem] flex items-center justify-between gap-2 border-b border-[#2F4553] bg-[#162634] shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-[#0F212E] border border-[#00E701]/40 flex items-center justify-center text-lg shrink-0">📬</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-black text-white leading-tight truncate">תיבת הודעות</h2>
+                ${unreadTotal > 0
+                  ? `<span dir="ltr" class="px-2 py-0.5 rounded-full bg-[#00E701] text-[#071A12] text-[11px] font-black tabular-nums leading-none">+${unreadTotal > 99 ? '99' : unreadTotal}</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-[#213743] text-[#94A8B8] text-[10px] font-bold leading-none">הכל נקרא ✓</span>`}
+              </div>
+              <div class="text-[11px] font-semibold text-[#94A8B8] truncate">התראות אישיות עבור ${esc(member.name)}</div>
+            </div>
+          </div>
+          <button type="button" onclick="window.__closeInbox()" aria-label="סגור תיבת הודעות" class="modal-close-btn">✕</button>
+        </div>
+
+        <!-- Lock-screen 24/7 Web Push Control Strip -->
+        <div class="px-4 py-3 border-b border-[#2F4553]/80 bg-[#132230] space-y-2 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${ui.notificationsOn ? 'bg-[#00E701] shadow-[0_0_8px_#00E701]' : 'bg-amber-400'}"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">
+                  ${ui.notificationsOn ? 'התראות למסך נעול פעילות 24/7' : 'התראות למסך סגור כבויות'}
+                </div>
+                <div class="text-[10.5px] font-semibold text-[#94A8B8] truncate">
+                  ${ui.notificationsOn ? 'מגיע גם כשהאפליקציה סגורה ונשמר כאן אוטומטית' : 'הפעל כדי לקבל התראות גולים, זכיות וצ׳אט למסך הסגור'}
+                </div>
+              </div>
+            </div>
+            ${ui.notificationsOn ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.__testNotifications()" class="px-2.5 py-1.5 rounded-lg bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 text-[11px] font-bold text-[#E4E4E7] transition">בדיקה</button>
+                <button type="button" onclick="window.__toggleNotifications()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-[11px] font-bold text-rose-300 hover:bg-rose-500/25 transition">כבה</button>
+              </div>
+            ` : `
+              <button type="button" onclick="window.__toggleNotifications()" class="rose-btn px-3 py-1.5 rounded-lg text-[11px] font-black shrink-0">הפעל 🔔</button>
+            `}
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#2F4553]/50">
+            <span class="text-[11px] font-bold text-[#94A8B8]">התראות צ׳אט:</span>
+            <button type="button" onclick="window.__cycleChatMute()" class="px-2.5 py-1 rounded-lg bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/50 text-[11px] font-bold text-[#E4E4E7] transition">
+              ${ui.chatMuteMode === 'all' ? '🔔 כל ההודעות' : ui.chatMuteMode === 'mentions' ? '📣 רק כשמתייגים אותי (@)' : '🔇 מושתק'}
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="px-3 py-2.5 border-b border-[#2F4553]/70 flex items-center flex-wrap gap-1.5 shrink-0">
+          ${filterBtns.map(fb => `
+            <button type="button" onclick="window.__setInboxFilter('${fb.id}')" class="shrink-0 min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-bold border transition flex items-center gap-1.5 ${activeFilter === fb.id ? 'bg-[#00E701]/15 border-[#00E701]/60 text-[#00E701]' : 'bg-[#0F212E] border-[#2F4553] text-[#94A8B8] hover:text-white'}">
+              <span>${fb.label}</span>
+              ${fb.unread > 0 ? `<span dir="ltr" class="px-1.5 py-0.5 rounded-full bg-[#00E701] text-[#071A12] text-[10px] font-black leading-none tabular-nums">+${fb.unread}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Bulk Actions -->
+        ${allItems.length > 0 ? `
+          <div class="px-4 py-2 border-b border-[#2F4553]/50 bg-[#0D1822] flex items-center justify-between gap-2 text-[11px] shrink-0">
+            <button type="button" onclick="window.__markAllInboxRead()" ${unreadTotal === 0 ? 'disabled' : ''} class="font-bold text-[#00E701] hover:underline disabled:opacity-35 disabled:no-underline">✓ סמן הכל כנקרא</button>
+            <div class="flex items-center gap-3">
+              ${readCount > 0 ? `<button type="button" onclick="window.__clearReadInbox()" class="font-bold text-[#94A8B8] hover:text-white">נקה שנקראו (${readCount})</button>` : ''}
+              <button type="button" onclick="window.__clearAllInbox()" class="font-bold text-rose-400/90 hover:text-rose-300">נקה הכל</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Messages List -->
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 scrollbar-thin">
+          ${filtered.length === 0 ? `
+            <div class="h-full min-h-[240px] flex flex-col items-center justify-center text-center px-6 py-10">
+              <div class="w-14 h-14 rounded-2xl bg-[#162634] border border-[#2F4553] flex items-center justify-center text-2xl mb-3">📭</div>
+              <div class="text-sm font-extrabold text-white mb-1">${allItems.length === 0 ? 'אין הודעות עדיין' : 'אין הודעות בקטגוריה הזו'}</div>
+              <p class="text-xs text-[#94A8B8] leading-relaxed max-w-xs">
+                ברגע שייפול גול, זכייה, המלצת Cash Out, אתגר H2H או הודעה בצ׳אט — יופיע <span dir="ltr" class="text-[#00E701] font-extrabold">+1</span> על הכפתור והכל יחכה לך מסודר כאן.
+              </p>
+            </div>
+          ` : filtered.map(it => {
+            const meta = getInboxCategoryMeta(it.category);
+            const isUnread = !it.read;
+            return `
+              <div onclick="window.__openInboxItem('${esc(it.id)}')" class="inbox-item cursor-pointer rounded-xl p-3 border transition ${isUnread ? 'bg-[#172938] border-[#00E701]/45 border-r-4 border-r-[#00E701] shadow-md' : 'bg-[#12202C]/75 border-[#2F4553]/70 opacity-80 hover:opacity-100'} hover:border-[#00E701]/70">
+                <div class="flex items-start gap-2.5">
+                  <div class="w-9 h-9 rounded-xl border ${meta.ring} flex items-center justify-center text-base shrink-0 mt-0.5">${meta.icon}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="text-[13px] font-extrabold ${isUnread ? 'text-white' : 'text-[#CBD5E1]'} leading-snug break-words">${esc(it.title)}</div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${isUnread ? `<span class="w-2 h-2 rounded-full bg-[#00E701] shadow-[0_0_6px_#00E701]"></span>` : ''}
+                        <span class="text-[10px] font-bold text-[#94A8B8] whitespace-nowrap">${esc(fmtRelativeInboxTime(it.createdAt))}</span>
+                      </div>
+                    </div>
+                    ${it.body ? `<div class="text-xs font-medium text-[#B8C7D6] mt-1 leading-relaxed break-words">${esc(it.body)}</div>` : ''}
+                    <div class="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-[#2F4553]/45">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold text-[#00E701]">${meta.action} ←</span>
+                        ${it.fromPush ? `<span class="px-1.5 py-0.5 rounded bg-[#0F212E] border border-[#2F4553] text-[9.5px] font-bold text-[#94A8B8]">📱 מסך נעול</span>` : ''}
+                      </div>
+                      ${isUnread ? `
+                        <button type="button" onclick="window.__markInboxItemReadOnly(event, '${esc(it.id)}')" title="סמן כנקרא" class="px-2 py-0.5 rounded-md bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 text-[10px] font-bold text-[#94A8B8] hover:text-[#00E701]">✓ נקרא</button>
+                      ` : `<span class="text-[10px] font-semibold text-[#64748B]">נקרא</span>`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </aside>
+    </div>
+  `;
+}
+
 function renderHeader(member) {
   const navItems = getNavItems(member);
   const activeNav = navItems.find(n => n.id === ui.tab) || navItems[0];
   const totalAlerts = navItems.reduce((acc, n) => acc + (n.badge || 0), 0);
+  const unreadInbox = typeof getUnreadInboxCount === 'function' ? getUnreadInboxCount(member.uid) : 0;
 
   return `
     <header class="app-header sticky top-0 z-40 bg-[#1A2C38]/95 border-b border-[#2F4553] shadow-lg">
@@ -702,7 +908,14 @@ function renderHeader(member) {
             <button type="button" onclick="window.__openBailout()" class="min-h-[38px] px-2.5 py-1.5 rounded-xl gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
           ` : ''}
           <button type="button" onclick="window.__openLeagueModal()" title="החלף ליגה" class="hidden sm:inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-white hover:border-[#FFDF1B]/60 transition">🏆 ליגה</button>
-          <button type="button" onclick="window.__toggleNotifications()" title="התראות אישיות לנייד" aria-label="התראות" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-sm hover:border-[#00E701]/50 transition">${ui.notificationsOn ? '🔔' : '🔕'}</button>
+          <button id="inbox-header-btn" type="button" onclick="window.__toggleInbox()" title="תיבת הודעות והתראות" aria-label="תיבת הודעות" class="relative min-w-[40px] h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#0F212E] border ${unreadInbox > 0 ? 'border-[#00E701]/70 inbox-btn-has-unread' : 'border-[#2F4553]'} flex items-center justify-center gap-1.5 text-sm hover:border-[#00E701]/70 transition">
+            <span class="relative inline-flex items-center justify-center">
+              <span class="text-base leading-none">📬</span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ${ui.notificationsOn ? 'bg-[#00E701]' : 'bg-amber-400'} ring-2 ring-[#0F212E]" title="${ui.notificationsOn ? 'התראות למסך נעול פעילות 24/7' : 'התראות למסך נעול כבויות'}"></span>
+            </span>
+            <span class="hidden md:inline text-xs font-extrabold text-white">הודעות</span>
+            <span id="inbox-header-badge" dir="ltr" class="${unreadInbox > 0 ? '' : 'hidden'} px-1.5 min-w-[22px] h-5 rounded-full bg-gradient-to-b from-[#00E701] to-[#00C805] text-[#071A12] text-[11px] font-black inline-flex items-center justify-center leading-none tabular-nums shadow-md">${unreadInbox > 0 ? '+' + (unreadInbox > 99 ? '99' : unreadInbox) : ''}</span>
+          </button>
           <button type="button" onclick="window.__toggleSound()" title="צלילים" aria-label="צלילים" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] flex items-center justify-center text-sm hover:border-[#00E701]/50 transition">${ui.soundOn ? '🔊' : '🔇'}</button>
           <button type="button" onclick="window.__logout()" title="התנתק" class="hidden sm:inline-flex items-center min-h-[40px] px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-[#94A8B8] hover:text-white transition">יציאה</button>
         </div>
@@ -4169,8 +4382,9 @@ function render() {
   else content = renderDashboard(member);
 
   const navItems = getNavItems(member);
-  const totalBadges = (ui.unreadChatCount || 0) + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
-  document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore` : 'RiskScore';
+  const unreadInbox = typeof getUnreadInboxCount === 'function' ? getUnreadInboxCount(member.uid) : 0;
+  const totalBadges = unreadInbox + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
+  document.title = totalBadges > 0 ? `(+${totalBadges}) RiskScore` : 'RiskScore';
 
   const mobileBottomPad = (ui.parlayLegs && ui.parlayLegs.length > 0)
     ? 'pb-[calc(5.5rem+var(--safe-bottom))]'
@@ -4185,6 +4399,7 @@ function render() {
       </main>
     </div>
     ${renderParlayBar(member)}
+    ${renderInboxDrawer(member)}
     ${renderLeagueModal()}
   `;
   if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
@@ -4197,9 +4412,47 @@ window.__handleGoogleLogin = handleGoogleLogin;
 window.__localLogin = handleLocalPreviewLogin;
 window.__logout = handleLogout;
 window.__quickResumeLogin = handleQuickResumeLogin;
-window.__setTab = (t) => { ui.tab = t; ui.sidebarOpen = false; if (t === 'chat') ui.unreadChatCount = 0; playTone('click'); render(); try { window.scrollTo(0, 0); } catch (e) {} };
-window.__toggleSidebar = () => { ui.sidebarOpen = !ui.sidebarOpen; playTone('click'); render(); };
+window.__setTab = (t) => {
+  ui.tab = t;
+  ui.sidebarOpen = false;
+  ui.inboxOpen = false;
+  if (t === 'chat') {
+    ui.unreadChatCount = 0;
+    const myUid = ui.currentUser && ui.currentUser.uid;
+    if (myUid && typeof getUserInbox === 'function') {
+      try { localStorage.setItem(`rs_last_chat_seen_ts_${LEAGUE_ID}_${myUid}`, String(Date.now())); } catch (e) {}
+      const items = getUserInbox(myUid);
+      let changed = false;
+      items.forEach(it => { if (it && it.category === 'chat' && !it.read) { it.read = true; changed = true; } });
+      if (changed && typeof saveUserInbox === 'function') saveUserInbox(myUid, items);
+    }
+  }
+  playTone('click');
+  render();
+  try { window.scrollTo(0, 0); } catch (e) {}
+};
+window.__toggleSidebar = () => { ui.sidebarOpen = !ui.sidebarOpen; if (ui.sidebarOpen) ui.inboxOpen = false; playTone('click'); render(); };
 window.__closeSidebar = () => { if (ui.sidebarOpen) { ui.sidebarOpen = false; render(); } };
+window.__toggleInbox = () => {
+  ui.inboxOpen = !ui.inboxOpen;
+  if (ui.inboxOpen) {
+    ui.sidebarOpen = false;
+    if (typeof drainSwPendingPushes === 'function') drainSwPendingPushes();
+  }
+  playTone('click');
+  render();
+};
+window.__closeInbox = () => { if (ui.inboxOpen) { ui.inboxOpen = false; render(); } };
+window.__setInboxFilter = (f) => { ui.inboxFilter = f || 'all'; playTone('click'); render(); };
+window.__openInboxItem = (id) => { if (typeof markInboxItemRead === 'function') markInboxItemRead(id, true); };
+window.__markInboxItemReadOnly = (ev, id) => {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (typeof markInboxItemRead === 'function') markInboxItemRead(id, false);
+};
+window.__markAllInboxRead = () => { if (typeof markAllInboxRead === 'function') markAllInboxRead(); };
+window.__clearReadInbox = () => { if (typeof clearReadInboxItems === 'function') clearReadInboxItems(); };
+window.__clearAllInbox = () => { if (typeof clearAllInboxItems === 'function') clearAllInboxItems(); };
+window.__testNotifications = testAllNotifications;
 window.__setDayFilter = (d) => { ui.selectedDayFilter = d; render(); };
 window.__setLeumitRound = (r) => { ui.selectedLeumitRound = r; render(); };
 window.__setRound = (r) => { ui.selectedRound = r; render(); };
@@ -4506,7 +4759,19 @@ window.__copyRules = () => {
 };
 
 window.__syncLive = () => syncLiveEspnData(true);
+try {
+  const sp = new URLSearchParams(window.location.search || '');
+  if (sp.get('openInbox') === '1') {
+    ui.inboxOpen = true;
+    sp.delete('openInbox');
+    const cleanUrl = window.location.pathname + (sp.toString() ? '?' + sp.toString() : '') + (window.location.hash || '');
+    try { window.history.replaceState({}, '', cleanUrl); } catch (_) {}
+  }
+} catch (e) {}
 initAuthListener();
 syncLiveEspnData(false).then(() => {
-  if (ui.notificationsOn && ui.currentUser) subscribeToWebPush(false);
+  if (ui.currentUser) {
+    if (typeof drainSwPendingPushes === 'function') drainSwPendingPushes();
+    if (ui.notificationsOn) subscribeToWebPush(false);
+  }
 });
