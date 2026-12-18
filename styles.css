@@ -139,13 +139,15 @@ p, span, div, td, th, label, button, input, select, textarea, a {
 
 /* Toast & Parlay Floating Positions (Safe-Area Aware) */
 .toast-stack {
-  bottom: calc(4.9rem + var(--safe-bottom));
+  top: calc(4.25rem + var(--safe-top));
+  bottom: auto;
 }
 .parlay-floating {
   bottom: calc(4.7rem + var(--safe-bottom));
 }
 @media (min-width: 640px) {
   .toast-stack {
+    top: auto;
     bottom: 1.25rem;
   }
   .parlay-floating {
@@ -174,6 +176,10 @@ p, span, div, td, th, label, button, input, select, textarea, a {
 /* Interactive Controls & Keyboard Focus */
 button, a, select, input, textarea, [onclick] {
   touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+[onclick], button {
+  cursor: pointer;
 }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 2px solid #00E701;
@@ -215,10 +221,13 @@ aside {
 
 /* Mobile-specific Sizing & Touch Targets (prevents iOS Safari input auto-zoom) */
 @media (max-width: 640px) {
-  input:not([type="checkbox"]):not([type="radio"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([readonly]),
   select,
   textarea {
     font-size: 16px !important;
+  }
+  input[readonly] {
+    font-size: 12px !important;
   }
   body {
     font-size: 14px;

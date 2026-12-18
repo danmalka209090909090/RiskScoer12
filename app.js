@@ -1256,7 +1256,7 @@ function handleLogout() {
 }
 
 // Betting & Bankroll Logic
-function openBetModal(matchId, comboMode = false) {
+function openBetModal(matchId, comboMode = false, initialPick = null) {
   const member = getActiveMember();
   if (!member || member.status !== 'approved') return;
   const match = state.matches.find(m => m.id === matchId);
@@ -1272,7 +1272,7 @@ function openBetModal(matchId, comboMode = false) {
   ui.selectedBetMatchId = matchId;
   ui.betModalComboMode = Boolean(comboMode);
   ui.draftMarket = '1x2';
-  ui.draftPick = null;
+  ui.draftPick = initialPick || null;
   ui.draftStake = Math.min(100, Math.max(10, member.balance));
   ui.draftTrash = '';
   renderBetModal();
@@ -2955,7 +2955,8 @@ function quickAddCombo(matchId, pick) {
   };
   if (existingIdx >= 0) ui.parlayLegs[existingIdx] = leg;
   else ui.parlayLegs.push(leg);
-  ui.parlayOpen = true;
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640;
+  if (!isMobileViewport) ui.parlayOpen = true;
   playTone('click');
   showToast(`נוסף לקומבו: ${label} (${ui.parlayLegs.length} משחקים)`, 'green');
   render();

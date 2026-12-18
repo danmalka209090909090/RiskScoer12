@@ -684,7 +684,7 @@ function renderParlayBar(member) {
               <input type="number" inputmode="numeric" min="1" value="${stake}" oninput="window.__onParlayStakeInput(this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#10161E] border border-[#2B374A] text-sm font-semibold text-ink tabular-nums" placeholder="סכום הימור" />
               <div class="shrink-0 text-left">
                 <div class="text-[10px] text-muted font-bold">זכייה צפויה</div>
-                <div class="text-sm font-bold text-[#00E701] tabular-nums">${fmtMoney(potential)}</div>
+                <div id="parlay-potential-val" class="text-sm font-bold text-[#00E701] tabular-nums">${fmtMoney(potential)}</div>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -882,7 +882,7 @@ function renderH2HPanel(member) {
                       <div class="flex items-center gap-1.5 text-[11px]">
                         <span class="text-muted font-bold">הסימון שלך:</span>
                         ${availOppPicks.map(pk => `
-                          <button type="button" onclick="window.__setH2HOppPick('${ch.id}', '${pk}')" class="min-w-[34px] min-h-[32px] px-2 py-0.5 rounded font-semibold border ${ch.opponentPick === pk ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-cream text-ink border-[#242E3D]'}">${pk}</button>
+                          <button type="button" onclick="window.__setH2HOppPick('${ch.id}', '${pk}')" class="min-w-[40px] min-h-[38px] px-2.5 py-1 rounded-lg font-semibold border ${ch.opponentPick === pk ? 'bg-[#10B981] text-[#0D1117] border-[#10B981]' : 'bg-cream text-ink border-[#242E3D]'}">${pk}</button>
                         `).join('')}
                       </div>
                     ` : ''}
@@ -896,7 +896,7 @@ function renderH2HPanel(member) {
                 ` : `
                   <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#242E3D] text-[11px]">
                     <span class="text-amber-300 font-bold">ממתין לתגובת ${esc(otherMember.name)} על ${fmtMoney(ch.stake)}...</span>
-                    <button type="button" onclick="window.__declineH2H('${ch.id}')" class="text-rose-300 hover:text-rose-200 font-bold shrink-0 py-1">בטל הצעה</button>
+                    <button type="button" onclick="window.__declineH2H('${ch.id}')" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:text-rose-200 font-bold shrink-0">בטל הצעה</button>
                   </div>
                 `
               ) : ch.status === 'settled' ? `
@@ -1328,7 +1328,7 @@ function renderMatchCard(match, member) {
           ${(match.injuryImpact && (Number(match.injuryImpact.homeLevel || 0) > 0 || Number(match.injuryImpact.awayLevel || 0) > 0))
             ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/35 text-[11px] font-semibold" title="היחסים עודכנו דינמית בעקבות פציעות/חיסורים">🏥 פציעות</span>`
             : ''}
-          <button type="button" onclick="window.__toggleIntel('${match.id}')" class="min-h-[32px] px-2.5 py-1 rounded-md bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-ink hover:border-[#FFDF1B]/60 transition">
+          <button type="button" onclick="window.__toggleIntel('${match.id}')" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-ink hover:border-[#FFDF1B]/60 transition">
             ${intelOpen ? 'סגור ▲' : 'מידע ▼'}
           </button>
         </div>
@@ -1376,9 +1376,13 @@ function renderMatchCard(match, member) {
               const tip = tr ? `נפתח ב-${openVal.toFixed(2)} ו${tr === 'up' ? 'עלה' : 'ירד'} ל-${val.toFixed(2)} • לחץ לקומבו` : 'לחץ להוספה לקומבו';
               const inCombo = ui.parlayLegs.some(l => l.matchId === match.id && l.market === '1x2' && l.pick === pk);
               const canCombo = !started && !endedPending && !match.postponed && match.status !== 'finished';
-              return canCombo
-                ? `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="stake-odds-pill flex flex-col items-center justify-center ${inCombo ? 'active' : ''}"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></button>`
-                : `<div ${liveNow ? `data-live-odds="${match.id}:${pk}"` : ''} class="stake-odds-pill flex flex-col items-center justify-center opacity-95"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></div>`;
+              if (canCombo) {
+                return `<button type="button" onclick="window.__quickAddCombo('${match.id}', '${pk}')" title="${tip}" class="stake-odds-pill flex flex-col items-center justify-center ${inCombo ? 'active' : ''}"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></button>`;
+              }
+              if (liveNow && match.status !== 'finished' && !endedPending && !match.postponed) {
+                return `<button type="button" onclick="window.__openBetModal('${match.id}', false, '${pk}')" data-live-odds="${match.id}:${pk}" title="הימור חי מהיר על ${pk}" class="stake-odds-pill flex flex-col items-center justify-center border-rose-500/40"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></button>`;
+              }
+              return `<div class="stake-odds-pill flex flex-col items-center justify-center opacity-75"><span class="stake-odds-label">${pk}</span><span class="stake-odds-num">${val.toFixed(2)}${arrow}</span></div>`;
             }).join('')}
           </div>
           ${match.status !== 'finished' && !endedPending && !match.postponed && (!started || liveNow) ? `
@@ -1445,8 +1449,8 @@ function renderMatchCard(match, member) {
                   : b.settled
                     ? `<span class="font-semibold ${b.won ? 'text-emerald-300' : 'text-rose-300'}">${b.won ? `+${fmtMoney(b.payout)}` : 'הפסד'}</span>`
                     : ''}
-                ${coVal > 0 ? `<button onclick="window.__cashOutBet('${b.id}')" data-cashout-bet="${b.id}" data-last-val="${coInfo.valueExact}" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold tabular-nums transition inline-flex items-center gap-1.5"><span>Cash Out ${coInfo.valueExact.toFixed(1)} ₪</span><span class="px-1 py-0.5 rounded text-[10px] ${coInfo.profitPct >= 0 ? 'bg-emerald-950/60 text-emerald-200' : 'bg-rose-950/60 text-rose-200'}">${coInfo.profitPct >= 0 ? '+' : ''}${coInfo.profitPct}% • ${coInfo.winProbPct}%</span></button>` : ''}
-                ${!started ? `<button onclick="window.__cancelBet('${b.id}')" class="text-rose-300 hover:text-rose-100 font-semibold mr-1" title="בטל הימור">&times;</button>` : ''}
+                ${coVal > 0 ? `<button type="button" onclick="window.__cashOutBet('${b.id}')" data-cashout-bet="${b.id}" data-last-val="${coInfo.valueExact}" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold tabular-nums transition inline-flex items-center gap-1.5"><span>Cash Out ${coInfo.valueExact.toFixed(1)} ₪</span><span class="px-1 py-0.5 rounded text-[10px] ${coInfo.profitPct >= 0 ? 'bg-emerald-950/60 text-emerald-200' : 'bg-rose-950/60 text-rose-200'}">${coInfo.profitPct >= 0 ? '+' : ''}${coInfo.profitPct}% • ${coInfo.winProbPct}%</span></button>` : ''}
+                ${!started ? `<button type="button" onclick="window.__cancelBet('${b.id}')" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:text-rose-100 text-base font-bold leading-none" title="בטל הימור" aria-label="בטל הימור">&times;</button>` : ''}
               </div>
             `;}).join('')}
           </div>
@@ -1474,19 +1478,22 @@ function renderBetModal() {
   const potential = chosen ? Math.round((Number(ui.draftStake) || 0) * chosen.odds) : 0;
 
   const root = document.getElementById('modal-root');
+  const prevBodyScroll = (root && root.querySelector('.bet-modal-body')) ? root.querySelector('.bet-modal-body').scrollTop : 0;
+  const prevPicksScroll = (root && root.querySelector('.bet-modal-picks')) ? root.querySelector('.bet-modal-picks').scrollTop : 0;
   root.innerHTML = `
-    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
-      <div class="card-surface modal-panel rounded-2xl max-w-lg w-full p-4 sm:p-5 overflow-y-auto scrollbar-thin shadow-xl">
-        <div class="flex items-start justify-between gap-2 mb-4">
+    <div onclick="if(event.target===this) window.__closeModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true">
+      <div class="card-surface modal-panel rounded-2xl max-w-lg w-full flex flex-col overflow-hidden shadow-xl">
+        <div class="flex items-start justify-between gap-2 p-4 pb-3 border-b border-[#2F4553]/70 shrink-0 bg-[#1A2C38]">
           <div class="min-w-0">
             <h3 class="text-base sm:text-lg font-bold text-ink leading-snug">${esc(match.home)} נגד ${esc(match.away)}</h3>
             <div class="text-xs text-muted font-bold mt-0.5">יתרה זמינה: <span class="text-[#00E701] tabular-nums font-bold">${fmtMoney(maxAvailable)}</span></div>
             ${existingBet ? `<div class="text-[11px] font-bold text-amber-300 mt-0.5">כבר יש הימור פתוח בשוק זה (${fmtMoney(existingBet.stake)}) — שליחה תחליף אותו</div>` : ''}
           </div>
-          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn">&times;</button>
+          <button type="button" onclick="window.__closeModal()" aria-label="סגור" class="modal-close-btn shrink-0">&times;</button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-4 text-[11px] sm:text-xs font-semibold">
+        <div class="bet-modal-body flex-1 overflow-y-auto scrollbar-thin p-4 space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] sm:text-xs font-semibold">
           ${[
             { id: '1x2', label: '1 / X / 2' },
             { id: 'dc', label: 'דאבל צ׳אנס' },
@@ -1497,7 +1504,7 @@ function renderBetModal() {
             { id: 'score_assist', label: 'מבקיע/מבשל' },
             { id: 'scorer', label: 'כובש שער' }
           ].map(m => `
-            <button type="button" onclick="window.__setDraftMarket('${m.id}')" class="min-h-[38px] py-2 px-1.5 rounded-lg border transition ${ui.draftMarket === m.id ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-ink'}">${m.label}</button>
+            <button type="button" onclick="window.__setDraftMarket('${m.id}')" class="min-h-[40px] py-2 px-1.5 rounded-lg border transition ${ui.draftMarket === m.id ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-ink'}">${m.label}</button>
           `).join('')}
         </div>
 
@@ -1514,7 +1521,7 @@ function renderBetModal() {
             seen.get(key).lines[o.line] = o;
           });
           return `
-            <div class="mb-4 max-h-60 overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-[#242E3D] bg-[#1B2330]">
+            <div class="bet-modal-picks max-h-60 overflow-y-auto overflow-x-auto scrollbar-thin rounded-xl border border-[#242E3D] bg-[#1B2330]">
               <div class="text-[10px] text-muted font-bold px-3 py-1.5 border-b border-[#242E3D] bg-cream">
                 היחסים מותאמים אוטומטית לממוצע הבעיטות של השחקן מול ההגנה של היריבה
               </div>
@@ -1541,7 +1548,7 @@ function renderBetModal() {
                         const isActive = ui.draftPick === cell.pick;
                         return `
                           <td class="py-1.5 px-1 text-center">
-                            <button type="button" data-pick="${esc(cell.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full min-h-[36px] py-1.5 px-1 rounded-md border font-semibold tabular-nums transition ${isActive ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-[#E4E4E7] hover:border-[#FFDF1B]'}">
+                            <button type="button" data-pick="${esc(cell.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full min-h-[40px] py-1.5 px-1 rounded-md border font-semibold tabular-nums transition ${isActive ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-[#E4E4E7] hover:border-[#FFDF1B]'}">
                               ${cell.odds.toFixed(2)}
                             </button>
                           </td>
@@ -1554,7 +1561,7 @@ function renderBetModal() {
             </div>
           `;
         })() : `
-          <div class="space-y-2 mb-4 max-h-52 overflow-y-auto scrollbar-thin">
+          <div class="bet-modal-picks space-y-2 max-h-56 overflow-y-auto scrollbar-thin">
             ${opts.map(o => `
               <button type="button" data-pick="${esc(o.pick)}" onclick="window.__setDraftPick(this.dataset.pick)" class="w-full odds-btn ${ui.draftPick === o.pick ? 'active' : ''} rounded-lg px-3.5 py-2.5 flex items-center justify-between text-sm font-medium">
                 <span>${esc(o.label)}</span>
@@ -1565,58 +1572,66 @@ function renderBetModal() {
         `}
 
         ${!isMatchStarted(match) ? `
-          <div class="flex rounded-xl bg-cream p-1 mb-3 border border-[#2F4553] text-xs font-bold gap-1">
-            <button type="button" onclick="window.__setBetModalComboMode(false)" class="flex-1 min-h-[38px] py-1.5 rounded-lg transition ${!ui.betModalComboMode ? 'rose-btn' : 'text-muted hover:text-ink'}">הימור רגיל</button>
-            <button type="button" onclick="window.__setBetModalComboMode(true)" class="flex-1 min-h-[38px] py-1.5 rounded-lg transition ${ui.betModalComboMode ? 'bg-[#10B981] text-[#0D1117] font-semibold' : 'text-muted hover:text-[#E4E4E7]'}">הוספה לקומבו</button>
+          <div class="flex rounded-xl bg-cream p-1 border border-[#2F4553] text-xs font-bold gap-1">
+            <button type="button" onclick="window.__setBetModalComboMode(false)" class="flex-1 min-h-[40px] py-1.5 rounded-lg transition ${!ui.betModalComboMode ? 'rose-btn' : 'text-muted hover:text-ink'}">הימור רגיל</button>
+            <button type="button" onclick="window.__setBetModalComboMode(true)" class="flex-1 min-h-[40px] py-1.5 rounded-lg transition ${ui.betModalComboMode ? 'bg-[#10B981] text-[#0D1117] font-semibold' : 'text-muted hover:text-[#E4E4E7]'}">הוספה לקומבו</button>
           </div>
         ` : ''}
 
         ${ui.betModalComboMode ? `
-          <div class="mb-4 rounded-xl bg-[#10B981]/10 border border-[#10B981]/35 p-3 text-xs text-[#F4F4F5] font-bold">
+          <div class="rounded-xl bg-[#10B981]/10 border border-[#10B981]/35 p-3 text-xs text-[#F4F4F5] font-bold">
             בחר שוק וסימון למעלה ולחץ <strong>+ הוסף לטופס קומבו</strong>. את סכום ההימור קובעים בטופס הקומבו עצמו (חובה לפגוע בכל המשחקים).
           </div>
         ` : `
-        <div class="mb-4">
+        <div>
           <label class="block text-xs font-semibold text-muted mb-1.5">סכום השקעה מהקופה (₪)</label>
           <div class="flex flex-wrap gap-1.5 mb-2">
             ${[50, 100, 250, 500].map(amt => `
-              <button type="button" onclick="window.__setDraftStake(${amt})" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-cream border border-[#2F4553] text-xs font-semibold text-ink hover:border-[#00E701] tabular-nums">${amt} ₪</button>
+              <button type="button" onclick="window.__setDraftStake(${amt})" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-cream border border-[#2F4553] text-xs font-semibold text-ink hover:border-[#00E701] tabular-nums">${amt} ₪</button>
             `).join('')}
-            <button type="button" onclick="window.__setDraftStake(${maxAvailable})" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/30 text-xs font-semibold text-[#E4E4E7]">All-In (${fmtMoney(maxAvailable)})</button>
+            <button type="button" onclick="window.__setDraftStake(${maxAvailable})" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#1B2330] border border-[#10B981]/30 text-xs font-semibold text-[#E4E4E7]">All-In (${fmtMoney(maxAvailable)})</button>
           </div>
           <input id="draft-stake-input" type="number" inputmode="numeric" min="1" max="${maxAvailable}" value="${ui.draftStake}" oninput="window.__onStakeInput(this.value)" class="w-full min-h-[44px] rounded-lg bg-cream border border-[#2F4553] px-3 py-2 text-sm font-semibold text-ink tabular-nums focus:outline-none focus:border-[#00E701]" />
         </div>
 
-        <div class="mb-4">
+        <div>
           <label class="block text-xs font-bold text-muted mb-1">עקיצה / טראש-טוק למשחק (ייחשף בשריקה)</label>
           <input id="draft-trash-input" type="text" value="${esc(ui.draftTrash)}" oninput="ui.draftTrash=this.value" placeholder="למשל: באנקר של החיים, מי ששם תיקו לא מבין כדורגל" class="w-full min-h-[44px] rounded-lg bg-cream border border-[#2F4553] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
         </div>
-
-        <div class="rounded-lg bg-cream border border-[#2F4553] p-3 flex items-center justify-between mb-4 text-sm">
-          <span class="font-bold text-muted">זכייה צפויה:</span>
-          <span id="draft-potential-val" class="font-bold text-[#00E701] tabular-nums text-base">${fmtMoney(potential)}</span>
+        `}
         </div>
-        `}
 
-        ${ui.betModalComboMode ? `
-          <button type="button" onclick="window.__addToParlay()" class="w-full min-h-[46px] py-3 rounded-xl text-sm font-bold bg-gradient-to-l from-[#10B981] to-[#059669] text-[#0D1117] shadow-md hover:opacity-95 transition">
-            + הוסף לטופס קומבו (${ui.parlayLegs.length} משחקים בטופס)
-          </button>
-        ` : `
-          <div class="space-y-2">
-            <button type="button" onclick="window.__submitBet()" class="w-full min-h-[46px] rose-btn font-bold py-3 rounded-xl text-sm">
-              ${existingBet ? 'עדכן הימור' : 'נעל ושלח הימור'}
+        <div class="p-3.5 sm:p-4 border-t border-[#2F4553]/80 bg-[#14232E] shrink-0 space-y-2.5">
+          ${!ui.betModalComboMode ? `
+            <div class="rounded-lg bg-cream border border-[#2F4553] px-3 py-2 flex items-center justify-between text-sm">
+              <span class="font-bold text-muted">זכייה צפויה:</span>
+              <span id="draft-potential-val" class="font-bold text-[#00E701] tabular-nums text-base">${fmtMoney(potential)}</span>
+            </div>
+          ` : ''}
+          ${ui.betModalComboMode ? `
+            <button type="button" onclick="window.__addToParlay()" class="w-full min-h-[46px] py-3 rounded-xl text-sm font-bold bg-gradient-to-l from-[#10B981] to-[#059669] text-[#0D1117] shadow-md hover:opacity-95 transition">
+              + הוסף לטופס קומבו (${ui.parlayLegs.length} משחקים בטופס)
             </button>
-            ${!isMatchStarted(match) ? `
-              <button type="button" onclick="window.__addToParlay()" class="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-semibold bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] hover:border-[#10B981] transition">
-                + הוסף בחירה זו לטופס קומבו
+          ` : `
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button type="button" onclick="window.__submitBet()" class="flex-1 min-h-[46px] rose-btn font-bold py-3 rounded-xl text-sm">
+                ${existingBet ? 'עדכן הימור' : 'נעל ושלח הימור'}
               </button>
-            ` : ''}
-          </div>
-        `}
+              ${!isMatchStarted(match) ? `
+                <button type="button" onclick="window.__addToParlay()" class="sm:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#1B2330] border border-[#10B981]/40 text-[#E4E4E7] hover:border-[#10B981] transition whitespace-nowrap">
+                  + הוסף לקומבו
+                </button>
+              ` : ''}
+            </div>
+          `}
+        </div>
       </div>
     </div>
   `;
+  const newBody = root.querySelector('.bet-modal-body');
+  if (newBody && prevBodyScroll) newBody.scrollTop = prevBodyScroll;
+  const newPicks = root.querySelector('.bet-modal-picks');
+  if (newPicks && prevPicksScroll) newPicks.scrollTop = prevPicksScroll;
   if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
 }
 
@@ -2049,7 +2064,7 @@ function renderPortfolioTab(member) {
             <div>
               <div class="flex items-center gap-2 text-xs font-bold text-muted">
                 <span>התיק שלי</span>
-                <button type="button" onclick="window.__togglePortfolioHide()" aria-label="הסתר או הצג יתרה" class="hover:text-ink px-1 py-0.5">${hide ? '🙈' : '👁️'}</button>
+                <button type="button" onclick="window.__togglePortfolioHide()" aria-label="הסתר או הצג יתרה" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg hover:bg-[#1B2330] hover:text-ink">${hide ? '🙈' : '👁️'}</button>
               </div>
               <div class="text-3xl sm:text-4xl font-semibold text-ink tabular-nums mt-1">${maskVal(totalPortfolio)}</div>
               <div class="text-xs font-bold mt-1 ${dayPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'} tabular-nums">
@@ -2086,7 +2101,7 @@ function renderPortfolioTab(member) {
             </div>
             <div class="flex items-center gap-1 bg-[#10161E] border border-[#242E3D] rounded-xl p-1 text-[11px] font-semibold">
               ${['1D', '1W', '1M', 'ALL'].map(rng => `
-                <button type="button" onclick="window.__setPortfolioRange('${rng}')" class="min-h-[32px] px-2.5 py-1 rounded-lg transition ${ui.portfolioRange === rng ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">${rng}</button>
+                <button type="button" onclick="window.__setPortfolioRange('${rng}')" class="min-h-[38px] min-w-[38px] px-2.5 py-1 rounded-lg transition ${ui.portfolioRange === rng ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">${rng}</button>
               `).join('')}
             </div>
           </div>
@@ -2100,11 +2115,11 @@ function renderPortfolioTab(member) {
       <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-1.5 bg-[#10161E] border border-[#242E3D] rounded-xl p-1 text-xs font-semibold w-full sm:w-fit overflow-x-auto touch-scroll-x scrollbar-thin">
-            <button type="button" onclick="window.__setPortfolioSubTab('open')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'open' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">פוזיציות פתוחות (${openBets.length})</button>
-            <button type="button" onclick="window.__setPortfolioSubTab('history')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'history' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">היסטוריה (${settledBets.length})</button>
-            <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="shrink-0 whitespace-nowrap min-h-[36px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'ledger' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">תנועות (${myLedger.length})</button>
+            <button type="button" onclick="window.__setPortfolioSubTab('open')" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'open' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">פוזיציות פתוחות (${openBets.length})</button>
+            <button type="button" onclick="window.__setPortfolioSubTab('history')" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'history' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">היסטוריה (${settledBets.length})</button>
+            <button type="button" onclick="window.__setPortfolioSubTab('ledger')" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-1.5 rounded-lg transition ${ui.portfolioSubTab === 'ledger' ? 'bg-[#1B2330] text-[#E4E4E7] border border-[#10B981]/40' : 'text-muted hover:text-ink'}">תנועות (${myLedger.length})</button>
           </div>
-          <input type="text" value="${esc(ui.portfolioSearch || '')}" oninput="window.__onPortfolioSearch(this.value)" placeholder="חיפוש משחק או שוק..." class="w-full sm:w-64 min-h-[42px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3.5 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
+          <input id="portfolio-search-input" type="text" value="${esc(ui.portfolioSearch || '')}" oninput="window.__onPortfolioSearch(this.value)" placeholder="חיפוש משחק או שוק..." class="w-full sm:w-64 min-h-[44px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3.5 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
         </div>
 
         ${ui.portfolioSubTab === 'ledger' ? `
@@ -3983,9 +3998,13 @@ function render() {
   const totalBadges = (ui.unreadChatCount || 0) + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
   document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore — הודעה חדשה` : 'RiskScore — זירת הניחושים של החברים 2026/27';
 
+  const mobileBottomPad = (ui.parlayLegs && ui.parlayLegs.length > 0)
+    ? 'pb-[calc(9.5rem+var(--safe-bottom))]'
+    : 'pb-[calc(5.5rem+var(--safe-bottom))]';
+
   app.innerHTML = `
     ${renderHeader(member)}
-    <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 pb-[calc(5.5rem+var(--safe-bottom))] sm:pb-16 xl:flex xl:items-start xl:gap-5">
+    <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 ${mobileBottomPad} sm:pb-16 xl:flex xl:items-start xl:gap-5">
       ${renderDesktopSidebar(member, navItems)}
       <main class="flex-1 min-w-0">
         ${content}
@@ -4023,7 +4042,15 @@ window.__setLeague = (l) => { ui.selectedLeague = l; render(); };
 window.__setLeagueTable = (l) => { ui.leagueTableView = l; render(); };
 window.__setPortfolioRange = (r) => { ui.portfolioRange = r; render(); };
 window.__setPortfolioSubTab = (t) => { ui.portfolioSubTab = t; render(); };
-window.__onPortfolioSearch = (v) => { ui.portfolioSearch = v; render(); };
+window.__onPortfolioSearch = (v) => {
+  ui.portfolioSearch = v;
+  render();
+  const el = document.getElementById('portfolio-search-input');
+  if (el) {
+    el.focus();
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+  }
+};
 window.__togglePortfolioHide = () => { ui.portfolioHideBal = !ui.portfolioHideBal; render(); };
 window.__createTournament = createTournament;
 window.__joinTournament = joinTournament;
@@ -4051,7 +4078,11 @@ window.__clearParlay = clearParlay;
 window.__submitParlay = submitParlay;
 window.__toggleParlayOpen = () => { ui.parlayOpen = !ui.parlayOpen; render(); };
 window.__setParlayStake = (amt) => { ui.parlayStake = Number(amt) || 0; render(); };
-window.__onParlayStakeInput = (v) => { ui.parlayStake = Number(v) || 0; };
+window.__onParlayStakeInput = (v) => {
+  ui.parlayStake = Number(v) || 0;
+  const el = document.getElementById('parlay-potential-val');
+  if (el) el.textContent = fmtMoney(Math.round(Math.max(0, ui.parlayStake) * getParlayCombinedOdds()));
+};
 window.__setBetModalComboMode = (v) => { ui.betModalComboMode = Boolean(v); renderBetModal(); };
 window.__closeModal = closeBetModal;
 window.__setDraftMarket = (m) => { ui.draftMarket = m; ui.draftPick = null; renderBetModal(); };
