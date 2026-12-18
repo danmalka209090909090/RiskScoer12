@@ -1907,7 +1907,7 @@ function matchPlayerNameHebToEng(hebPick, engRaw) {
     if (pSkels.length && eSkels.length) {
       const pLast = pSkels[pSkels.length - 1];
       const eLast = eSkels[eSkels.length - 1];
-      if (pLast.length >= 3 && (eLast === pLast || eLast.includes(pLast) || pLast.includes(eLast))) {
+      if ((pLast.length >= 3 || (pLast.length >= 2 && pSkels.length >= 2 && eSkels.length >= 2)) && (eLast === pLast || (pLast.length >= 3 && (eLast.includes(pLast) || pLast.includes(eLast))))) {
         if (pSkels.length === 1 || eSkels.length === 1) return true;
         // Require first name to start with same letter (or close phonetic pair) so brothers like ניקו vs איניאקי don't collide
         const pFirstRaw = pWords[0].replace(/["'״׳`´\-־.]/g, '');
