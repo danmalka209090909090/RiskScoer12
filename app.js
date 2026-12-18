@@ -151,11 +151,37 @@ function saveLocalCache() {
   if (typeof syncOpenBetsToPushWorker === 'function') syncOpenBetsToPushWorker();
 }
 
+const NOTIFIED_WINS_KEY = 'rs_notified_wins_v1';
+function getNotifiedWinSet() {
+  if (!ui.notifiedWinIds) {
+    ui.notifiedWinIds = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(NOTIFIED_WINS_KEY) || '[]');
+      if (Array.isArray(saved)) saved.forEach(id => ui.notifiedWinIds.add(id));
+    } catch (e) {}
+  }
+  return ui.notifiedWinIds;
+}
+function hasWinBeenNotified(betId) {
+  return Boolean(betId && getNotifiedWinSet().has(betId));
+}
+function markWinNotified(betId) {
+  if (!betId) return;
+  const s = getNotifiedWinSet();
+  s.add(betId);
+  try { localStorage.setItem(NOTIFIED_WINS_KEY, JSON.stringify(Array.from(s).slice(-200))); } catch (e) {}
+}
+
+function sanitizeForFirestore(obj) {
+  try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return obj; }
+}
+
 function saveCloudPatch(patchObj) {
   saveLocalCache();
   if (firebaseReady && db && fbStoreMod && ui.currentUser && !ui.currentUser.isLocal) {
     ui.pendingCloudWrites = (ui.pendingCloudWrites || 0) + 1;
-    fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), patchObj, { merge: true })
+    const cleanPatch = sanitizeForFirestore(patchObj);
+    fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), cleanPatch, { merge: true })
       .catch((err) => {
         console.warn('Firestore write failed:', err);
         showToast('שגיאת סנכרון ענן: ' + (err?.code || err?.message || ''), 'red');
@@ -246,9 +272,9 @@ function hydrateCloudState(data) {
   if (prevReady && myUid) {
     if (prevMatchesMap) checkLiveGoalAndBetNotifications(prevMatchesMap);
     state.bets.forEach(b => {
-      if (b.uid === myUid && b.settled && (b.payout || 0) > 0 && b.settledAt && !ui.notifiedWinIds.has(b.id)) {
+      if (b.uid === myUid && b.settled && (b.payout || 0) > 0 && b.settledAt && !hasWinBeenNotified(b.id)) {
         const ageMs = Date.now() - new Date(b.settledAt).getTime();
-        ui.notifiedWinIds.add(b.id);
+        markWinNotified(b.id);
         if (ageMs >= 0 && ageMs < 120000) {
           sendPersonalNotification('🏆 זכית בסכום הסופי!', `נכנסו ${fmtMoney(b.payout)} לקופה שלך!`, 'win_' + b.id);
         }
@@ -3321,6 +3347,7 @@ function autoSettleFinishedMatches() {
       }
       const member = state.members.find(m => m.uid === bet.uid);
       bet.settled = true;
+      bet.settledAt = bet.settledAt || new Date().toISOString();
       bet.won = won;
       if (won) {
         const payout = Math.round(bet.stake * bet.odds);
@@ -3343,9 +3370,9 @@ function autoSettleFinishedMatches() {
           };
           state.ledger.unshift(ledObj);
           patch.ledgerMap[ledObj.id] = ledObj;
-          if (activeMember && member.uid === activeMember.uid) {
+          if (activeMember && member.uid === activeMember.uid && !hasWinBeenNotified(bet.id)) {
             myWinCount++;
-            ui.notifiedWinIds.add(bet.id);
+            markWinNotified(bet.id);
             sendPersonalNotification('🏆 זכית בסכום הסופי!', `${match.home} - ${match.away} הסתיים — זכית ב-${fmtMoney(payout)}!`, 'win_' + bet.id);
           }
         }

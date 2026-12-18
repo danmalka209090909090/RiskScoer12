@@ -151,7 +151,7 @@ ui.notificationsOn = (() => {
     return Notification.permission === 'granted';
   } catch (e) { return false; }
 })();
-ui.notifiedWinIds = new Set();
+ui.notifiedWinIds = typeof getNotifiedWinSet === 'function' ? getNotifiedWinSet() : new Set();
 ui.chatMuteMode = (() => {
   try {
     const m = localStorage.getItem('rs_chat_mute_mode');
