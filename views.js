@@ -401,10 +401,10 @@ function getNavItems(member) {
   const adminBadgeCount = pendingApprovals + pendingBailouts;
   const unreadChat = ui.unreadChatCount || 0;
   const isAdm = isAdminUser();
-  const liveCount = state.matches.filter(m => m.status === 'live').length;
+  const liveCount = state.matches.filter(m => isMatchLiveNow(m)).length;
   return [
     { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
-    { id: 'live', icon: '🔴', label: 'ערב משחקים', badge: liveCount, isLive: true },
+    { id: 'live', icon: '🔴', label: 'לייב • ערב משחקים', badge: liveCount, isLive: true },
     { id: 'portfolio', icon: '💼', label: 'התיק שלי', badge: 0 },
     { id: 'standings', icon: '🏆', label: 'טבלת חברים', badge: 0 },
     { id: 'league', icon: '📊', label: 'טבלאות', badge: 0 },
@@ -1170,9 +1170,9 @@ function renderDashboard(member) {
           }
           return '';
         })()}
-        <button type="button" onclick="window.__syncLive()" class="min-h-[36px] px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/20 inline-flex items-center gap-2">
+        <button type="button" onclick="window.__syncLive()" class="min-h-[38px] px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/20 inline-flex items-center gap-2">
           <span class="rs-live-dot"></span>
-          <span data-sync-age>${espnSyncState.loading ? 'מסנכרן...' : formatSyncAgeLabel()}</span>
+          <span data-sync-age>${(workerSyncState.loading || espnSyncState.loading) ? 'מסנכרן...' : formatSyncAgeLabel()}</span>
         </button>
       </div>
 
@@ -4001,8 +4001,8 @@ function render() {
   document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore — הודעה חדשה` : 'RiskScore — זירת הניחושים של החברים 2026/27';
 
   const mobileBottomPad = (ui.parlayLegs && ui.parlayLegs.length > 0)
-    ? 'pb-[calc(9.5rem+var(--safe-bottom))]'
-    : 'pb-[calc(5.5rem+var(--safe-bottom))]';
+    ? 'pb-[calc(5.5rem+var(--safe-bottom))]'
+    : 'pb-[calc(1.5rem+var(--safe-bottom))]';
 
   app.innerHTML = `
     ${renderHeader(member)}
@@ -4013,7 +4013,6 @@ function render() {
       </main>
     </div>
     ${renderParlayBar(member)}
-    ${renderMobileBottomNav(member)}
     ${renderLeagueModal()}
   `;
   if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
@@ -4026,7 +4025,7 @@ window.__handleGoogleLogin = handleGoogleLogin;
 window.__localLogin = handleLocalPreviewLogin;
 window.__logout = handleLogout;
 window.__quickResumeLogin = handleQuickResumeLogin;
-window.__setTab = (t) => { ui.tab = t; ui.sidebarOpen = false; if (t === 'chat') ui.unreadChatCount = 0; playTone('click'); render(); };
+window.__setTab = (t) => { ui.tab = t; ui.sidebarOpen = false; if (t === 'chat') ui.unreadChatCount = 0; playTone('click'); render(); try { window.scrollTo(0, 0); } catch (e) {} };
 window.__toggleSidebar = () => { ui.sidebarOpen = !ui.sidebarOpen; playTone('click'); render(); };
 window.__closeSidebar = () => { if (ui.sidebarOpen) { ui.sidebarOpen = false; render(); } };
 window.__setDayFilter = (d) => { ui.selectedDayFilter = d; render(); };

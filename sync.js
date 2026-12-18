@@ -217,8 +217,7 @@ workerSyncState.apiFbConfigured = Boolean(data.apiFootballConfigured);
     if (data.apiFootballError) apiFootballState.error = data.apiFootballError;
     saveLocalCache();
     if (manual && espnList.length > 0) {
-      const qTxt = apiFootballState.remaining !== null ? ` • נותרו ${apiFootballState.remaining}/${apiFootballState.limit} בקשות` : '';
-      showToast(`☁️ Mini-365 Worker עודכן! (${espnList.length} ESPN + ${apiFbList.length} API-Football${qTxt})`, 'green');
+      showToast(`☁️ 365Scores עודכן! (${espnList.length} משחקים)`, 'green');
     }
     return { ok: true, espnCount: espnList.length, apiFbCount: apiFbList.length };
   } catch (err) {

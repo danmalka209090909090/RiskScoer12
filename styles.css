@@ -143,7 +143,7 @@ p, span, div, td, th, label, button, input, select, textarea, a {
   bottom: auto;
 }
 .parlay-floating {
-  bottom: calc(4.7rem + var(--safe-bottom));
+  bottom: max(0.75rem, var(--safe-bottom));
 }
 @media (min-width: 640px) {
   .toast-stack {

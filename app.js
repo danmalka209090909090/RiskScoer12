@@ -3164,8 +3164,8 @@ function evaluateLiveBetStatus(bet) {
   return ok ? { state: 'winning', projected: Math.round(bet.stake * bet.odds) } : { state: 'losing', projected: 0 };
 }
 
+const AUTO_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
 function autoSettleFinishedMatches() {
-  const AUTO_MARKETS = new Set(['1x2', 'ou25', 'dc', 'handicap', 'btts']);
   const SCORER_MARKETS = new Set(['scorer', 'score_assist']);
   const patch = { matchesMap: {}, betsMap: {}, membersMap: {}, ledgerMap: {} };
   let settledCount = 0;
