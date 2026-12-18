@@ -331,6 +331,10 @@ function hydrateCloudState(data) {
   ui.seenChatIds = curChatIds;
   ui.seenPendingUids = curPendingUids;
   saveLocalCache();
+  if (myUid && ui.notificationsOn && !ui.webPushAutoSubscribed && typeof subscribeToWebPush === 'function') {
+    ui.webPushAutoSubscribed = true;
+    subscribeToWebPush(false);
+  }
   checkUpcomingMatchReminders();
   autoAdvanceTournamentIfReady();
 }
@@ -3655,6 +3659,27 @@ function sendChatMessage(customText = null) {
   ui.replyToMsgId = null;
   if (input) input.value = '';
   saveCloudPatch({ chatMap: { [chatObj.id]: chatObj } });
+  // Instant background Web Push to league members (works even when their phones & app are closed!)
+  try {
+    const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
+    if (workerUrl) {
+      const mentionedUids = (state.members || [])
+        .filter(m => m && m.uid && m.uid !== member.uid && typeof isChatMessageMentioningMe === 'function' && isChatMessageMentioningMe(chatObj, m))
+        .map(m => m.uid);
+      fetch(`${workerUrl}/api/push/notify-chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          leagueId: LEAGUE_ID,
+          senderUid: member.uid,
+          senderName: member.name || 'חבר ליגה',
+          text: chatObj.text,
+          mentionedUids,
+          msgId: chatObj.id
+        })
+      }).catch(() => {});
+    }
+  } catch (e) {}
   playTone('click');
   render();
 }

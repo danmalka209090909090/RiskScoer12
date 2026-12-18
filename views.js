@@ -184,6 +184,7 @@ function cycleChatMuteMode() {
       ? 'הצ׳אט הושתק — תקבל התראה רק כשמתייגים אותך (@) 📣'
       : 'הצ׳אט הושתק לגמרי 🔇';
   showToast(msg, 'gold');
+  if (typeof syncOpenBetsToPushWorker === 'function') syncOpenBetsToPushWorker(true);
   render();
 }
 
@@ -317,24 +318,29 @@ function buildCompactOpenBetsForPush() {
 
 let pushSyncTimer = null;
 let lastPushBetsSig = '';
-function syncOpenBetsToPushWorker() {
+function syncOpenBetsToPushWorker(forceSync = false) {
   if (!ui.notificationsOn || !ui.currentUser) return;
   const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
   if (!workerUrl) return;
   const bets = buildCompactOpenBetsForPush();
-  const sig = JSON.stringify(bets);
-  if (sig === lastPushBetsSig) return;
+  const sig = JSON.stringify({ bets, m: ui.chatMuteMode || 'all', lg: LEAGUE_ID });
+  if (!forceSync && sig === lastPushBetsSig) return;
   if (pushSyncTimer) clearTimeout(pushSyncTimer);
   pushSyncTimer = setTimeout(async () => {
     try {
       const res = await fetch(`${workerUrl}/api/push/sync-bets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uid: ui.currentUser.uid, bets })
+        body: JSON.stringify({
+          uid: ui.currentUser.uid,
+          leagueId: LEAGUE_ID,
+          chatMuteMode: ui.chatMuteMode || 'all',
+          bets
+        })
       });
       if (res.ok) lastPushBetsSig = sig;
     } catch (e) {}
-  }, 1200);
+  }, 900);
 }
 
 async function subscribeToWebPush(sendTest = false) {
@@ -365,7 +371,13 @@ async function subscribeToWebPush(sendTest = false) {
     const saveRes = await fetch(`${workerUrl}/api/push/subscribe`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ uid: ui.currentUser.uid, subscription: subJson, bets })
+      body: JSON.stringify({
+        uid: ui.currentUser.uid,
+        leagueId: LEAGUE_ID,
+        chatMuteMode: ui.chatMuteMode || 'all',
+        subscription: subJson,
+        bets
+      })
     });
     if (!saveRes.ok) return false;
 

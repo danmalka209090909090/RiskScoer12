@@ -1072,6 +1072,8 @@ export default {
         const notifiedKeys = (existing && Array.isArray(existing.notifiedKeys)) ? existing.notifiedKeys.slice(-80) : [];
         await env.PUSH_KV.put(kvKey, JSON.stringify({
           uid,
+          leagueId: String(body.leagueId || existing?.leagueId || '').trim(),
+          chatMuteMode: String(body.chatMuteMode || existing?.chatMuteMode || 'all'),
           subscription: sub,
           bets,
           notifiedKeys,
@@ -1112,11 +1114,78 @@ export default {
           const rec = await env.PUSH_KV.get(k.name, 'json');
           if (!rec) return;
           rec.bets = bets;
+          if (body.leagueId) rec.leagueId = String(body.leagueId).trim();
+          if (body.chatMuteMode) rec.chatMuteMode = String(body.chatMuteMode);
           rec.updatedAt = Date.now();
           await env.PUSH_KV.put(k.name, JSON.stringify(rec));
           updated++;
         }));
         return new Response(JSON.stringify({ ok: true, updated, betsCount: bets.length }), { headers: CORS_HEADERS });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 400, headers: CORS_HEADERS });
+      }
+    }
+
+    if (path === '/api/push/notify-chat' && request.method === 'POST') {
+      if (!env || !env.PUSH_KV) return new Response(JSON.stringify({ ok: false }), { status: 500, headers: CORS_HEADERS });
+      try {
+        const body = await request.json();
+        const senderUid = String(body && body.senderUid || '').trim();
+        const senderName = String(body && body.senderName || 'חבר ליגה').trim();
+        const text = String(body && body.text || '').trim().slice(0, 140);
+        const leagueId = String(body && body.leagueId || '').trim();
+        const msgId = String(body && body.msgId || Date.now());
+        const mentioned = new Set(Array.isArray(body && body.mentionedUids) ? body.mentionedUids.map(String) : []);
+        if (!senderUid || !text) return new Response(JSON.stringify({ ok: false, error: 'Missing chat fields' }), { status: 400, headers: CORS_HEADERS });
+
+        const list = await env.PUSH_KV.list({ prefix: 'sub:' });
+        const appUrl = 'https://danmalka209090909090.github.io/RiskScoer12/';
+        let sentCount = 0;
+        await Promise.allSettled((list.keys || []).map(async (k) => {
+          const rec = await env.PUSH_KV.get(k.name, 'json');
+          if (!rec || !rec.subscription || rec.uid === senderUid) return;
+          if (leagueId && rec.leagueId && rec.leagueId !== leagueId) return;
+          const isMentioned = mentioned.has(String(rec.uid));
+          const mode = rec.chatMuteMode || 'all';
+          if (mode === 'none') return;
+          if (mode === 'mentions' && !isMentioned) return;
+          const res = await sendWebPush(rec.subscription, {
+            title: isMentioned ? `📣 ${senderName} תייג אותך בצ׳אט!` : `💬 ${senderName} בצ׳אט`,
+            body: text,
+            tag: `chat_${msgId}`,
+            url: appUrl
+          }, env);
+          if (res.expired) await env.PUSH_KV.delete(k.name);
+          else if (res.ok) sentCount++;
+        }));
+        return new Response(JSON.stringify({ ok: true, sentCount }), { headers: CORS_HEADERS });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 400, headers: CORS_HEADERS });
+      }
+    }
+
+    if (path === '/api/push/notify-users' && request.method === 'POST') {
+      if (!env || !env.PUSH_KV) return new Response(JSON.stringify({ ok: false }), { status: 500, headers: CORS_HEADERS });
+      try {
+        const body = await request.json();
+        const targetUids = Array.isArray(body && body.targetUids) ? body.targetUids.map(String).filter(Boolean) : [];
+        const title = String(body && body.title || 'RiskScore').slice(0, 100);
+        const msgBody = String(body && body.body || '').slice(0, 160);
+        const tag = String(body && body.tag || ('rs_u_' + Date.now()));
+        if (!targetUids.length || !msgBody) return new Response(JSON.stringify({ ok: false }), { status: 400, headers: CORS_HEADERS });
+        const appUrl = 'https://danmalka209090909090.github.io/RiskScoer12/';
+        let sentCount = 0;
+        await Promise.allSettled(targetUids.map(async (uid) => {
+          const list = await env.PUSH_KV.list({ prefix: `sub:${uid}:` });
+          await Promise.allSettled((list.keys || []).map(async (k) => {
+            const rec = await env.PUSH_KV.get(k.name, 'json');
+            if (!rec || !rec.subscription) return;
+            const res = await sendWebPush(rec.subscription, { title, body: msgBody, tag, url: appUrl }, env);
+            if (res.expired) await env.PUSH_KV.delete(k.name);
+            else if (res.ok) sentCount++;
+          }));
+        }));
+        return new Response(JSON.stringify({ ok: true, sentCount }), { headers: CORS_HEADERS });
       } catch (e) {
         return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 400, headers: CORS_HEADERS });
       }
