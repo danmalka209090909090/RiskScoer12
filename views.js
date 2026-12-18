@@ -4170,7 +4170,7 @@ function render() {
 
   const navItems = getNavItems(member);
   const totalBadges = (ui.unreadChatCount || 0) + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
-  document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore — הודעה חדשה` : 'RiskScore — זירת הניחושים של החברים 2026/27';
+  document.title = totalBadges > 0 ? `(${totalBadges}) RiskScore` : 'RiskScore';
 
   const mobileBottomPad = (ui.parlayLegs && ui.parlayLegs.length > 0)
     ? 'pb-[calc(5.5rem+var(--safe-bottom))]'

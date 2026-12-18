@@ -1,5 +1,5 @@
 {
-  "name": "RiskScore — זירת הניחושים של החבר'ה",
+  "name": "RiskScore",
   "short_name": "RiskScore",
   "start_url": "./",
   "scope": "./",
@@ -11,9 +11,15 @@
   "lang": "he",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%20fill%3D%22none%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2242%22%20fill%3D%22%230F212E%22%2F%3E%3Cpath%20d%3D%22M46%20124%20L78%2092%20L104%20108%20L146%2064%22%20stroke%3D%22%2300E701%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M118%2064%20H146%20V92%22%20stroke%3D%22%23FFDF1B%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
