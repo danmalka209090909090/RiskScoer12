@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>הוספת מוזיקה לסרטון — עד 01:36</title>
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #111827;
+      --card-border: rgba(255, 255, 255, 0.09);
+      --accent: #22c55e;
+      --accent-glow: rgba(34, 197, 94, 0.25);
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 14px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #132038 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #4ade80;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #04130a;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .upload-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 22px 16px;
+      border: 2px dashed rgba(74, 222, 128, 0.45);
+      border-radius: 14px;
+      background: rgba(34, 197, 94, 0.06);
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .upload-box:active {
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .upload-icon {
+      font-size: 34px;
+    }
+    .upload-main {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .upload-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .video-preview-wrap {
+      display: none;
+      margin-top: 12px;
+    }
+    .video-preview-wrap.active {
+      display: block;
+    }
+    video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 12px;
+      background: #000;
+      display: block;
+    }
+    .file-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .tracks-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    .track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .track-item.selected {
+      border-color: var(--accent);
+      background: rgba(34, 197, 94, 0.11);
+    }
+    .track-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .track-radio {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .track-item.selected .track-radio {
+      border-color: var(--accent);
+    }
+    .track-item.selected .track-radio::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .track-name {
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+    .track-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .preview-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .preview-btn.playing {
+      background: var(--gold);
+      color: #111;
+    }
+    .custom-audio-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px dashed rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .custom-audio-box.selected {
+      border-style: solid;
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.15);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    .time-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      direction: ltr;
+    }
+    .time-inputs input {
+      width: 56px;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0b1120;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .mode-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mode-pill {
+      padding: 10px 8px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .mode-pill.active {
+      border-color: var(--accent);
+      background: rgba(34, 197, 94, 0.14);
+      color: #fff;
+    }
+    .slider-row {
+      margin-top: 10px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 13.5px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+    .main-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #031208;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px var(--accent-glow);
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .main-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .main-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+    .progress-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .progress-box.active {
+      display: block;
+    }
+    .progress-text {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.2s;
+    }
+    .result-card {
+      display: none;
+      border-color: rgba(34, 197, 94, 0.5);
+      background: linear-gradient(180deg, rgba(22, 163, 74, 0.13), var(--card));
+    }
+    .result-card.active {
+      display: block;
+    }
+    .action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .share-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff;
+      font-size: 16.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .dl-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    .privacy-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+    .err-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="badge">🎬 עורך מוזיקה מהיר לגלריה</div>
+      <h1>הוספת מוזיקה לסרטון</h1>
+      <p class="sub">בחר סרטון מהגלריה בטלפון, הוסף מוזיקה עד <b>01:36</b> ושמור ישר חזרה לגלריה או לווטסאפ — באיכות המקור המלאה.</p>
+    </div>
+
+    <!-- STEP 1: Pick Video from Gallery -->
+    <div class="card">
+      <div class="step-title"><span class="step-num">1</span> בחר סרטון מהגלריה</div>
+      <label class="upload-box" for="videoInput">
+        <div class="upload-icon">📱</div>
+        <div class="upload-main" id="uploadLabel">לחץ לבחירת סרטון מהגלריה</div>
+        <div class="upload-hint">תומך בסרטוני אייפון ואנדרואיד (MP4 / MOV) בכל איכות</div>
+      </label>
+      <input type="file" id="videoInput" accept="video/*" />
+
+      <div class="video-preview-wrap" id="videoPreviewWrap">
+        <video id="inputVideoPreview" controls playsinline></video>
+        <div class="file-meta">
+          <span id="videoNameMeta">—</span>
+          <span id="videoDurMeta">אורך: --:--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Choose Music -->
+    <div class="card">
+      <div class="step-title"><span class="step-num">2</span> בחר מוזיקה</div>
+      <div class="tracks-grid" id="tracksGrid">
+        <div class="track-item selected" data-track="goodvibes">
+          <div class="track-info">
+            <div class="track-radio"></div>
+            <div>
+              <div class="track-name">🎉 אווירה טובה וחגיגית (מומלץ!)</div>
+              <div class="track-desc">טרופיקל-פופ שמח, חם ומרים — מותאם בדיוק ל-01:36</div>
+            </div>
+          </div>
+          <button type="button" class="preview-btn" data-preview="goodvibes">▶️ דוגמה</button>
+        </div>
+
+        <div class="track-item" data-track="upbeat">
+          <div class="track-info">
+            <div class="track-radio"></div>
+            <div>
+              <div class="track-name">⚡ קצבי ואנרגטי (Upbeat Beat)</div>
+              <div class="track-desc">קצב מודרני, בס חם ואנרגיה גבוהה</div>
+            </div>
+          </div>
+          <button type="button" class="preview-btn" data-preview="upbeat">▶️ דוגמה</button>
+        </div>
+
+        <div class="track-item" data-track="chill">
+          <div class="track-info">
+            <div class="track-radio"></div>
+            <div>
+              <div class="track-name">🌊 צ׳יל יוקרתי (Smooth Lounge)</div>
+              <div class="track-desc">אווירה נעימה, נקייה ורגועה ברקע</div>
+            </div>
+          </div>
+          <button type="button" class="preview-btn" data-preview="chill">▶️ דוגמה</button>
+        </div>
+
+        <div class="track-item" data-track="epic">
+          <div class="track-info">
+            <div class="track-radio"></div>
+            <div>
+              <div class="track-name">🎬 דרמטי / קולנועי (Cinematic)</div>
+              <div class="track-desc">בניית מתח עוצמתית ומרגשת</div>
+            </div>
+          </div>
+          <button type="button" class="preview-btn" data-preview="epic">▶️ דוגמה</button>
+        </div>
+
+        <div class="track-item" data-track="happy">
+          <div class="track-info">
+            <div class="track-radio"></div>
+            <div>
+              <div class="track-name">🎉 שמח וקיצי (Feel-Good Pop)</div>
+              <div class="track-desc">קליל, שמח ומרים את האווירה</div>
+            </div>
+          </div>
+          <button type="button" class="preview-btn" data-preview="happy">▶️ דוגמה</button>
+        </div>
+      </div>
+
+      <label class="custom-audio-box" id="customAudioBox" for="customAudioInput">
+        <div>
+          <div class="track-name" style="color:#fbbf24;">🎵 או בחר שיר / סרטון עם שיר מהטלפון</div>
+          <div class="track-desc" id="customAudioName">אפשר לבחור קובץ MP3/M4A או אפילו סרטון מהגלריה שניקח ממנו את המוזיקה!</div>
+        </div>
+      </label>
+      <input type="file" id="customAudioInput" accept="audio/*,video/*" />
+    </div>
+
+    <!-- STEP 3: Duration (01:36) & Sound Mixing -->
+    <div class="card">
+      <div class="step-title"><span class="step-num">3</span> הגדרות זמן וסאונד</div>
+
+      <div class="row">
+        <div style="font-size:14.5px;font-weight:700;">⏱️ נגן מוזיקה עד דקה ושנייה:</div>
+        <div class="time-inputs">
+          <input type="number" id="endMin" min="0" max="30" value="1" aria-label="דקות" />
+          <span style="font-weight:800;font-size:18px;">:</span>
+          <input type="number" id="endSec" min="0" max="59" value="36" aria-label="שניות" />
+        </div>
+      </div>
+
+      <div class="mode-pills">
+        <div class="mode-pill active" id="modeMixBtn">🔊 שלב עם הסאונד המקורי</div>
+        <div class="mode-pill" id="modeReplaceBtn">🔇 מוזיקה בלבד (השתק מקור)</div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>עוצמת המוזיקה</span>
+          <span id="musicVolLabel">70%</span>
+        </div>
+        <input type="range" id="musicVol" min="10" max="150" value="70" />
+      </div>
+
+      <div class="slider-row" id="origVolRow">
+        <div class="slider-label">
+          <span>עוצמת הסאונד המקורי של הסרטון</span>
+          <span id="origVolLabel">100%</span>
+        </div>
+        <input type="range" id="origVol" min="10" max="150" value="100" />
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="trimVideoChk" />
+        <span>חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">01:36</b> (אם לא מסומן — כל הסרטון נשמר והמוזיקה נעצרת חלק ב-01:36)</span>
+      </label>
+    </div>
+
+    <!-- MIX BUTTON -->
+    <button type="button" class="main-btn" id="renderBtn" disabled>✨ הוסף מוזיקה לסרטון</button>
+
+    <div class="progress-box" id="progressBox">
+      <div class="progress-text">
+        <span id="progressStatus">מכין את המוזיקה...</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="err-box" id="errBox"></div>
+
+    <!-- RESULT -->
+    <div class="card result-card" id="resultCard" style="margin-top:16px;">
+      <div class="step-title">✅ הסרטון שלך מוכן עם מוזיקה!</div>
+      <video id="outputVideoPreview" controls playsinline></video>
+      <div class="action-btns">
+        <button type="button" class="share-btn" id="shareGalleryBtn">📲 שמור לגלריה / שלח בווטסאפ</button>
+        <a class="dl-btn" id="downloadLink" href="#" download="video-with-music.mp4">⬇️ הורד קובץ MP4 למכשיר</a>
+      </div>
+    </div>
+
+    <div class="privacy-note">🔒 הסרטון מעובד ישירות אצלך בדפדפן בטלפון — הוא לא מועלה לשום שרת חיצוני.</div>
+  </div>
+
+  <script type="module">
+    const CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+    const FFMPEG_ESM = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+    const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+    let selectedVideoFile = null;
+    let videoDurationSec = 144;
+    let selectedTrack = 'goodvibes'; // default: pre-mastered 01:36 feel-good celebration track
+    let customAudioFile = null;
+    let audioMode = 'mix'; // 'mix' | 'replace'
+    let previewCtx = null;
+    let previewSource = null;
+    let previewAudioEl = null;
+    let activePreviewBtn = null;
+    let ffmpegInstance = null;
+    let lastOutputFile = null;
+    let lastOutputUrl = null;
+
+    const videoInput = document.getElementById('videoInput');
+    const uploadLabel = document.getElementById('uploadLabel');
+    const videoPreviewWrap = document.getElementById('videoPreviewWrap');
+    const inputVideoPreview = document.getElementById('inputVideoPreview');
+    const videoNameMeta = document.getElementById('videoNameMeta');
+    const videoDurMeta = document.getElementById('videoDurMeta');
+    const renderBtn = document.getElementById('renderBtn');
+    const customAudioInput = document.getElementById('customAudioInput');
+    const customAudioBox = document.getElementById('customAudioBox');
+    const customAudioName = document.getElementById('customAudioName');
+    const endMinInput = document.getElementById('endMin');
+    const endSecInput = document.getElementById('endSec');
+    const trimTimeText = document.getElementById('trimTimeText');
+    const trimVideoChk = document.getElementById('trimVideoChk');
+    const modeMixBtn = document.getElementById('modeMixBtn');
+    const modeReplaceBtn = document.getElementById('modeReplaceBtn');
+    const musicVolInput = document.getElementById('musicVol');
+    const origVolInput = document.getElementById('origVol');
+    const musicVolLabel = document.getElementById('musicVolLabel');
+    const origVolLabel = document.getElementById('origVolLabel');
+    const origVolRow = document.getElementById('origVolRow');
+    const progressBox = document.getElementById('progressBox');
+    const progressStatus = document.getElementById('progressStatus');
+    const progressPct = document.getElementById('progressPct');
+    const progressFill = document.getElementById('progressFill');
+    const errBox = document.getElementById('errBox');
+    const resultCard = document.getElementById('resultCard');
+    const outputVideoPreview = document.getElementById('outputVideoPreview');
+    const shareGalleryBtn = document.getElementById('shareGalleryBtn');
+    const downloadLink = document.getElementById('downloadLink');
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    function getTargetMusicSec() {
+      const m = Math.max(0, parseInt(endMinInput.value || '0', 10));
+      const s = Math.max(0, Math.min(59, parseInt(endSecInput.value || '0', 10)));
+      return Math.max(1, m * 60 + s);
+    }
+
+    function updateTrimLabel() {
+      trimTimeText.textContent = fmtTime(getTargetMusicSec());
+    }
+    endMinInput.addEventListener('input', updateTrimLabel);
+    endSecInput.addEventListener('input', updateTrimLabel);
+
+    videoInput.addEventListener('change', () => {
+      const f = videoInput.files && videoInput.files[0];
+      if (!f) return;
+      selectedVideoFile = f;
+      uploadLabel.textContent = '✅ נבחר: ' + f.name;
+      videoNameMeta.textContent = f.name + ' (' + (f.size / (1024 * 1024)).toFixed(1) + ' MB)';
+      const url = URL.createObjectURL(f);
+      inputVideoPreview.src = url;
+      videoPreviewWrap.classList.add('active');
+      renderBtn.disabled = false;
+      resultCard.classList.remove('active');
+      errBox.style.display = 'none';
+
+      inputVideoPreview.onloadedmetadata = () => {
+        if (isFinite(inputVideoPreview.duration) && inputVideoPreview.duration > 0) {
+          videoDurationSec = inputVideoPreview.duration;
+          videoDurMeta.textContent = 'אורך: ' + fmtTime(videoDurationSec);
+        }
+      };
+    });
+
+    // Track selection
+    document.querySelectorAll('.track-item').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('.preview-btn')) return;
+        document.querySelectorAll('.track-item').forEach((el) => el.classList.remove('selected'));
+        customAudioBox.classList.remove('selected');
+        item.classList.add('selected');
+        selectedTrack = item.dataset.track;
+      });
+    });
+
+    customAudioInput.addEventListener('change', () => {
+      const f = customAudioInput.files && customAudioInput.files[0];
+      if (!f) return;
+      stopPreview();
+      customAudioFile = f;
+      selectedTrack = 'custom';
+      document.querySelectorAll('.track-item').forEach((el) => el.classList.remove('selected'));
+      customAudioBox.classList.add('selected');
+      customAudioName.textContent = '✅ נבחר: ' + f.name;
+    });
+
+    modeMixBtn.addEventListener('click', () => {
+      audioMode = 'mix';
+      modeMixBtn.classList.add('active');
+      modeReplaceBtn.classList.remove('active');
+      origVolRow.style.display = 'block';
+    });
+    modeReplaceBtn.addEventListener('click', () => {
+      audioMode = 'replace';
+      modeReplaceBtn.classList.add('active');
+      modeMixBtn.classList.remove('active');
+      origVolRow.style.display = 'none';
+    });
+
+    musicVolInput.addEventListener('input', () => {
+      musicVolLabel.textContent = musicVolInput.value + '%';
+    });
+    origVolInput.addEventListener('input', () => {
+      origVolLabel.textContent = origVolInput.value + '%';
+    });
+
+    // --- PROCEDURAL HQ STEREO MUSIC SYNTHESIZER ---
+    async function renderMusicBuffer(style, durationSec) {
+      const sampleRate = 44100;
+      const totalFrames = Math.ceil(durationSec * sampleRate);
+      const ctx = new OfflineAudioContext(2, totalFrames, sampleRate);
+
+      // Master bus + gentle compressor + fade-in / fade-out
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 3.5;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.001, 0);
+      master.gain.linearRampToValueAtTime(0.85, Math.min(1.2, durationSec * 0.2));
+      const fadeStart = Math.max(0, durationSec - 2.5);
+      master.gain.setValueAtTime(0.85, fadeStart);
+      master.gain.linearRampToValueAtTime(0.0001, durationSec);
+      comp.connect(master);
+      master.connect(ctx.destination);
+
+      // White noise buffer for snares / hi-hats
+      const noiseBuf = ctx.createBuffer(1, sampleRate * 0.3, sampleRate);
+      const nd = noiseBuf.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+      const presets = {
+        upbeat: {
+          bpm: 124,
+          chords: [
+            [220.0, 261.63, 329.63], // Am
+            [174.61, 220.0, 261.63], // F
+            [261.63, 329.63, 392.0], // C
+            [196.0, 246.94, 293.66]  // G
+          ],
+          bass: [55.0, 43.65, 65.41, 49.0],
+          arp: [440, 523.25, 659.25, 523.25, 587.33, 523.25, 659.25, 783.99],
+          wave: 'sawtooth',
+          kickEvery: 1,
+          hatEvery: 0.5
+        },
+        chill: {
+          bpm: 92,
+          chords: [
+            [293.66, 349.23, 440.0, 523.25], // Dm7
+            [196.0, 246.94, 293.66, 349.23], // G7
+            [261.63, 329.63, 392.0, 493.88], // Cmaj7
+            [220.0, 261.63, 329.63, 392.0]   // Am7
+          ],
+          bass: [73.42, 49.0, 65.41, 55.0],
+          arp: [523.25, 493.88, 440.0, 392.0, 440.0, 523.25, 392.0, 329.63],
+          wave: 'triangle',
+          kickEvery: 2,
+          hatEvery: 0.5
+        },
+        epic: {
+          bpm: 108,
+          chords: [
+            [146.83, 220.0, 293.66, 349.23], // Dm
+            [116.54, 174.61, 233.08, 293.66], // Bb
+            [130.81, 196.0, 261.63, 329.63], // C
+            [110.0, 164.81, 220.0, 277.18]   // A
+          ],
+          bass: [36.71, 58.27, 65.41, 55.0],
+          arp: [293.66, 349.23, 440.0, 587.33, 440.0, 349.23, 523.25, 440.0],
+          wave: 'sawtooth',
+          kickEvery: 1,
+          hatEvery: 0.5
+        },
+        happy: {
+          bpm: 118,
+          chords: [
+            [261.63, 329.63, 392.0], // C
+            [196.0, 246.94, 392.0],  // G
+            [220.0, 261.63, 329.63], // Am
+            [174.61, 220.0, 349.23]  // F
+          ],
+          bass: [65.41, 49.0, 55.0, 43.65],
+          arp: [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 783.99, 1046.5],
+          wave: 'triangle',
+          kickEvery: 1,
+          hatEvery: 0.5
+        }
+      };
+
+      const p = presets[style] || presets.upbeat;
+      const beat = 60 / p.bpm;
+      const bar = beat * 4;
+
+      // Schedule bars
+      for (let t = 0, barIdx = 0; t < durationSec; t += bar, barIdx++) {
+        const chord = p.chords[barIdx % p.chords.length];
+        const bassFreq = p.bass[barIdx % p.bass.length];
+
+        // Warm stereo chord pad
+        chord.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const flt = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          const pan = ctx.createStereoPanner();
+          osc.type = p.wave;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.detune.setValueAtTime((idx % 2 === 0 ? 5 : -5), t);
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(style === 'chill' ? 1100 : 1800, t);
+          pan.pan.setValueAtTime((idx - 1.5) * 0.25, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.11, t + 0.12);
+          g.gain.setValueAtTime(0.09, Math.min(durationSec, t + bar - 0.1));
+          g.gain.linearRampToValueAtTime(0.001, Math.min(durationSec, t + bar));
+          osc.connect(flt);
+          flt.connect(g);
+          g.connect(pan);
+          pan.connect(comp);
+          osc.start(t);
+          osc.stop(Math.min(durationSec, t + bar));
+        });
+
+        // Driving bassline (8th or quarter notes)
+        for (let b = 0; b < 8; b++) {
+          const bt = t + b * (beat * 0.5);
+          if (bt >= durationSec) break;
+          if (style === 'chill' && b % 2 === 1) continue;
+          const bOsc = ctx.createOscillator();
+          const bFlt = ctx.createBiquadFilter();
+          const bG = ctx.createGain();
+          bOsc.type = 'sawtooth';
+          bOsc.frequency.setValueAtTime(bassFreq * (b === 6 ? 1.5 : 1), bt);
+          bFlt.type = 'lowpass';
+          bFlt.frequency.setValueAtTime(320, bt);
+          bFlt.frequency.exponentialRampToValueAtTime(110, bt + beat * 0.42);
+          bG.gain.setValueAtTime(0.26, bt);
+          bG.gain.exponentialRampToValueAtTime(0.005, bt + beat * 0.45);
+          bOsc.connect(bFlt);
+          bFlt.connect(bG);
+          bG.connect(comp);
+          bOsc.start(bt);
+          bOsc.stop(Math.min(durationSec, bt + beat * 0.46));
+        }
+
+        // Melodic pluck / arp (after bar 1 for dynamic intro, or gentle right away)
+        for (let a = 0; a < 8; a++) {
+          const at = t + a * (beat * 0.5);
+          if (at >= durationSec) break;
+          const note = p.arp[(a + barIdx * 2) % p.arp.length];
+          const aOsc = ctx.createOscillator();
+          const aG = ctx.createGain();
+          const aPan = ctx.createStereoPanner();
+          aOsc.type = 'sine';
+          aOsc.frequency.setValueAtTime(note, at);
+          aPan.pan.setValueAtTime(Math.sin(a * 1.3) * 0.45, at);
+          const peak = barIdx === 0 ? 0.06 : 0.13;
+          aG.gain.setValueAtTime(peak, at);
+          aG.gain.exponentialRampToValueAtTime(0.001, at + beat * 0.42);
+          aOsc.connect(aG);
+          aG.connect(aPan);
+          aPan.connect(comp);
+          aOsc.start(at);
+          aOsc.stop(Math.min(durationSec, at + beat * 0.44));
+        }
+
+        // Drums: Kick, Snare/Clap & Hi-Hats
+        for (let k = 0; k < 4; k += p.kickEvery) {
+          const kt = t + k * beat;
+          if (kt >= durationSec) break;
+          const kOsc = ctx.createOscillator();
+          const kG = ctx.createGain();
+          kOsc.type = 'sine';
+          kOsc.frequency.setValueAtTime(145, kt);
+          kOsc.frequency.exponentialRampToValueAtTime(42, kt + 0.13);
+          kG.gain.setValueAtTime(style === 'chill' ? 0.35 : 0.52, kt);
+          kG.gain.exponentialRampToValueAtTime(0.001, kt + 0.22);
+          kOsc.connect(kG);
+          kG.connect(comp);
+          kOsc.start(kt);
+          kOsc.stop(Math.min(durationSec, kt + 0.23));
+        }
+
+        // Snare on beats 2 and 4
+        [1, 3].forEach((sb) => {
+          const st = t + sb * beat;
+          if (st >= durationSec) return;
+          const nSrc = ctx.createBufferSource();
+          nSrc.buffer = noiseBuf;
+          const sFlt = ctx.createBiquadFilter();
+          sFlt.type = 'bandpass';
+          sFlt.frequency.setValueAtTime(1850, st);
+          const sG = ctx.createGain();
+          sG.gain.setValueAtTime(style === 'chill' ? 0.12 : 0.22, st);
+          sG.gain.exponentialRampToValueAtTime(0.001, st + 0.16);
+          nSrc.connect(sFlt);
+          sFlt.connect(sG);
+          sG.connect(comp);
+          nSrc.start(st);
+          nSrc.stop(Math.min(durationSec, st + 0.17));
+        });
+
+        // Hi-hats
+        for (let h = 0; h < 4; h += p.hatEvery) {
+          const ht = t + h * beat;
+          if (ht >= durationSec) break;
+          const hSrc = ctx.createBufferSource();
+          hSrc.buffer = noiseBuf;
+          const hFlt = ctx.createBiquadFilter();
+          hFlt.type = 'highpass';
+          hFlt.frequency.setValueAtTime(6800, ht);
+          const hG = ctx.createGain();
+          hG.gain.setValueAtTime(h % 1 === 0 ? 0.05 : 0.09, ht);
+          hG.gain.exponentialRampToValueAtTime(0.001, ht + 0.055);
+          hSrc.connect(hFlt);
+          hFlt.connect(hG);
+          hG.connect(comp);
+          hSrc.start(ht);
+          hSrc.stop(Math.min(durationSec, ht + 0.06));
+        }
+      }
+
+      return await ctx.startRendering();
+    }
+
+    function audioBufferToWavUint8(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const numFrames = buffer.length;
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const dataSize = numFrames * blockAlign;
+      const out = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(out);
+
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const chans = [];
+      for (let c = 0; c < numChannels; c++) chans.push(buffer.getChannelData(c));
+
+      let offset = 44;
+      for (let i = 0; i < numFrames; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          let s = Math.max(-1, Math.min(1, chans[c][i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+      return new Uint8Array(out);
+    }
+
+    function stopPreview() {
+      if (previewSource) {
+        try { previewSource.stop(); } catch (_) {}
+        previewSource = null;
+      }
+      if (previewAudioEl) {
+        try { previewAudioEl.pause(); previewAudioEl.currentTime = 0; } catch (_) {}
+        previewAudioEl = null;
+      }
+      if (activePreviewBtn) {
+        activePreviewBtn.classList.remove('playing');
+        activePreviewBtn.textContent = '▶️ דוגמה';
+        activePreviewBtn = null;
+      }
+    }
+
+    document.querySelectorAll('.preview-btn').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const style = btn.dataset.preview;
+        if (activePreviewBtn === btn) {
+          stopPreview();
+          return;
+        }
+        stopPreview();
+        btn.classList.add('playing');
+        btn.textContent = '⏹️ עצור';
+        activePreviewBtn = btn;
+
+        if (style === 'goodvibes') {
+          const aud = new Audio('./good-vibes-96s.m4a');
+          previewAudioEl = aud;
+          aud.onended = () => { if (activePreviewBtn === btn) stopPreview(); };
+          try { await aud.play(); } catch (_) { stopPreview(); }
+          return;
+        }
+
+        const buf = await renderMusicBuffer(style, 8);
+        if (activePreviewBtn !== btn) return;
+        if (!previewCtx) previewCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (previewCtx.state === 'suspended') await previewCtx.resume();
+        const src = previewCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(previewCtx.destination);
+        src.onended = () => {
+          if (activePreviewBtn === btn) stopPreview();
+        };
+        previewSource = src;
+        src.start();
+      });
+    });
+
+    function setProgress(text, pct) {
+      progressBox.classList.add('active');
+      progressStatus.textContent = text;
+      progressPct.textContent = Math.round(pct) + '%';
+      progressFill.style.width = Math.min(100, Math.max(0, pct)) + '%';
+    }
+
+    let probeLogs = [];
+    async function ensureFFmpeg() {
+      if (ffmpegInstance) return ffmpegInstance;
+      setProgress('טוען מנוע עריכת וידאו...', 10);
+      const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+        import(FFMPEG_ESM),
+        import(UTIL_ESM)
+      ]);
+      const ffmpeg = new FFmpeg();
+      ffmpeg.on('log', ({ message }) => {
+        probeLogs.push(message);
+      });
+      ffmpeg.on('progress', ({ progress }) => {
+        if (progress > 0 && progress <= 1) {
+          setProgress('משלב את המוזיקה בסרטון...', 35 + progress * 60);
+        }
+      });
+
+      const FFMPEG_BASE = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm';
+      const rawWorkerCode = await (await fetch(`${FFMPEG_BASE}/worker.js`)).text();
+      const fixedWorkerCode = rawWorkerCode
+        .replace('"./const.js"', `"${FFMPEG_BASE}/const.js"`)
+        .replace('"./errors.js"', `"${FFMPEG_BASE}/errors.js"`);
+      const workerURL = URL.createObjectURL(new Blob([fixedWorkerCode], { type: 'text/javascript' }));
+
+      await ffmpeg.load({
+        classWorkerURL: workerURL,
+        coreURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, 'text/javascript'),
+        wasmURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm')
+      });
+      ffmpegInstance = ffmpeg;
+      return ffmpeg;
+    }
+
+    renderBtn.addEventListener('click', async () => {
+      if (!selectedVideoFile) return;
+      stopPreview();
+      errBox.style.display = 'none';
+      resultCard.classList.remove('active');
+      renderBtn.disabled = true;
+
+      try {
+        const ffmpeg = await ensureFFmpeg();
+        const { fetchFile } = await import(UTIL_ESM);
+
+        const extMatch = selectedVideoFile.name.match(/\.[a-zA-Z0-9]+$/);
+        const inExt = extMatch ? extMatch[0].toLowerCase() : '.mp4';
+        const inName = 'input_vid' + inExt;
+
+        setProgress('קורא את הסרטון מהגלריה...', 20);
+        await ffmpeg.writeFile(inName, await fetchFile(selectedVideoFile));
+
+        // Probe input streams & exact duration
+        probeLogs = [];
+        await ffmpeg.exec(['-i', inName]);
+        const logText = probeLogs.join('\n');
+        const hasOrigAudio = /Stream #\d+:\d+.*Audio:/i.test(logText);
+        const isHevc = /Stream #\d+:\d+.*Video:\s*hevc/i.test(logText);
+
+        let dur = videoDurationSec;
+        const durMatch = logText.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+        if (durMatch) {
+          dur = parseInt(durMatch[1], 10) * 3600 + parseInt(durMatch[2], 10) * 60 + parseFloat(durMatch[3]);
+        }
+        if (!isFinite(dur) || dur <= 0) dur = 96;
+
+        const targetMusicLimit = getTargetMusicSec(); // default 96s (01:36)
+        const trimVideo = trimVideoChk.checked;
+        const finalVideoDur = trimVideo ? Math.min(dur, targetMusicLimit) : dur;
+        const effectiveMusicDur = Math.min(finalVideoDur, targetMusicLimit);
+
+        setProgress('מייצר ומכין את ערוץ המוזיקה (עד ' + fmtTime(effectiveMusicDur) + ')...', 28);
+        let musicInputName = 'music.wav';
+        let loopMusic = false;
+
+        if (selectedTrack === 'custom' && customAudioFile) {
+          const cExt = (customAudioFile.name.match(/\.[a-zA-Z0-9]+$/) || ['.mp3'])[0].toLowerCase();
+          musicInputName = 'custom_music' + cExt;
+          loopMusic = true;
+          await ffmpeg.writeFile(musicInputName, await fetchFile(customAudioFile));
+        } else if (selectedTrack === 'goodvibes') {
+          musicInputName = 'goodvibes.m4a';
+          loopMusic = effectiveMusicDur > 96;
+          await ffmpeg.writeFile(musicInputName, await fetchFile('./good-vibes-96s.m4a'));
+        } else {
+          const musicBuf = await renderMusicBuffer(selectedTrack, effectiveMusicDur);
+          const wavBytes = audioBufferToWavUint8(musicBuf);
+          await ffmpeg.writeFile('music.wav', wavBytes);
+        }
+
+        const mVol = (parseInt(musicVolInput.value, 10) / 100).toFixed(2);
+        const oVol = (parseInt(origVolInput.value, 10) / 100).toFixed(2);
+        const fadeOutStart = Math.max(0, effectiveMusicDur - 2.2).toFixed(2);
+
+        // Build music filter chain: trim cleanly at effectiveMusicDur (e.g. 01:36) + smooth fade-out + pad to video end if needed
+        let musicChain = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${effectiveMusicDur.toFixed(2)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeOutStart}:d=2.2,volume=${mVol}`;
+        if (finalVideoDur > effectiveMusicDur + 0.05) {
+          musicChain += `,apad=whole_dur=${finalVideoDur.toFixed(2)}`;
+        } else {
+          musicChain += `,atrim=0:${finalVideoDur.toFixed(2)}`;
+        }
+
+        let filterComplex = '';
+        if (audioMode === 'mix' && hasOrigAudio) {
+          filterComplex =
+            `[0:a:0]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${finalVideoDur.toFixed(2)},asetpts=PTS-STARTPTS,volume=${oVol}[oa];` +
+            `${musicChain}[ma];` +
+            `[oa][ma]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]`;
+        } else {
+          filterComplex = `${musicChain}[aout]`;
+        }
+
+        const args = ['-i', inName];
+        if (loopMusic) {
+          args.push('-stream_loop', '-1', '-i', musicInputName);
+        } else {
+          args.push('-i', musicInputName);
+        }
+
+        if (trimVideo) {
+          args.push('-t', finalVideoDur.toFixed(2));
+        }
+
+        args.push(
+          '-filter_complex', filterComplex,
+          '-map', '0:v:0',
+          '-map', '[aout]',
+          '-c:v', 'copy'
+        );
+        // Critical for iPhone HEVC (.mov -> .mp4) playback in iOS Photos & Safari
+        if (isHevc) {
+          args.push('-tag:v', 'hvc1');
+        }
+        args.push(
+          '-c:a', 'aac',
+          '-b:a', '192k',
+          '-movflags', '+faststart',
+          'output.mp4'
+        );
+
+        setProgress('משלב את המוזיקה בסרטון...', 40);
+        const exitCode = await ffmpeg.exec(args);
+        if (exitCode !== 0) {
+          throw new Error('שגיאה בעיבוד הסרטון (קוד ' + exitCode + ')');
+        }
+
+        setProgress('מסיים ומכין לשמירה...', 96);
+        const data = await ffmpeg.readFile('output.mp4');
+        const blob = new Blob([data.buffer], { type: 'video/mp4' });
+        const baseName = selectedVideoFile.name.replace(/\.[^.]+$/, '');
+        const outFileName = baseName + '-music.mp4';
+        lastOutputFile = new File([blob], outFileName, { type: 'video/mp4' });
+
+        if (lastOutputUrl) URL.revokeObjectURL(lastOutputUrl);
+        lastOutputUrl = URL.createObjectURL(blob);
+
+        outputVideoPreview.src = lastOutputUrl;
+        downloadLink.href = lastOutputUrl;
+        downloadLink.download = outFileName;
+
+        // Clean up virtual FS to free RAM on phone
+        try { await ffmpeg.deleteFile(inName); } catch (_) {}
+        try { await ffmpeg.deleteFile(musicInputName); } catch (_) {}
+        try { await ffmpeg.deleteFile('output.mp4'); } catch (_) {}
+
+        setProgress('מוכן! 🎉', 100);
+        setTimeout(() => progressBox.classList.remove('active'), 800);
+        resultCard.classList.add('active');
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = 'אופס, קרתה שגיאה בעיבוד: ' + (err && err.message ? err.message : String(err));
+        errBox.style.display = 'block';
+        progressBox.classList.remove('active');
+      } finally {
+        renderBtn.disabled = false;
+      }
+    });
+
+    shareGalleryBtn.addEventListener('click', async () => {
+      if (!lastOutputFile) return;
+      if (navigator.canShare && navigator.canShare({ files: [lastOutputFile] })) {
+        try {
+          await navigator.share({
+            files: [lastOutputFile],
+            title: 'סרטון עם מוזיקה'
+          });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      // Fallback: trigger direct download
+      downloadLink.click();
+    });
+  </script>
+</body>
+</html>
