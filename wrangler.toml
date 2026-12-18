@@ -4,3 +4,7 @@ compatibility_date = "2026-12-01"
 
 [triggers]
 crons = ["*/2 * * * *"]
+
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "35f1bfd8a0cc483cb9e5c206278e964f"

@@ -262,6 +262,147 @@ function sendPersonalNotification(title, body, tag) {
   return sentNative;
 }
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function buildCompactOpenBetsForPush() {
+  const member = typeof getActiveMember === 'function' ? getActiveMember() : null;
+  if (!member) return [];
+  const out = [];
+  (state.bets || []).forEach(b => {
+    if (!b || b.uid !== member.uid || b.settled) return;
+    if (b.isParlay && Array.isArray(b.legs)) {
+      b.legs.forEach((leg, idx) => {
+        if (!leg || leg.settled) return;
+        const m = (state.matches || []).find(x => x.id === leg.matchId);
+        if (!m) return;
+        out.push({
+          id: `${b.id}_leg_${idx}`,
+          matchId: m.id,
+          game365Id: m.game365Id || (String(m.espnEventId || '').startsWith('365_') ? String(m.espnEventId).slice(4) : ''),
+          home: m.home,
+          away: m.away,
+          market: leg.market,
+          pick: leg.pick,
+          label: `${leg.label} (קומבו)`,
+          stake: b.stake,
+          odds: b.odds
+        });
+      });
+      return;
+    }
+    const m = (state.matches || []).find(x => x.id === b.matchId);
+    if (!m) return;
+    out.push({
+      id: b.id,
+      matchId: m.id,
+      game365Id: m.game365Id || (String(m.espnEventId || '').startsWith('365_') ? String(m.espnEventId).slice(4) : ''),
+      home: m.home,
+      away: m.away,
+      market: b.market,
+      pick: b.pick,
+      label: b.label,
+      stake: b.stake,
+      odds: b.odds
+    });
+  });
+  return out.slice(0, 60);
+}
+
+let pushSyncTimer = null;
+let lastPushBetsSig = '';
+function syncOpenBetsToPushWorker() {
+  if (!ui.notificationsOn || !ui.currentUser) return;
+  const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
+  if (!workerUrl) return;
+  const bets = buildCompactOpenBetsForPush();
+  const sig = JSON.stringify(bets);
+  if (sig === lastPushBetsSig) return;
+  if (pushSyncTimer) clearTimeout(pushSyncTimer);
+  pushSyncTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`${workerUrl}/api/push/sync-bets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: ui.currentUser.uid, bets })
+      });
+      if (res.ok) lastPushBetsSig = sig;
+    } catch (e) {}
+  }, 1200);
+}
+
+async function subscribeToWebPush(sendTest = false) {
+  try {
+    const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
+    if (!workerUrl || !ui.currentUser) return false;
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    await registerAppServiceWorker();
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg || !reg.pushManager) return false;
+
+    const keyRes = await fetch(`${workerUrl}/api/push/vapid-public-key`);
+    if (!keyRes.ok) return false;
+    const keyData = await keyRes.json();
+    if (!keyData || !keyData.ok || !keyData.publicKey) return false;
+
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+    }
+    if (!sub) return false;
+    const subJson = typeof sub.toJSON === 'function' ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
+    const bets = buildCompactOpenBetsForPush();
+
+    const saveRes = await fetch(`${workerUrl}/api/push/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: ui.currentUser.uid, subscription: subJson, bets })
+    });
+    if (!saveRes.ok) return false;
+
+    if (sendTest) {
+      await fetch(`${workerUrl}/api/push/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: subJson })
+      }).catch(() => {});
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function unsubscribeFromWebPush() {
+  try {
+    const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg || !reg.pushManager) return;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const endpoint = sub.endpoint;
+      await sub.unsubscribe().catch(() => {});
+      if (workerUrl && ui.currentUser) {
+        await fetch(`${workerUrl}/api/push/unsubscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: ui.currentUser.uid, endpoint })
+        }).catch(() => {});
+      }
+    }
+  } catch (e) {}
+}
+
 async function togglePersonalNotifications() {
   const env = getNotificationEnv();
   if (!env.supported) {
@@ -280,7 +421,8 @@ async function togglePersonalNotifications() {
   if (ui.notificationsOn) {
     ui.notificationsOn = false;
     try { localStorage.setItem('rs_notify_on', '0'); } catch (e) {}
-    showToast('התראות דפדפן כובו (התראות בתוך האתר נשארות פעילות).', 'gold');
+    unsubscribeFromWebPush();
+    showToast('התראות פוש כובו (התראות בתוך האתר נשארות פעילות).', 'gold');
     render();
     return;
   }
@@ -297,8 +439,11 @@ async function togglePersonalNotifications() {
   ui.notificationsOn = true;
   ui.forceNotifHelpModal = false;
   try { localStorage.setItem('rs_notify_on', '1'); } catch (e) {}
-  sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_test');
-  showToast('התראות אישיות הופעלו! 🔔', 'emerald');
+  const pushed = await subscribeToWebPush(true);
+  if (!pushed) {
+    sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_test');
+  }
+  showToast(pushed ? 'התראות פוש 24/7 הופעלו — תקבל עדכונים גם כשהטלפון סגור! 🔔' : 'התראות אישיות הופעלו! 🔔', 'emerald');
   render();
 }
 
@@ -331,8 +476,11 @@ async function acceptNotificationGate() {
       localStorage.setItem('rs_notify_on', '1');
       localStorage.setItem('rs_notify_gate_seen', '1');
     } catch (e) {}
-    sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_welcome');
-    showToast('מעולה! ההתראות הופעלו 🔔', 'emerald');
+    const pushed = await subscribeToWebPush(true);
+    if (!pushed) {
+      sendPersonalNotification('🔔 התראות אישיות הופעלו!', 'תקבל הודעה אישית על כל הימור, יציאה באמצע וזכייה סופית.', 'rs_welcome');
+    }
+    showToast(pushed ? 'מעולה! התראות פוש 24/7 הופעלו (גם כשהטלפון סגור) 🔔' : 'מעולה! ההתראות הופעלו 🔔', 'emerald');
     render();
   } else {
     showToast('יש לאשר התראות בהגדרות הדפדפן כדי לקבל פוש.', 'rose');
@@ -4347,4 +4495,6 @@ window.__copyRules = () => {
 
 window.__syncLive = () => syncLiveEspnData(true);
 initAuthListener();
-syncLiveEspnData(false);
+syncLiveEspnData(false).then(() => {
+  if (ui.notificationsOn && ui.currentUser) subscribeToWebPush(false);
+});

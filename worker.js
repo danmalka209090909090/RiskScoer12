@@ -17,7 +17,7 @@
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Content-Type': 'application/json; charset=utf-8'
 };
@@ -1046,6 +1046,101 @@ export default {
       });
     }
 
+    // ─── Web Push Endpoints (Background Lock-Screen Notifications) ───
+    if (path === '/api/push/vapid-public-key') {
+      return new Response(JSON.stringify({
+        ok: Boolean(env && env.VAPID_PUBLIC_KEY),
+        publicKey: (env && env.VAPID_PUBLIC_KEY) || ''
+      }), { headers: CORS_HEADERS });
+    }
+
+    if (path === '/api/push/subscribe' && request.method === 'POST') {
+      if (!env || !env.PUSH_KV) {
+        return new Response(JSON.stringify({ ok: false, error: 'PUSH_KV not configured' }), { status: 500, headers: CORS_HEADERS });
+      }
+      try {
+        const body = await request.json();
+        const uid = String(body && body.uid || '').trim();
+        const sub = body && body.subscription;
+        if (!uid || !sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
+          return new Response(JSON.stringify({ ok: false, error: 'Invalid subscription payload' }), { status: 400, headers: CORS_HEADERS });
+        }
+        const subHash = await shortHashHex(sub.endpoint);
+        const kvKey = `sub:${uid}:${subHash}`;
+        const existing = await env.PUSH_KV.get(kvKey, 'json');
+        const bets = Array.isArray(body.bets) ? body.bets.slice(0, 60) : (existing && Array.isArray(existing.bets) ? existing.bets : []);
+        const notifiedKeys = (existing && Array.isArray(existing.notifiedKeys)) ? existing.notifiedKeys.slice(-80) : [];
+        await env.PUSH_KV.put(kvKey, JSON.stringify({
+          uid,
+          subscription: sub,
+          bets,
+          notifiedKeys,
+          updatedAt: Date.now()
+        }));
+        return new Response(JSON.stringify({ ok: true, key: kvKey, betsCount: bets.length }), { headers: CORS_HEADERS });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 400, headers: CORS_HEADERS });
+      }
+    }
+
+    if (path === '/api/push/unsubscribe' && request.method === 'POST') {
+      if (!env || !env.PUSH_KV) return new Response(JSON.stringify({ ok: false }), { status: 500, headers: CORS_HEADERS });
+      try {
+        const body = await request.json();
+        const uid = String(body && body.uid || '').trim();
+        const endpoint = String(body && body.endpoint || '').trim();
+        if (uid && endpoint) {
+          const subHash = await shortHashHex(endpoint);
+          await env.PUSH_KV.delete(`sub:${uid}:${subHash}`);
+        }
+        return new Response(JSON.stringify({ ok: true }), { headers: CORS_HEADERS });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false }), { status: 400, headers: CORS_HEADERS });
+      }
+    }
+
+    if (path === '/api/push/sync-bets' && request.method === 'POST') {
+      if (!env || !env.PUSH_KV) return new Response(JSON.stringify({ ok: false }), { status: 500, headers: CORS_HEADERS });
+      try {
+        const body = await request.json();
+        const uid = String(body && body.uid || '').trim();
+        const bets = Array.isArray(body && body.bets) ? body.bets.slice(0, 60) : [];
+        if (!uid) return new Response(JSON.stringify({ ok: false, error: 'Missing uid' }), { status: 400, headers: CORS_HEADERS });
+        const list = await env.PUSH_KV.list({ prefix: `sub:${uid}:` });
+        let updated = 0;
+        await Promise.allSettled((list.keys || []).map(async (k) => {
+          const rec = await env.PUSH_KV.get(k.name, 'json');
+          if (!rec) return;
+          rec.bets = bets;
+          rec.updatedAt = Date.now();
+          await env.PUSH_KV.put(k.name, JSON.stringify(rec));
+          updated++;
+        }));
+        return new Response(JSON.stringify({ ok: true, updated, betsCount: bets.length }), { headers: CORS_HEADERS });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 400, headers: CORS_HEADERS });
+      }
+    }
+
+    if (path === '/api/push/test' && request.method === 'POST') {
+      try {
+        const body = await request.json();
+        const sub = body && body.subscription;
+        if (!sub || !sub.endpoint || !sub.keys) {
+          return new Response(JSON.stringify({ ok: false, error: 'Missing subscription' }), { status: 400, headers: CORS_HEADERS });
+        }
+        const res = await sendWebPush(sub, {
+          title: '🔔 התראות RiskScore פעילות 24/7!',
+          body: 'תקבל עדכון לטלפון גם כשהאפליקציה סגורה: גולים, כובשים, אדומים, בעיטות והמלצות Cash Out.',
+          tag: 'rs_push_test_' + Date.now(),
+          url: 'https://danmalka209090909090.github.io/RiskScoer12/'
+        }, env);
+        return new Response(JSON.stringify(res), { headers: CORS_HEADERS });
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 500, headers: CORS_HEADERS });
+      }
+    }
+
     return new Response(JSON.stringify({ ok: false, error: 'Not found' }), {
       status: 404,
       headers: CORS_HEADERS
@@ -1053,7 +1148,346 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // Keep free 365Scores edge cache warm 24/7 across all 10 competitions
-    ctx.waitUntil(fetchAll365Scores(true));
+    // Keep free 365Scores edge cache warm 24/7 AND send background Web Push notifications to locked phones!
+    ctx.waitUntil((async () => {
+      const data365 = await fetchAll365Scores(true);
+      const matches = (data365 && Array.isArray(data365.matches)) ? data365.matches : [];
+      if (matches.length && env && env.PUSH_KV && env.VAPID_PRIVATE_JWK && env.VAPID_PUBLIC_KEY) {
+        await runBackgroundPushChecks(env, matches);
+      }
+    })());
   }
 };
+
+// ─── Web Push (RFC 8291 aes128gcm + RFC 8292 VAPID ES256) Pure Web Crypto ───
+function b64urlEncode(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlDecode(str) {
+  const clean = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = clean.length % 4 === 0 ? '' : '='.repeat(4 - (clean.length % 4));
+  const bin = atob(clean + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function concatBytes(...arrays) {
+  const total = arrays.reduce((sum, a) => sum + a.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const a of arrays) {
+    out.set(a, offset);
+    offset += a.length;
+  }
+  return out;
+}
+
+async function shortHashHex(str) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str || '')));
+  return Array.from(new Uint8Array(digest).slice(0, 8)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hmacSha256(keyBytes, dataBytes) {
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, dataBytes));
+}
+
+async function hkdfExpand(prk, infoBytes, length) {
+  const out = await hmacSha256(prk, concatBytes(infoBytes, new Uint8Array([1])));
+  return out.slice(0, length);
+}
+
+async function createVapidAuthHeader(endpoint, env) {
+  const origin = new URL(endpoint).origin;
+  const enc = new TextEncoder();
+  const headerB64 = b64urlEncode(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const payloadB64 = b64urlEncode(enc.encode(JSON.stringify({
+    aud: origin,
+    exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    sub: 'mailto:riskscore@danmalka2090.workers.dev'
+  })));
+  const signingInput = `${headerB64}.${payloadB64}`;
+  const privJwk = JSON.parse(env.VAPID_PRIVATE_JWK);
+  const key = await crypto.subtle.importKey('jwk', privJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(signingInput));
+  const jwt = `${signingInput}.${b64urlEncode(new Uint8Array(sig))}`;
+  return `vapid t=${jwt}, k=${env.VAPID_PUBLIC_KEY}`;
+}
+
+async function encryptWebPushPayload(subscription, payloadStr) {
+  const enc = new TextEncoder();
+  const uaPubBytes = b64urlDecode(subscription.keys.p256dh);
+  const authSecret = b64urlDecode(subscription.keys.auth);
+
+  const localKp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPubBytes = new Uint8Array(await crypto.subtle.exportKey('raw', localKp.publicKey));
+  const uaPubKey = await crypto.subtle.importKey('raw', uaPubBytes, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaPubKey }, localKp.privateKey, 256));
+
+  const prkKey = await hmacSha256(authSecret, sharedSecret);
+  const keyInfo = concatBytes(enc.encode('WebPush: info\0'), uaPubBytes, asPubBytes);
+  const ikm = await hkdfExpand(prkKey, keyInfo, 32);
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmacSha256(salt, ikm);
+  const cek = await hkdfExpand(prk, enc.encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdfExpand(prk, enc.encode('Content-Encoding: nonce\0'), 12);
+
+  const plaintext = concatBytes(enc.encode(payloadStr), new Uint8Array([2]));
+  const aesKey = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aesKey, plaintext));
+
+  const rsBytes = new Uint8Array([0, 0, 16, 0]); // 4096 big-endian
+  const idLen = new Uint8Array([asPubBytes.length]);
+  return concatBytes(salt, rsBytes, idLen, asPubBytes, ciphertext);
+}
+
+async function sendWebPush(subscription, payloadObj, env) {
+  if (!env || !env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) {
+    return { ok: false, error: 'VAPID not configured' };
+  }
+  const body = await encryptWebPushPayload(subscription, JSON.stringify(payloadObj));
+  const authHeader = await createVapidAuthHeader(subscription.endpoint, env);
+  const res = await fetch(subscription.endpoint, {
+    method: 'POST',
+    headers: {
+      'Authorization': authHeader,
+      'Content-Encoding': 'aes128gcm',
+      'Content-Type': 'application/octet-stream',
+      'TTL': '300',
+      'Urgency': 'high'
+    },
+    body
+  });
+  return {
+    ok: res.ok,
+    status: res.status,
+    expired: res.status === 404 || res.status === 410
+  };
+}
+
+// ─── 24/7 Background Push Evaluator (Runs every 2 min in Cron) ───
+function normTeamWorker(s) {
+  return String(s || '').replace(/["'״׳`´.\-־\s]/g, '').toLowerCase();
+}
+
+function normHebSkelWorker(w) {
+  return String(w || '')
+    .replace(/["'״׳`´\-־.]/g, '')
+    .replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ץ/g, 'צ').replace(/ף/g, 'פ').replace(/ך/g, 'כ')
+    .replace(/וו/g, 'ו').replace(/יי/g, 'י').replace(/ט/g, 'ת').replace(/ק/g, 'כ').replace(/ס/g, 'ש')
+    .replace(/[אהוי]/g, '').trim();
+}
+
+function matchPlayerWorker(pick, evName) {
+  const a = String(pick || '').replace(/^ga__/, '').replace(/__\d+$/, '').trim();
+  const b = String(evName || '').trim();
+  if (!a || !b) return false;
+  const aN = a.replace(/["'״׳`´]/g, '').toLowerCase();
+  const bN = b.replace(/["'״׳`´]/g, '').toLowerCase();
+  if (aN.length >= 3 && (bN.includes(aN) || aN.includes(bN))) return true;
+  const aW = a.split(/[\s\-־]+/).filter(Boolean);
+  const bW = b.split(/[\s\-־]+/).filter(Boolean);
+  const aS = aW.map(normHebSkelWorker).filter(x => x.length >= 2);
+  const bS = bW.map(normHebSkelWorker).filter(x => x.length >= 2);
+  if (aS.length && bS.length) {
+    const aL = aS[aS.length - 1], bL = bS[bS.length - 1];
+    if (aL === bL && (aS.length === 1 || bS.length === 1 || aW[0][0] === bW[0][0])) return true;
+  }
+  return false;
+}
+
+function evalSimpleBetWorker(bet, m) {
+  const hs = Number(m.homeScore ?? 0);
+  const as = Number(m.awayScore ?? 0);
+  const mk = bet.market;
+  const pk = bet.pick;
+  if (mk === '1x2') return (pk === '1' && hs > as) || (pk === 'X' && hs === as) || (pk === '2' && as > hs);
+  if (mk === 'dc') return (pk === '1X' && hs >= as) || (pk === 'X2' && as >= hs) || (pk === '12' && hs !== as);
+  if (mk === 'ou25') return ((pk === 'over25' || pk === 'over') && (hs + as) >= 3) || ((pk === 'under25' || pk === 'under') && (hs + as) <= 2);
+  if (mk === 'btts') return (pk === 'yes' && hs > 0 && as > 0) || (pk === 'no' && (hs === 0 || as === 0));
+  if (mk === 'handicap') return (pk === 'home-1' && (hs - as) >= 2) || (pk === 'away-1' && (as - hs) >= 2) || (pk === 'home+1' && hs >= as) || (pk === 'away+1' && as >= hs);
+  if (mk === 'scorer') return (m.keyEvents || []).some(e => e.type === 'goal' && !e.isOwnGoal && matchPlayerWorker(pk, e.player));
+  if (mk === 'score_assist') return (m.keyEvents || []).some(e => e.type === 'goal' && !e.isOwnGoal && (matchPlayerWorker(pk, e.player) || matchPlayerWorker(pk, e.assist)));
+  if (mk === 'shots' && m.playerShots) {
+    const idx = String(pk || '').lastIndexOf('__');
+    const pl = idx > 0 ? String(pk).slice(0, idx) : String(pk || '');
+    const ln = idx > 0 ? (parseInt(String(pk).slice(idx + 2), 10) || 2) : 2;
+    for (const [k, v] of Object.entries(m.playerShots)) {
+      if (matchPlayerWorker(pl, k) && Number(v) >= ln) return true;
+    }
+    return false;
+  }
+  return null;
+}
+
+async function runBackgroundPushChecks(env, matches) {
+  const prevState = (await env.PUSH_KV.get('state:prev_matches', 'json')) || {};
+  const nextState = {};
+  const matchByG365 = new Map();
+  const matchByPair = new Map();
+
+  matches.forEach(m => {
+    if (!m || !m.game365Id) return;
+    matchByG365.set(String(m.game365Id), m);
+    matchByPair.set(`${normTeamWorker(m.homeRaw)}|${normTeamWorker(m.awayRaw)}`, m);
+    if (m.status === 'live' || m.status === 'finished') {
+      const redCount = (m.keyEvents || []).filter(e => e.type === 'red').length;
+      nextState[m.game365Id] = {
+        status: m.status,
+        hs: Number(m.homeScore ?? 0),
+        as: Number(m.awayScore ?? 0),
+        reds: redCount
+      };
+    }
+  });
+
+  await env.PUSH_KV.put('state:prev_matches', JSON.stringify(nextState));
+
+  const subList = await env.PUSH_KV.list({ prefix: 'sub:' });
+  if (!subList.keys || !subList.keys.length) return;
+
+  const appUrl = 'https://danmalka209090909090.github.io/RiskScoer12/';
+  await Promise.allSettled(subList.keys.map(async (k) => {
+    const rec = await env.PUSH_KV.get(k.name, 'json');
+    if (!rec || !rec.subscription || !Array.isArray(rec.bets) || !rec.bets.length) return;
+    const seen = new Set(Array.isArray(rec.notifiedKeys) ? rec.notifiedKeys : []);
+    const toSend = [];
+
+    const findMatchForBet = (b) => {
+      if (b.game365Id && matchByG365.has(String(b.game365Id))) return matchByG365.get(String(b.game365Id));
+      const p1 = `${normTeamWorker(b.home)}|${normTeamWorker(b.away)}`;
+      if (matchByPair.has(p1)) return matchByPair.get(p1);
+      const p2 = `${normTeamWorker(b.away)}|${normTeamWorker(b.home)}`;
+      if (matchByPair.has(p2)) return matchByPair.get(p2);
+      return null;
+    };
+
+    rec.bets.forEach(b => {
+      if (!b || b.settled) return;
+      const m = findMatchForBet(b);
+      if (!m || (m.status !== 'live' && m.status !== 'finished')) return;
+      const prev = prevState[m.game365Id];
+      const hs = Number(m.homeScore ?? 0);
+      const as = Number(m.awayScore ?? 0);
+      const min = Number(m.minute ?? 0);
+      const winning = evalSimpleBetWorker(b, m);
+      const pot = Math.round((Number(b.stake) || 0) * (Number(b.odds) || 1));
+
+      // 1. Goal in user's bet match
+      if (m.status === 'live' && prev && (hs > prev.hs || as > prev.as)) {
+        const gKey = `g_${m.game365Id}_${hs}_${as}`;
+        if (!seen.has(gKey)) {
+          seen.add(gKey);
+          const homeScored = hs > prev.hs;
+          const scorerSide = homeScored ? m.homeRaw : m.awayRaw;
+          const sideKey = homeScored ? 'home' : 'away';
+          const goals = (m.keyEvents || []).filter(e => e.type === 'goal');
+          const lastG = [...goals].reverse().find(e => e.side === sideKey) || goals[goals.length - 1];
+          const pl = lastG && lastG.player ? ` (${lastG.player})` : '';
+          const statusTxt = winning === true ? 'ההימור שלך מוביל!' : (winning === false ? 'ההימור שלך בפיגור' : 'המשחק שבהימור שלך התעדכן');
+          toSend.push({
+            title: `⚽ גול של ${scorerSide}!${pl}`,
+            body: `${m.homeRaw} ${hs}:${as} ${m.awayRaw} (דקה ${min}׳) — ${statusTxt}`,
+            tag: gKey,
+            url: appUrl
+          });
+        }
+      }
+
+      // 2. Red card in user's bet match
+      const curReds = (m.keyEvents || []).filter(e => e.type === 'red');
+      if (m.status === 'live' && prev && curReds.length > (prev.reds || 0)) {
+        const rKey = `r_${m.game365Id}_${curReds.length}`;
+        if (!seen.has(rKey)) {
+          seen.add(rKey);
+          const lastR = curReds[curReds.length - 1];
+          const team = lastR.side === 'away' ? m.awayRaw : m.homeRaw;
+          toSend.push({
+            title: `🟥 כרטיס אדום ל${team}!`,
+            body: `${lastR.player ? lastR.player + ' הורחק • ' : ''}${m.homeRaw} ${hs}:${as} ${m.awayRaw} (דקה ${min}׳)`,
+            tag: rKey,
+            url: appUrl
+          });
+        }
+      }
+
+      // 3. Scorer / Score+Assist / Shots HIT!
+      if (m.status === 'live' && winning === true && (b.market === 'scorer' || b.market === 'score_assist' || b.market === 'shots')) {
+        const pKey = `prop_${b.id}`;
+        if (!seen.has(pKey)) {
+          seen.add(pKey);
+          const title = b.market === 'shots'
+            ? `🎯🔥 הימור הבעיטות שלך תפס!`
+            : (b.market === 'score_assist' ? '⚽🎯 השחקן שלך כבש/בישל!' : '⚽🔥 הכובש שלך הבקיע!');
+          toSend.push({
+            title,
+            body: `${b.label} ב-${m.homeRaw} ${hs}:${as} ${m.awayRaw} • אפשר למשוך Cash Out (~${Math.round(pot * 0.98)} ₪)!`,
+            tag: pKey,
+            url: appUrl
+          });
+        }
+      }
+
+      // 4. Smart Cash Out suggestion (min >= 65 winning, or min >= 78 fragile 1-goal lead)
+      if (m.status === 'live' && winning === true && ['1x2', 'dc', 'handicap', 'ou25', 'btts'].includes(b.market)) {
+        const diff = Math.abs(hs - as);
+        if (min >= 78 && diff <= 1) {
+          const lateKey = `co_late_${b.id}`;
+          if (!seen.has(lateKey)) {
+            seen.add(lateKey);
+            toSend.push({
+              title: `😬 דקות אחרונות — אולי שווה לצאת?`,
+              body: `${m.homeRaw} ${hs}:${as} ${m.awayRaw} (דקה ${min}׳) • ${b.label} מוביל ביתרון שברירי — בדוק Cash Out!`,
+              tag: lateKey,
+              url: appUrl
+            });
+          }
+        } else if (min >= 65) {
+          const midKey = `co_mid_${b.id}`;
+          if (!seen.has(midKey)) {
+            seen.add(midKey);
+            toSend.push({
+              title: `💸 ההימור מתקרב — אולי שווה לצאת?`,
+              body: `${m.homeRaw} ${hs}:${as} ${m.awayRaw} (דקה ${min}׳) • ${b.label} מוביל (צפי ${pot} ₪) — בדוק Cash Out!`,
+              tag: midKey,
+              url: appUrl
+            });
+          }
+        }
+      }
+
+      // 5. Match just finished & bet won!
+      if (m.status === 'finished' && prev && prev.status === 'live' && winning === true) {
+        const wKey = `win_${b.id}`;
+        if (!seen.has(wKey)) {
+          seen.add(wKey);
+          toSend.push({
+            title: `🏆 זכית ב-${pot} ₪!`,
+            body: `${m.homeRaw} ${hs}:${as} ${m.awayRaw} הסתיים — ${b.label} תפס!`,
+            tag: wKey,
+            url: appUrl
+          });
+        }
+      }
+    });
+
+    if (!toSend.length) return;
+    let expired = false;
+    for (const msg of toSend.slice(0, 4)) {
+      const r = await sendWebPush(rec.subscription, msg, env);
+      if (r.expired) { expired = true; break; }
+    }
+    if (expired) {
+      await env.PUSH_KV.delete(k.name);
+    } else {
+      rec.notifiedKeys = Array.from(seen).slice(-80);
+      await env.PUSH_KV.put(k.name, JSON.stringify(rec));
+    }
+  }));
+}

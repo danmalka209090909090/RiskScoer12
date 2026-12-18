@@ -148,6 +148,7 @@ function saveLocalCache() {
   if (bc) {
     try { bc.postMessage({ type: 'state_sync', state }); } catch (e) {}
   }
+  if (typeof syncOpenBetsToPushWorker === 'function') syncOpenBetsToPushWorker();
 }
 
 function saveCloudPatch(patchObj) {
