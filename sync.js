@@ -85,6 +85,7 @@ function normalizeWorkerMatch(raw) {
     espnSyncedAt: raw.syncedAt || Date.now(),
     liveStats: raw.liveStats || null,
     keyEvents: Array.isArray(raw.keyEvents) ? raw.keyEvents : [],
+    scorerEventsVerified: Boolean(raw.scorerEventsVerified),
     odds: computeDynamicOdds(home, away, raw.league),
     intel: `${leagueIntelNames[raw.league] || raw.league} • מחזור ${roundNum}`,
     fromEspn: true,

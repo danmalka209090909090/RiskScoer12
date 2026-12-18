@@ -444,6 +444,11 @@ async function fetchWithEdgeCache(cacheKeyUrl, ttlSeconds, fetcher, force = fals
   }
   const data = await fetcher();
   if (data) {
+    // Error responses (rate limit etc.) are cached briefly only, so recovery is fast
+    if (data.error) {
+      memCache.set(cacheKeyUrl, { data, expiresAt: Date.now() + 60 * 1000 });
+      return data;
+    }
     memCache.set(cacheKeyUrl, { data, expiresAt: Date.now() + ttlSeconds * 1000 });
     if (cache) {
       try {
@@ -572,6 +577,245 @@ async function fetchApiFootball(env, mode = 'live', force = false) {
   }, force);
 }
 
+// ─── 365Scores Public API (Unlimited, Real-Time Hebrew Israeli Leagues) ───
+const ISRAEL_365_COMP_MAP = {
+  42: 'ipl',
+  43: 'leumit'
+};
+
+const ISRAEL_365_TEAM_NORM = {
+  'הפועל פתח תקוה': 'הפועל פתח תקווה',
+  'מכבי פתח תקוה': 'מכבי פתח תקווה',
+  'מ.ס קרית ים': 'מ.ס. קריית ים',
+  'מ.ס. קרית ים': 'מ.ס. קריית ים',
+  'מ.ס כפר קאסם סוהיב': 'מ.ס. כפר קאסם',
+  'מ.ס. כפר קאסם סוהיב': 'מ.ס. כפר קאסם',
+  'מ.ס כפר קאסם': 'מ.ס. כפר קאסם',
+  'מ.ס אשדוד': 'מ.ס. אשדוד',
+  'מכבי קרית גת': 'מכבי עירוני קריית גת',
+  'מכבי קריית גת': 'מכבי עירוני קריית גת',
+  'עירוני קרית שמונה': 'עירוני קריית שמונה',
+  'בני יהודה ת"א': 'בני יהודה תל אביב',
+  'בני יהודה': 'בני יהודה תל אביב',
+  'הפועל ת"א': 'הפועל תל אביב',
+  'מכבי ת"א': 'מכבי תל אביב',
+  'הפועל ב"ש': 'הפועל באר שבע',
+  'הפועל ר"ג': 'הפועל רמת גן',
+  'הפועל כפ"ס': 'הפועל כפר סבא',
+  'הפועל ראשל"צ': 'הפועל ראשון לציון',
+  'מכבי קביליו יפו': 'מכבי יפו',
+  'סקציה נס ציונה': 'סקציה נס ציונה'
+};
+
+function norm365TeamName(name) {
+  const clean = String(name || '').trim();
+  return ISRAEL_365_TEAM_NORM[clean] || clean;
+}
+
+function parse365GameEvents(game) {
+  const rawEvents = Array.isArray(game && game.events) ? game.events : [];
+  const membersMap = new Map();
+  (Array.isArray(game && game.members) ? game.members : []).forEach(m => {
+    if (m && m.id != null) membersMap.set(m.id, String(m.name || '').trim());
+  });
+  const homeId = game && game.homeCompetitor ? game.homeCompetitor.id : null;
+  const awayId = game && game.awayCompetitor ? game.awayCompetitor.id : null;
+  const keyEvents = [];
+  let redCardsHome = 0, redCardsAway = 0, yellowCardsHome = 0, yellowCardsAway = 0;
+
+  rawEvents.forEach(ev => {
+    if (!ev || !ev.eventType) return;
+    const etId = Number(ev.eventType.id);
+    const etName = String(ev.eventType.name || '').toLowerCase();
+    const subName = String(ev.eventType.subTypeName || '').toLowerCase();
+    const side = ev.competitorId === homeId ? 'home' : (ev.competitorId === awayId ? 'away' : 'home');
+    const clock = String(ev.gameTimeDisplay || (ev.gameTime != null ? `${Math.round(Number(ev.gameTime))}'` : '')).trim();
+    const player = membersMap.get(ev.playerId) || '';
+    const extraList = Array.isArray(ev.extraPlayers) ? ev.extraPlayers : [];
+    const assist = extraList.length ? (membersMap.get(extraList[0]) || '') : '';
+
+    // Goal (id === 1)
+    if (etId === 1 || etName === 'גול' || etName === 'goal') {
+      if (subName.includes('פנדלים') || subName.includes('shootout')) return;
+      const isOwnGoal = subName.includes('עצמי') || subName.includes('own');
+      const isPenalty = subName.includes('פנדל') || subName.includes('pen');
+      keyEvents.push({
+        type: 'goal',
+        side,
+        clock,
+        player,
+        assist: (!isOwnGoal && !isPenalty) ? assist : '',
+        isOwnGoal,
+        text: player
+          ? `${player}${isPenalty ? ' (פנדל)' : (isOwnGoal ? ' (עצמי)' : '')}`
+          : (isPenalty ? 'גול (פנדל)' : 'גול')
+      });
+      return;
+    }
+
+    // Red card (id === 3) or Second Yellow
+    if (etId === 3 || etName.includes('אדום') || etName.includes('red') || subName.includes('צהוב שני')) {
+      if (side === 'home') redCardsHome++;
+      else redCardsAway++;
+      keyEvents.push({
+        type: 'red',
+        side,
+        clock,
+        player,
+        text: player ? `${player} (כרטיס אדום)` : 'כרטיס אדום'
+      });
+      return;
+    }
+
+    // Yellow card (id === 2)
+    if (etId === 2 || etName.includes('צהוב') || etName.includes('yellow')) {
+      if (side === 'home') yellowCardsHome++;
+      else yellowCardsAway++;
+    }
+  });
+
+  const liveStats = (redCardsHome || redCardsAway || yellowCardsHome || yellowCardsAway)
+    ? {
+        cardsOnly: true,
+        redCardsHome,
+        redCardsAway,
+        yellowCardsHome,
+        yellowCardsAway
+      }
+    : null;
+
+  return { keyEvents: keyEvents.slice(-16), liveStats };
+}
+
+function parse365GamesList(json) {
+  const games = Array.isArray(json && json.games) ? json.games : [];
+  const out = [];
+  games.forEach(g => {
+    if (!g || !g.id) return;
+    const league = ISRAEL_365_COMP_MAP[Number(g.competitionId)];
+    if (!league) return;
+    const hc = g.homeCompetitor || {};
+    const ac = g.awayCompetitor || {};
+    const grp = Number(g.statusGroup);
+    const statusText = String(g.statusText || '');
+    const shortSt = String(g.shortStatusText || '');
+
+    let status = 'open';
+    let espnState = 'pre';
+    let postponed = false;
+    if (grp === 3) {
+      status = 'live';
+      espnState = 'in';
+    } else if (grp === 4) {
+      status = 'finished';
+      espnState = 'post';
+    } else if (statusText.includes('נדחה') || statusText.includes('בוטל') || shortSt.toLowerCase().includes('postp')) {
+      postponed = true;
+    }
+
+    const isHalftime = status === 'live' && (statusText.includes('מחצית') || shortSt.toUpperCase() === 'HT');
+    const rawHomeScore = Number(hc.score);
+    const rawAwayScore = Number(ac.score);
+    const homeScore = (status !== 'open' && Number.isFinite(rawHomeScore) && rawHomeScore >= 0) ? Math.round(rawHomeScore) : null;
+    const awayScore = (status !== 'open' && Number.isFinite(rawAwayScore) && rawAwayScore >= 0) ? Math.round(rawAwayScore) : null;
+    const minute = status === 'live' && Number.isFinite(Number(g.gameTime)) && Number(g.gameTime) > 0
+      ? Math.round(Number(g.gameTime))
+      : null;
+    const displayClock = status === 'live'
+      ? (isHalftime ? 'HT' : (g.gameTimeDisplay || (minute ? `${minute}'` : 'LIVE')))
+      : (status === 'finished' ? 'סיום' : '');
+
+    out.push({
+      source: 'apifootball',
+      apiFootballId: `365_${g.id}`,
+      game365Id: String(g.id),
+      league,
+      round: Number(g.roundNum) || 1,
+      homeRaw: norm365TeamName(hc.name),
+      awayRaw: norm365TeamName(ac.name),
+      homeLogo: '',
+      awayLogo: '',
+      kickoffIso: g.startTime || null,
+      stadium: '',
+      status,
+      espnState,
+      postponed,
+      isHalftime,
+      homeScore,
+      awayScore,
+      minute,
+      displayClock,
+      liveStats: null,
+      keyEvents: [],
+      scorerEventsVerified: false,
+      syncedAt: Date.now()
+    });
+  });
+  return out;
+}
+
+async function fetch365ScoresIsrael(force = false) {
+  return fetchWithEdgeCache('https://cache.riskscore.internal/365-il-v1', 20, async () => {
+    const baseParams = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6&competitions=42,43';
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (compatible; RiskScoreBot/1.0)',
+      'Accept': 'application/json'
+    };
+    const [curRes, resRes] = await Promise.allSettled([
+      fetch(`https://webws.365scores.com/web/games/current/?${baseParams}`, { headers }).then(r => r.ok ? r.json() : null),
+      fetch(`https://webws.365scores.com/web/games/results/?${baseParams}`, { headers }).then(r => r.ok ? r.json() : null)
+    ]);
+
+    const byId = new Map();
+    if (resRes.status === 'fulfilled' && resRes.value) {
+      parse365GamesList(resRes.value).forEach(m => byId.set(m.game365Id, m));
+    }
+    if (curRes.status === 'fulfilled' && curRes.value) {
+      parse365GamesList(curRes.value).forEach(m => byId.set(m.game365Id, m));
+    }
+
+    const matches = Array.from(byId.values());
+    // Enrich live matches and recently finished matches (last 36h) with goals, goalscorers, assists & red cards
+    const nowMs = Date.now();
+    const toEnrich = matches.filter(m => {
+      if (m.status === 'live') return true;
+      if (m.status === 'finished' && m.kickoffIso) {
+        const ts = Date.parse(m.kickoffIso);
+        return Number.isFinite(ts) && (nowMs - ts) < 36 * 3600 * 1000;
+      }
+      return false;
+    }).slice(0, 14);
+
+    if (toEnrich.length) {
+      await Promise.allSettled(toEnrich.map(async (m) => {
+        const detailTtl = m.status === 'live' ? 15 : 600;
+        const detail = await fetchWithEdgeCache(
+          `https://cache.riskscore.internal/365-game-${m.game365Id}-v1`,
+          detailTtl,
+          async () => {
+            const r = await fetch(
+              `https://webws.365scores.com/web/game/?appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6&gameId=${encodeURIComponent(m.game365Id)}`,
+              { headers }
+            );
+            if (!r.ok) return null;
+            const json = await r.json();
+            if (!json || !json.game) return null;
+            return parse365GameEvents(json.game);
+          },
+          force && m.status === 'live'
+        );
+        if (detail) {
+          if (Array.isArray(detail.keyEvents)) m.keyEvents = detail.keyEvents;
+          if (detail.liveStats) m.liveStats = detail.liveStats;
+          if (m.status === 'finished') m.scorerEventsVerified = true;
+        }
+      }));
+    }
+
+    return { syncedAt: Date.now(), matches };
+  }, force);
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
@@ -586,6 +830,7 @@ export default {
         ok: true,
         service: 'RiskScore Mini-365 Live Worker',
         espn: true,
+        israel365: true,
         apiFootballConfigured: Boolean(env && env.API_FOOTBALL_KEY),
         quota: { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
         jerusalemDate: getJerusalemDateKey(new Date()),
@@ -595,21 +840,26 @@ export default {
 
     if (path === '/api/live' || path === '/api/today') {
       const mode = path === '/api/today' ? 'today' : 'live';
-      const [espnData, apiFbData] = await Promise.all([
+      const [espnData, israel365Data, apiFbData] = await Promise.all([
         fetchAllEspn(force),
+        fetch365ScoresIsrael(force),
         fetchApiFootball(env, mode, force)
       ]);
+      const ilMatches = (israel365Data && Array.isArray(israel365Data.matches)) ? israel365Data.matches : [];
+      const fbMatches = (apiFbData && Array.isArray(apiFbData.matches)) ? apiFbData.matches : [];
+      const combinedOverlay = [...ilMatches, ...fbMatches];
       const payload = {
         ok: true,
         mode,
         syncedAt: Date.now(),
         espnCount: (espnData && espnData.matches ? espnData.matches.length : 0),
+        israel365Count: ilMatches.length,
         apiFootballConfigured: Boolean(apiFbData && apiFbData.configured),
-        apiFootballCount: (apiFbData && apiFbData.matches ? apiFbData.matches.length : 0),
+        apiFootballCount: combinedOverlay.length,
         apiFootballError: (apiFbData && apiFbData.error) || null,
         quota: (apiFbData && apiFbData.quota) || { remaining: lastQuotaRemaining, limit: lastQuotaLimit },
         espnMatches: (espnData && espnData.matches) || [],
-        apiFootballMatches: (apiFbData && apiFbData.matches) || []
+        apiFootballMatches: combinedOverlay
       };
       return new Response(JSON.stringify(payload), {
         headers: {
@@ -626,7 +876,10 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // Keep free ESPN edge cache warm 24/7 without burning the 100/day API-Football quota
-    ctx.waitUntil(fetchAllEspn(true));
+    // Keep free ESPN + 365Scores Israel edge caches warm 24/7 without burning API-Football quota
+    ctx.waitUntil(Promise.all([
+      fetchAllEspn(true),
+      fetch365ScoresIsrael(true)
+    ]));
   }
 };
