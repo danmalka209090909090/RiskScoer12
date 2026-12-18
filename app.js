@@ -666,6 +666,22 @@ function checkLiveGoalAndBetNotifications(prevMatchesMap) {
       return;
     }
 
+    if (bet.market === 'shots' && liveEval.shotsHit) {
+      const shKey = `shots_hit_${bet.id}`;
+      if (!ui.notifiedNearWinKeys.has(shKey)) {
+        ui.notifiedNearWinKeys.add(shKey);
+        playTone('win');
+        const parsed = parseShotsPick(bet.pick);
+        const coText = coVal > 0 ? ` • אפשר לצאת כבר עכשיו ב-${fmtMoney(coVal)} (Cash Out)!` : '';
+        sendPersonalNotification(
+          `🎯🔥 ${parsed.player} הגיע ל-${parsed.line}+ בעיטות!`,
+          `ההימור שלך תפס ב-${m.home} ${hs}:${as} ${m.away} — זכייה צפויה: ${fmtMoney(liveEval.projected)}${coText}`,
+          shKey
+        );
+      }
+      return;
+    }
+
     // Smart Cash Out alert #1: Fragile 1-goal lead in final 12 minutes (min >= 78)
     const goalDiff = Math.abs(hs - as);
     if (liveEval.state === 'winning' && min >= 78 && goalDiff <= 1 && coVal >= Math.round(bet.stake * 1.15)) {
@@ -2026,12 +2042,58 @@ function canAutoSettleScorerMatch(match) {
   return goalEvs.length >= (hs + as) && (hs + as) > 0;
 }
 
+function parseShotsPick(pick) {
+  const raw = String(pick || '');
+  const idx = raw.lastIndexOf('__');
+  if (idx === -1) return { player: raw.trim(), line: 2 };
+  const player = raw.slice(0, idx).trim();
+  const line = Math.max(1, parseInt(raw.slice(idx + 2), 10) || 2);
+  return { player, line };
+}
+
+function getPlayerShotsInMatch(match, playerName) {
+  if (!match || !match.playerShots || typeof match.playerShots !== 'object' || !playerName) return null;
+  const entries = Object.entries(match.playerShots);
+  if (!entries.length) return null;
+  for (const [name, cnt] of entries) {
+    if (matchPlayerNameHebToEng(playerName, name)) {
+      const n = Number(cnt);
+      return Number.isFinite(n) ? n : 0;
+    }
+  }
+  // If match has verified lineup stats for players, a player not listed had 0 shots
+  return match.playerShotsVerified ? 0 : null;
+}
+
+function didPlayerHitShotsInMatch(match, pick) {
+  const { player, line } = parseShotsPick(pick);
+  const cnt = getPlayerShotsInMatch(match, player);
+  return cnt !== null && cnt >= line;
+}
+
+function canAutoSettleShotsMatch(match) {
+  return Boolean(match && match.status === 'finished' && match.playerShotsVerified && match.playerShots && Object.keys(match.playerShots).length > 0);
+}
+
 function computeLiveWinProb(bet, match) {
   if (bet && bet.market === 'scorer' && didPlayerScoreInMatch(match, bet.pick)) {
     return 0.995;
   }
   if (bet && bet.market === 'score_assist' && didPlayerScoreOrAssistInMatch(match, bet.pick)) {
     return 0.995;
+  }
+  if (bet && bet.market === 'shots') {
+    const { player, line } = parseShotsPick(bet.pick);
+    const curShots = getPlayerShotsInMatch(match, player);
+    if (curShots !== null) {
+      if (curShots >= line) return 0.995;
+      const elapsedSec = Math.min(90 * 60, Math.max(0, getLiveMatchSeconds(match)));
+      const remFraction = Math.max(0.004, (90 * 60 - elapsedSec) / (90 * 60));
+      const needed = line - curShots;
+      // Estimate remaining shot rate from pre-match odds / ~2.5 avg shots
+      const expectedRem = Math.max(0.02, 2.5 * remFraction);
+      return Math.max(0.01, Math.min(0.95, poissonAtLeast(expectedRem, needed)));
+    }
   }
   const hs = Number(match.homeScore ?? 0);
   const as = Number(match.awayScore ?? 0);
@@ -2297,16 +2359,17 @@ function getCashOutDetails(bet, match) {
     return { value: 0, valueExact: 0, winProbPct: 0, profit: -stake, profitPct: -100 };
   }
 
-  // Instant already-won player prop bets (goalscorer scored / score_assist hit!)
+  // Instant already-won player prop bets (goalscorer scored / score_assist hit / shots hit!)
   const scorerAlreadyWon = (bet.market === 'scorer' && didPlayerScoreInMatch(match, bet.pick))
     || (bet.market === 'score_assist' && didPlayerScoreOrAssistInMatch(match, bet.pick));
-  if (scorerAlreadyWon) {
+  const shotsAlreadyWon = (bet.market === 'shots' && didPlayerHitShotsInMatch(match, bet.pick));
+  if (scorerAlreadyWon || shotsAlreadyWon) {
     const rawExact = Math.max(1, potential * 0.98);
     const valueExact = Number(rawExact.toFixed(1));
     const value = Math.max(1, Math.round(rawExact));
     const profit = valueExact - stake;
     const profitPct = Number(((profit / stake) * 100).toFixed(1));
-    return { value, valueExact, winProbPct: 100, profit, profitPct, scorerHit: true };
+    return { value, valueExact, winProbPct: 100, profit, profitPct, scorerHit: scorerAlreadyWon, shotsHit: shotsAlreadyWon };
   }
 
   const winProb = computeLiveWinProb(bet, match);
@@ -3194,6 +3257,12 @@ function evaluateLiveBetStatus(bet) {
     if (m.status === 'finished' && canAutoSettleScorerMatch(m)) return { state: 'losing', projected: 0 };
     return { state: 'pending', projected: bet.stake };
   }
+  if (bet.market === 'shots') {
+    const hit = didPlayerHitShotsInMatch(m, bet.pick);
+    if (hit) return { state: 'winning', projected: Math.round(bet.stake * bet.odds), shotsHit: true };
+    if (m.status === 'finished' && canAutoSettleShotsMatch(m)) return { state: 'losing', projected: 0 };
+    return { state: 'pending', projected: bet.stake };
+  }
   if (!PARLAY_MARKETS.has(bet.market)) return { state: 'pending', projected: bet.stake };
   const hs = Number(m.homeScore ?? 0);
   const as = Number(m.awayScore ?? 0);
@@ -3218,6 +3287,7 @@ function autoSettleFinishedMatches() {
 
     settledCount += settleH2HForMatch(match, patch);
     const scorerVerified = canAutoSettleScorerMatch(match);
+    const shotsVerified = canAutoSettleShotsMatch(match);
     const openBets = state.bets.filter(b => {
       if (b.matchId !== match.id || b.settled) return false;
       if (AUTO_MARKETS.has(b.market)) return true;
@@ -3226,6 +3296,9 @@ function autoSettleFinishedMatches() {
           ? didPlayerScoreInMatch(match, b.pick)
           : didPlayerScoreOrAssistInMatch(match, b.pick);
         return hit || scorerVerified;
+      }
+      if (b.market === 'shots') {
+        return didPlayerHitShotsInMatch(match, b.pick) || shotsVerified;
       }
       return false;
     });
@@ -3240,6 +3313,8 @@ function autoSettleFinishedMatches() {
         won = didPlayerScoreInMatch(match, bet.pick);
       } else if (bet.market === 'score_assist') {
         won = didPlayerScoreOrAssistInMatch(match, bet.pick);
+      } else if (bet.market === 'shots') {
+        won = didPlayerHitShotsInMatch(match, bet.pick);
       } else {
         won = Boolean(evaluateStandardBetWin(bet, hs, as));
       }

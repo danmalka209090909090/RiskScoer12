@@ -767,7 +767,30 @@ function parse365GameEvents(game, statsJson = null) {
     };
   }
 
-  return { keyEvents: keyEvents.slice(-16), liveStats };
+  // Extract per-player shots (type === 3) from 365Scores lineups.members (zero extra subrequests!)
+  const playerShots = {};
+  let hasLineupStats = false;
+  const collectLineupShots = (comp) => {
+    const luMembers = comp && comp.lineups && Array.isArray(comp.lineups.members) ? comp.lineups.members : [];
+    luMembers.forEach(p => {
+      if (!p || !Array.isArray(p.stats) || !p.stats.length) return;
+      hasLineupStats = true;
+      const pName = membersMap.get(p.id) || String(p.name || '').trim();
+      if (!pName) return;
+      const shotStat = p.stats.find(s => Number(s.type) === 3 || String(s.name || '').includes('בעיטות לשער') || String(s.name || '').toLowerCase() === 'total shots');
+      const val = shotStat ? parseInt(String(shotStat.value || '0'), 10) : 0;
+      playerShots[pName] = Number.isFinite(val) && val > 0 ? val : 0;
+    });
+  };
+  collectLineupShots(game && game.homeCompetitor);
+  collectLineupShots(game && game.awayCompetitor);
+
+  return {
+    keyEvents: keyEvents.slice(-16),
+    liveStats,
+    playerShots: hasLineupStats ? playerShots : null,
+    playerShotsVerified: hasLineupStats
+  };
 }
 
 function parse365GamesList(json) {
@@ -884,7 +907,7 @@ async function fetchAll365Scores(force = false) {
       await Promise.allSettled(toEnrich.map(async (m) => {
         const detailTtl = m.status === 'live' ? 15 : 600;
         const detail = await fetchWithEdgeCache(
-          `https://cache.riskscore.internal/365-game-${m.game365Id}-v3`,
+          `https://cache.riskscore.internal/365-game-${m.game365Id}-v4`,
           detailTtl,
           async () => {
             const [gRes, stRes] = await Promise.allSettled([
@@ -901,6 +924,8 @@ async function fetchAll365Scores(force = false) {
         if (detail) {
           if (Array.isArray(detail.keyEvents)) m.keyEvents = detail.keyEvents;
           if (detail.liveStats) m.liveStats = detail.liveStats;
+          if (detail.playerShots) m.playerShots = detail.playerShots;
+          if (detail.playerShotsVerified) m.playerShotsVerified = true;
           if (m.status === 'finished') m.scorerEventsVerified = true;
         }
       }));

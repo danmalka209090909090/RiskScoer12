@@ -1439,11 +1439,23 @@ function renderMatchCard(match, member) {
             ${myBets.map(b => {
               const coInfo = (!b.settled && liveNow) ? getCashOutDetails(b, match) : null;
               const coVal = coInfo ? coInfo.value : 0;
+              const propHit = Boolean(coInfo && (coInfo.scorerHit || coInfo.shotsHit));
+              let shotsTag = '';
+              if (b.market === 'shots' && match.playerShots) {
+                const parsedSh = parseShotsPick(b.pick);
+                const curSh = getPlayerShotsInMatch(match, parsedSh.player);
+                if (curSh !== null) {
+                  shotsTag = curSh >= parsedSh.line
+                    ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold">🎯 ${curSh}/${parsedSh.line} תפס!</span>`
+                    : `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[10px] font-extrabold tabular-nums">🎯 ${curSh}/${parsedSh.line} בעיטות</span>`;
+                }
+              }
               return `
-              <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1B2330] border ${coInfo && coInfo.scorerHit ? 'border-emerald-400/70 bg-emerald-950/30' : 'border-[#10B981]/25'} text-xs font-bold">
+              <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1B2330] border ${propHit ? 'border-emerald-400/70 bg-emerald-950/30' : 'border-[#10B981]/25'} text-xs font-bold">
                 <span class="text-ink">${esc(b.label)}</span>
                 <span class="text-[#E4E4E7] tabular-nums">(${fmtMoney(b.stake)} × ${b.odds.toFixed(2)})</span>
                 ${coInfo && coInfo.scorerHit ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold">⚽ כבש!</span>` : ''}
+                ${shotsTag}
                 ${b.cashedOut
                   ? `<span class="font-semibold text-emerald-300">נמשך ${fmtMoney(b.payout)}</span>`
                   : b.settled

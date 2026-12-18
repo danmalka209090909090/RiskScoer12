@@ -86,6 +86,8 @@ function normalizeWorkerMatch(raw) {
     liveStats: raw.liveStats || null,
     keyEvents: Array.isArray(raw.keyEvents) ? raw.keyEvents : [],
     scorerEventsVerified: Boolean(raw.scorerEventsVerified),
+    playerShots: (raw.playerShots && typeof raw.playerShots === 'object') ? raw.playerShots : null,
+    playerShotsVerified: Boolean(raw.playerShotsVerified),
     odds: computeDynamicOdds(home, away, raw.league),
     intel: `${leagueIntelNames[raw.league] || raw.league} • מחזור ${roundNum}`,
     fromEspn: true,
@@ -771,6 +773,8 @@ function mergeAllMatches(cloudMatchesObj) {
         liveStats: m.liveStats || cm.liveStats || null,
         keyEvents: (Array.isArray(m.keyEvents) && m.keyEvents.length) ? m.keyEvents : (cm.keyEvents || []),
         scorerEventsVerified: Boolean(m.scorerEventsVerified || cm.scorerEventsVerified),
+        playerShots: (m.playerShots && Object.keys(m.playerShots).length) ? m.playerShots : (cm.playerShots || null),
+        playerShotsVerified: Boolean(m.playerShotsVerified || cm.playerShotsVerified),
         settled: cm.settled,
         settledAt: cm.settledAt,
         dateLabel: getMatchDateLabel(m)
