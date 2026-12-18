@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#070b14" />
-  <title>עורך סרטון + שירים אמיתיים — RiskScore</title>
+  <title>עורך סרטון והוספת שירים</title>
   <link rel="icon" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
@@ -37,27 +37,6 @@
       max-width: 680px;
       margin: 0 auto;
     }
-    .top-nav-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 13px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #e2e8f0;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .back-link:hover { border-color: var(--accent); color: #fff; }
     .header {
       text-align: center;
       margin-bottom: 18px;
@@ -803,14 +782,10 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="top-nav-bar">
-      <a href="./index.html" class="back-link">← חזרה ל-RiskScore</a>
-      <span style="font-size:12px;color:var(--muted);font-weight:700;">מחשב • מק • טלפון</span>
-    </div>
     <div class="header">
       <div class="badge">🎬 עריכת סרטון (אורך / רוחב / הזזה) + שירים אמיתיים</div>
       <h1>עריכת סרטון והוספת שיר</h1>
-      <p class="sub">בחר סרטון מהגלריה, הזז והרם אותו איך שצריך (לאורך, לרוחב, זום וסיבוב), הוסף שיר עד <b>01:36</b> ושמור ישר לגלריה.</p>
+      <p class="sub">בחר סרטון מהגלריה, הזז והרם אותו איך שצריך (לאורך, לרוחב, זום וסיבוב), הוסף שיר <b>עד סוף הסרטון או עד סוף השיר</b> ושמור ישר לגלריה.</p>
     </div>
 
     <!-- STEP 1: Pick Video from Gallery & Interactive Framing -->
@@ -937,6 +912,14 @@
 
       <!-- TAB 1: Israeli & Global Hits Search (Apple Music / iTunes IL) -->
       <div class="tab-pane active" id="pane-hits">
+        <div class="tip-box" style="margin-top:0;margin-bottom:10px;background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.38);color:#fde68a;">
+          ⚠️ <b>שים לב:</b> חיפוש הלהיטים (Apple Music) מספק רק <b>טעימה של 30 שניות</b> בגלל זכויות יוצרים (בהשמעה היא נעצרת ב-0:30, ובסרטון המיוצא היא תרוץ בלופ רציף).<br/>
+          רוצה <b>שיר ישראלי מלא מההתחלה ועד הסוף</b> בלי הגבלת 30 שנ׳?
+          <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;">
+            <button type="button" id="jumpPhoneTabBtn" class="mini-tool-btn active" style="min-height:32px;padding:4px 10px;">📱 בחר שיר מלא מהטלפון / הקלטת מסך</button>
+            <button type="button" id="jumpFullTabBtn" class="mini-tool-btn" style="min-height:32px;padding:4px 10px;">🎸 שירים מלאים (ללא 30 שנ׳)</button>
+          </div>
+        </div>
         <div class="search-row">
           <input type="search" id="hitsSearchInput" class="search-input" placeholder="חפש זמר או שיר (למשל: אושר כהן, עומר אדם...)" />
           <button type="button" id="hitsSearchBtn" class="search-btn">חפש</button>
@@ -967,7 +950,7 @@
         <div class="section-divider">⭐ שירי אולפן מלאים מוכנים מיידית (כלי נגינה אמיתיים):</div>
         <div class="songs-list" id="studioList" style="max-height:none;margin-bottom:10px;"></div>
 
-        <div class="section-divider">🌍 שירים מלאים מסטרימינג (באורך מלא ללא לופ):</div>
+        <div class="section-divider">🌍 שירים מלאים מסטרימינג (באורך מלא ללא הגבלת 30 שנ׳):</div>
         <div class="songs-list" id="audiusResultsList">
           <div class="status-msg">לחץ חפש או בחר משירי האולפן למעלה</div>
         </div>
@@ -977,24 +960,31 @@
       <div class="tab-pane" id="pane-phone">
         <label class="custom-audio-box" for="customAudioInput">
           <div style="font-size:30px;">🎵</div>
-          <div style="font-size:15.5px;font-weight:800;color:#fbbf24;">בחר שיר או הקלטת מסך עם שיר מהגלריה</div>
-          <div style="font-size:12.5px;color:#cbd5e1;" id="customAudioName">תומך ב-MP3, M4A או כל סרטון מהגלריה שניקח ממנו רק את השיר!</div>
+          <div style="font-size:15.5px;font-weight:800;color:#fbbf24;">בחר שיר מלא או הקלטת מסך מהגלריה</div>
+          <div style="font-size:12.5px;color:#cbd5e1;" id="customAudioName">תומך ב-MP3, M4A או כל סרטון/הקלטת מסך — שואב את כל השיר מתחילתו ועד סופו!</div>
         </label>
         <input type="file" id="customAudioInput" accept="audio/*,video/*" />
 
         <div class="tip-box">
-          💡 <b>טריק אדיר לאייפון (לשיר מלא שלם מיוטיוב / ספוטיפיי / טיקטוק):</b><br/>
-          רוצה שיר ספציפי במלואו מתחילתו ועד 01:36? הפעל הקלטת מסך באייפון בזמן שהשיר מתנגן ביוטיוב/ספוטיפיי, ואז בחר כאן את הקלטת המסך מהגלריה — המערכת שואבת ממנה <b>רק את המוזיקה</b> ישר לתוך הסרטון שלך!
+          💡 <b>טריק לשיר ישראלי מלא (ללא עצירה ב-30 שנ׳):</b><br/>
+          הפעל הקלטת מסך בטלפון בזמן שהשיר המלא מתנגן ביוטיוב/ספוטיפיי, ואז בחר כאן את הקלטת המסך מהגלריה — המערכת שואבת ממנה <b>רק את המוזיקה במלואה</b> עד סוף השיר או עד סוף הסרטון!
         </div>
       </div>
     </div>
 
-    <!-- STEP 3: Duration (01:36) & Sound Mixing -->
+    <!-- STEP 3: Duration & Sound Mixing -->
     <div class="card">
       <div class="step-title"><span class="step-num">3</span> הגדרות זמן וסאונד</div>
 
-      <div class="row">
-        <div style="font-size:14.5px;font-weight:700;">⏱️ נגן את השיר עד דקה ושנייה:</div>
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:#cbd5e1;">⏱️ עד מתי השיר יתנגן בסרטון?</div>
+      <div class="mode-pills" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:10px;">
+        <div class="mode-pill active" id="durModeFullVideoBtn">🎬 עד סוף הסרטון</div>
+        <div class="mode-pill" id="durModeFullSongBtn">💿 עד סוף השיר</div>
+        <div class="mode-pill" id="durModeCustomBtn">⏱️ זמן מדויק</div>
+      </div>
+
+      <div class="row" id="customTimeRow" style="display:none;">
+        <div style="font-size:14px;font-weight:700;">עצור את השיר בדקה ושנייה:</div>
         <div class="time-inputs">
           <input type="number" id="endMin" min="0" max="30" value="1" aria-label="דקות" />
           <span style="font-weight:800;font-size:18px;">:</span>
@@ -1023,9 +1013,9 @@
         <input type="range" id="origVol" min="10" max="150" value="100" />
       </div>
 
-      <label class="checkbox-row">
+      <label class="checkbox-row" id="trimRow" style="display:none;">
         <input type="checkbox" id="trimVideoChk" />
-        <span>חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">01:36</b> (אם לא מסומן — כל הסרטון נשמר והשיר נעצר חלק ב-01:36)</span>
+        <span id="trimLabelSpan">חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">01:36</b> (אם לא מסומן — כל הסרטון נשמר)</span>
       </label>
     </div>
 
@@ -1114,6 +1104,7 @@
     // selectedSong: { id, kind: 'itunes_hook' | 'url_full' | 'file', title, artist, url?, file?, ext, cover?, emoji? }
     let selectedSong = { ...STUDIO_SONGS[0] };
     let audioMode = 'mix';
+    let durationMode = 'full_video'; // 'full_video' | 'full_song' | 'custom'
     let previewAudioEl = null;
     let activePreviewId = null;
     let ffmpegInstance = null;
@@ -1133,6 +1124,9 @@
     const selSub = document.getElementById('selSub');
     const bannerPreviewBtn = document.getElementById('bannerPreviewBtn');
 
+    const jumpPhoneTabBtn = document.getElementById('jumpPhoneTabBtn');
+    const jumpFullTabBtn = document.getElementById('jumpFullTabBtn');
+
     const hitsSearchInput = document.getElementById('hitsSearchInput');
     const hitsSearchBtn = document.getElementById('hitsSearchBtn');
     const hitsResultsList = document.getElementById('hitsResultsList');
@@ -1145,9 +1139,15 @@
     const customAudioInput = document.getElementById('customAudioInput');
     const customAudioName = document.getElementById('customAudioName');
 
+    const durModeFullVideoBtn = document.getElementById('durModeFullVideoBtn');
+    const durModeFullSongBtn = document.getElementById('durModeFullSongBtn');
+    const durModeCustomBtn = document.getElementById('durModeCustomBtn');
+    const customTimeRow = document.getElementById('customTimeRow');
+    const trimRow = document.getElementById('trimRow');
+    const trimLabelSpan = document.getElementById('trimLabelSpan');
+
     const endMinInput = document.getElementById('endMin');
     const endSecInput = document.getElementById('endSec');
-    const trimTimeText = document.getElementById('trimTimeText');
     const trimVideoChk = document.getElementById('trimVideoChk');
     const modeMixBtn = document.getElementById('modeMixBtn');
     const modeReplaceBtn = document.getElementById('modeReplaceBtn');
@@ -1180,21 +1180,60 @@
       return Math.max(1, m * 60 + s);
     }
 
-    endMinInput.addEventListener('input', () => { trimTimeText.textContent = fmtTime(getTargetMusicSec()); });
-    endSecInput.addEventListener('input', () => { trimTimeText.textContent = fmtTime(getTargetMusicSec()); });
+    function updateCustomTrimTimeText() {
+      const el = document.getElementById('trimTimeText');
+      if (el) el.textContent = fmtTime(getTargetMusicSec());
+    }
+
+    endMinInput.addEventListener('input', updateCustomTrimTimeText);
+    endSecInput.addEventListener('input', updateCustomTrimTimeText);
+
+    function setDurationMode(mode) {
+      durationMode = mode;
+      durModeFullVideoBtn.classList.toggle('active', mode === 'full_video');
+      durModeFullSongBtn.classList.toggle('active', mode === 'full_song');
+      durModeCustomBtn.classList.toggle('active', mode === 'custom');
+      if (mode === 'full_video') {
+        customTimeRow.style.display = 'none';
+        trimRow.style.display = 'none';
+        trimVideoChk.checked = false;
+      } else if (mode === 'full_song') {
+        customTimeRow.style.display = 'none';
+        trimRow.style.display = 'flex';
+        trimLabelSpan.textContent = 'חתוך גם את הסרטון בסיום השיר (אם לא מסומן — כל הסרטון נשמר)';
+      } else {
+        customTimeRow.style.display = 'flex';
+        trimRow.style.display = 'flex';
+        trimLabelSpan.innerHTML = 'חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">' + fmtTime(getTargetMusicSec()) + '</b> (אם לא מסומן — כל הסרטון נשמר)';
+      }
+    }
+
+    durModeFullVideoBtn.addEventListener('click', () => setDurationMode('full_video'));
+    durModeFullSongBtn.addEventListener('click', () => setDurationMode('full_song'));
+    durModeCustomBtn.addEventListener('click', () => setDurationMode('custom'));
 
     // Tabs switching
-    document.querySelectorAll('.music-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.music-tab').forEach((t) => t.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById('pane-' + tab.dataset.tab).classList.add('active');
-        if (tab.dataset.tab === 'full' && !audiusLoadedOnce) {
-          searchAudius('good vibes summer pop');
-        }
+    function activateMusicTab(tabName) {
+      document.querySelectorAll('.music-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.tab === tabName);
       });
+      document.querySelectorAll('.tab-pane').forEach((p) => {
+        p.classList.toggle('active', p.id === 'pane-' + tabName);
+      });
+      if (tabName === 'full' && !audiusLoadedOnce) {
+        searchAudius('good vibes summer pop');
+      }
+    }
+
+    document.querySelectorAll('.music-tab').forEach((tab) => {
+      tab.addEventListener('click', () => activateMusicTab(tab.dataset.tab));
     });
+    if (jumpPhoneTabBtn) {
+      jumpPhoneTabBtn.addEventListener('click', () => activateMusicTab('phone'));
+    }
+    if (jumpFullTabBtn) {
+      jumpFullTabBtn.addEventListener('click', () => activateMusicTab('full'));
+    }
 
     // --- Interactive Video Framing & Orientation State ---
     const videoStage = document.getElementById('videoStage');
@@ -1581,7 +1620,7 @@
     function selectSong(song) {
       selectedSong = song;
       selTitle.textContent = song.title;
-      selSub.textContent = song.artist + (song.kind === 'itunes_hook' ? ' • מיקס פזמון חלק עד 01:36' : ' • שיר מלא');
+      selSub.textContent = song.artist + (song.kind === 'itunes_hook' ? ' • טעימה 30 שנ׳ (לופ אוטומטי עד סוף הסרטון)' : ' • שיר מלא');
       if (song.cover) {
         selCoverWrap.innerHTML = `<img src="${song.cover}" alt="" style="width:100%;height:100%;border-radius:9px;object-fit:cover;" />`;
       } else {
@@ -1681,10 +1720,9 @@
             url: item.previewUrl,
             ext: '.m4a',
             cover: (item.artworkUrl100 || '').replace('100x100bb', '200x200bb'),
-            tag: 'להיט מקורי • מיקס פזמון חלק עד 01:36'
+            tag: '⏱️ טעימה 30 שנ׳ • ירוץ בלופ רציף בסרטון'
           };
           hitsResultsList.appendChild(createSongCard(song));
-          // Auto-select first result if user hasn't picked anything custom yet on initial load? Keep studio default or select when clicked!
         });
       } catch (err) {
         hitsResultsList.innerHTML = '<div class="status-msg">שגיאת חיבור בחיפוש. אפשר לבחור משירי האולפן בלשונית השנייה או מהטלפון.</div>';
@@ -1719,7 +1757,7 @@
       audiusLoadedOnce = true;
       audiusResultsList.innerHTML = '<div class="status-msg">טוען שירים מלאים... 🌍</div>';
       try {
-        const res = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=RiskScoreStudio`);
+        const res = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=VideoMusicStudio`);
         const data = await res.json();
         const items = (data.data || []).filter((t) => t.duration >= 75 && t.is_streamable !== false).slice(0, 12);
         if (!items.length) {
@@ -1733,7 +1771,7 @@
             kind: 'url_full',
             title: t.title,
             artist: (t.user && t.user.name ? t.user.name : 'Artist') + ' (' + fmtTime(t.duration) + ')',
-            url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=RiskScoreStudio`,
+            url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=VideoMusicStudio`,
             ext: '.mp3',
             cover: (t.artwork && (t.artwork['150x150'] || t.artwork['480x480'])) || '',
             tag: 'שיר מלא באורך ' + fmtTime(t.duration)
@@ -1860,11 +1898,6 @@
         }
         if (!isFinite(dur) || dur <= 0) dur = 96;
 
-        const targetMusicLimit = getTargetMusicSec(); // default 96s (01:36)
-        const trimVideo = trimVideoChk.checked;
-        const finalVideoDur = trimVideo ? Math.min(dur, targetMusicLimit) : dur;
-        const effectiveMusicDur = Math.min(finalVideoDur, targetMusicLimit);
-
         setProgress('מוריד ומכין את השיר (' + selectedSong.title + ')...', 28);
         const musicInputName = 'song_in' + (selectedSong.ext || '.m4a');
 
@@ -1877,54 +1910,49 @@
           await ffmpeg.writeFile(musicInputName, buf);
         }
 
-        // Probe music file duration so we know whether to DJ-crossfade or loop
+        // Probe music file duration before computing target audio/video lengths
         probeLogs = [];
         await ffmpeg.exec(['-i', musicInputName]);
         const musicLog = probeLogs.join('\n');
-        let songDur = 30;
+        let songDur = selectedSong.kind === 'itunes_hook' ? 30 : dur;
         const sDurMatch = musicLog.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
         if (sDurMatch) {
-          songDur = parseInt(sDurMatch[1], 10) * 3600 + parseInt(sDurMatch[2], 10) * 60 + parseFloat(sDurMatch[3]);
+          const parsedSongDur = parseInt(sDurMatch[1], 10) * 3600 + parseInt(sDurMatch[2], 10) * 60 + parseFloat(sDurMatch[3]);
+          if (isFinite(parsedSongDur) && parsedSongDur > 0) songDur = parsedSongDur;
+        }
+
+        const trimVideo = trimVideoChk.checked && durationMode !== 'full_video';
+        let finalVideoDur = dur;
+        let effectiveMusicDur = dur;
+        let useStreamLoop = false;
+
+        if (durationMode === 'full_video') {
+          finalVideoDur = dur;
+          effectiveMusicDur = dur;
+          useStreamLoop = (songDur > 0 && songDur < effectiveMusicDur - 0.5);
+        } else if (durationMode === 'full_song') {
+          finalVideoDur = trimVideo ? Math.min(dur, songDur) : dur;
+          effectiveMusicDur = Math.min(finalVideoDur, songDur);
+          useStreamLoop = false;
+        } else {
+          const targetMusicLimit = getTargetMusicSec();
+          finalVideoDur = trimVideo ? Math.min(dur, targetMusicLimit) : dur;
+          effectiveMusicDur = Math.min(finalVideoDur, targetMusicLimit);
+          useStreamLoop = (songDur > 0 && songDur < effectiveMusicDur - 0.5);
         }
 
         const mVol = (parseInt(musicVolInput.value, 10) / 100).toFixed(2);
         const oVol = (parseInt(origVolInput.value, 10) / 100).toFixed(2);
-        const fadeOutStart = Math.max(0, effectiveMusicDur - 2.4).toFixed(2);
+        const fadeInDur = Math.min(0.6, Math.max(0.1, effectiveMusicDur * 0.15));
+        const fadeOutDur = Math.min(2.4, Math.max(0.3, effectiveMusicDur * 0.2));
+        const fadeOutStart = Math.max(0, effectiveMusicDur - fadeOutDur).toFixed(2);
 
-        let preChain = '';
-        let musicSourceLabel = '[1:a:0]';
-        let useStreamLoop = false;
-
-        // If song is shorter than effectiveMusicDur (e.g. 30s Apple Music hit chorus for 01:36), build seamless DJ crossfade!
-        if (songDur > 4 && songDur < effectiveMusicDur - 0.5) {
-          const cfDur = 1.6;
-          const stepLen = Math.max(3, songDur - cfDur);
-          const copies = Math.min(12, Math.max(2, Math.ceil(effectiveMusicDur / stepLen) + 1));
-          const splitLabels = [];
-          for (let i = 0; i < copies; i++) splitLabels.push(`[sc${i}]`);
-          preChain = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,asplit=${copies}${splitLabels.join('')};`;
-
-          let prev = '[sc0]';
-          for (let i = 1; i < copies; i++) {
-            const nextOut = `[scf${i}]`;
-            preChain += `${prev}[sc${i}]acrossfade=d=${cfDur}:c1=tri:c2=tri${nextOut};`;
-            prev = nextOut;
-          }
-          musicSourceLabel = prev;
-        } else {
-          musicSourceLabel = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,`;
-        }
-
-        let musicTail = `atrim=0:${effectiveMusicDur.toFixed(2)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=2.4,volume=${mVol}`;
+        let fullMusicChain = `[1:a:0]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${effectiveMusicDur.toFixed(2)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=${fadeInDur.toFixed(2)},afade=t=out:st=${fadeOutStart}:d=${fadeOutDur.toFixed(2)},volume=${mVol}`;
         if (finalVideoDur > effectiveMusicDur + 0.05) {
-          musicTail += `,apad=whole_dur=${finalVideoDur.toFixed(2)}`;
+          fullMusicChain += `,apad=whole_dur=${finalVideoDur.toFixed(2)}`;
         } else {
-          musicTail += `,atrim=0:${finalVideoDur.toFixed(2)}`;
+          fullMusicChain += `,atrim=0:${finalVideoDur.toFixed(2)}`;
         }
-
-        const fullMusicChain = preChain
-          ? `${preChain}${musicSourceLabel}${musicTail}`
-          : `${musicSourceLabel}${musicTail}`;
 
         const needsVideoEncode = !isVideoTransformDefault();
         let videoFilterPrefix = '';
@@ -1963,7 +1991,7 @@
         if (useStreamLoop) args.push('-stream_loop', '-1');
         args.push('-i', musicInputName);
 
-        if (trimVideo) {
+        if (trimVideo && finalVideoDur < dur - 0.05) {
           args.push('-t', finalVideoDur.toFixed(2));
         }
 
