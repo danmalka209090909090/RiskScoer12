@@ -893,14 +893,16 @@ async function fetchAll365Scores(force = false) {
       return !Number.isFinite(ts) || ts >= minTs;
     });
 
-    // Enrich live matches first, then recently finished matches (last 24h) with events & stats
+    // Enrich live matches first, then recently finished matches (last 72h, newest first) with events, stats & playerShots
     // Cap at 12 matches (up to 24 subrequests) to stay well within Cloudflare's 50 subrequest limit
     const liveList = matches.filter(m => m.status === 'live');
-    const recentFin = matches.filter(m => {
-      if (m.status !== 'finished' || !m.kickoffIso) return false;
-      const ts = Date.parse(m.kickoffIso);
-      return Number.isFinite(ts) && (nowMs - ts) < 24 * 3600 * 1000;
-    });
+    const recentFin = matches
+      .filter(m => {
+        if (m.status !== 'finished' || !m.kickoffIso) return false;
+        const ts = Date.parse(m.kickoffIso);
+        return Number.isFinite(ts) && (nowMs - ts) < 72 * 3600 * 1000;
+      })
+      .sort((a, b) => Date.parse(b.kickoffIso) - Date.parse(a.kickoffIso));
     const toEnrich = [...liveList, ...recentFin].slice(0, 12);
 
     if (toEnrich.length) {
@@ -935,6 +937,31 @@ async function fetchAll365Scores(force = false) {
   }, force);
 }
 
+async function fetch365SingleGameDetail(gameId, force = false) {
+  const cleanId = String(gameId || '').replace(/^365_/, '').trim();
+  if (!cleanId) return null;
+  const commonParams = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&userCountryId=6';
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (compatible; RiskScoreBot/1.0)',
+    'Accept': 'application/json'
+  };
+  return fetchWithEdgeCache(
+    `https://cache.riskscore.internal/365-game-${cleanId}-v4`,
+    600,
+    async () => {
+      const [gRes, stRes] = await Promise.allSettled([
+        fetch(`https://webws.365scores.com/web/game/?${commonParams}&gameId=${encodeURIComponent(cleanId)}`, { headers }).then(r => r.ok ? r.json() : null),
+        fetch(`https://webws.365scores.com/web/game/stats/?${commonParams}&games=${encodeURIComponent(cleanId)}`, { headers }).then(r => r.ok ? r.json() : null)
+      ]);
+      const gameObj = gRes.status === 'fulfilled' && gRes.value ? gRes.value.game : null;
+      if (!gameObj) return null;
+      const statsObj = stRes.status === 'fulfilled' ? stRes.value : null;
+      return parse365GameEvents(gameObj, statsObj);
+    },
+    force
+  );
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
@@ -952,8 +979,33 @@ export default {
         competitions: COMP_365_LIST.map(c => c.league),
         espnFallback: true,
         jerusalemDate: getJerusalemDateKey(new Date()),
-        endpoints: ['/api/health', '/api/live', '/api/today']
+        endpoints: ['/api/health', '/api/live', '/api/today', '/api/game']
       }), { headers: CORS_HEADERS });
+    }
+
+    if (path === '/api/game') {
+      const gid = url.searchParams.get('id') || '';
+      const detail = await fetch365SingleGameDetail(gid, force);
+      if (!detail) {
+        return new Response(JSON.stringify({ ok: false, error: 'Game not found' }), {
+          status: 404,
+          headers: CORS_HEADERS
+        });
+      }
+      return new Response(JSON.stringify({
+        ok: true,
+        game365Id: String(gid).replace(/^365_/, ''),
+        keyEvents: detail.keyEvents || [],
+        liveStats: detail.liveStats || null,
+        playerShots: detail.playerShots || null,
+        playerShotsVerified: Boolean(detail.playerShotsVerified),
+        scorerEventsVerified: true
+      }), {
+        headers: {
+          ...CORS_HEADERS,
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
     }
 
     if (path === '/api/live' || path === '/api/today') {

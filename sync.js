@@ -64,6 +64,7 @@ function normalizeWorkerMatch(raw) {
     espnEventId: raw.espnEventId || '',
     espnSlug: raw.espnSlug || '',
     apiFootballId: raw.apiFootballId || '',
+    game365Id: raw.game365Id || (String(raw.espnEventId || '').startsWith('365_') ? String(raw.espnEventId).slice(4) : ''),
     league: raw.league,
     round: roundNum,
     home,
@@ -773,6 +774,7 @@ function mergeAllMatches(cloudMatchesObj) {
         liveStats: m.liveStats || cm.liveStats || null,
         keyEvents: (Array.isArray(m.keyEvents) && m.keyEvents.length) ? m.keyEvents : (cm.keyEvents || []),
         scorerEventsVerified: Boolean(m.scorerEventsVerified || cm.scorerEventsVerified),
+        game365Id: m.game365Id || cm.game365Id || '',
         playerShots: (m.playerShots && Object.keys(m.playerShots).length) ? m.playerShots : (cm.playerShots || null),
         playerShotsVerified: Boolean(m.playerShotsVerified || cm.playerShotsVerified),
         settled: cm.settled,
@@ -968,45 +970,74 @@ async function enrichLiveEspnMatchesClient(matches) {
 
 const finishedScorerSyncInFlight = new Set();
 async function ensureFinishedMatchScorersSynced() {
-  const openScorerMatchIds = new Set();
+  const openPropMatchIds = new Set();
+  const PROP_MARKETS = new Set(['scorer', 'score_assist', 'shots']);
   (state.bets || []).forEach(b => {
     if (!b || b.settled) return;
-    if ((b.market === 'scorer' || b.market === 'score_assist') && b.matchId) {
-      openScorerMatchIds.add(b.matchId);
+    if (PROP_MARKETS.has(b.market) && b.matchId) {
+      openPropMatchIds.add(b.matchId);
     }
     if (b.isParlay && Array.isArray(b.legs)) {
       b.legs.forEach(l => {
-        if (!l.settled && (l.market === 'scorer' || l.market === 'score_assist') && l.matchId) {
-          openScorerMatchIds.add(l.matchId);
+        if (!l.settled && PROP_MARKETS.has(l.market) && l.matchId) {
+          openPropMatchIds.add(l.matchId);
         }
       });
     }
   });
-  if (!openScorerMatchIds.size) return;
+  if (!openPropMatchIds.size) return;
+
+  const workerUrl = getWorkerUrl();
+  const get365Id = (m) => {
+    if (m.game365Id) return String(m.game365Id);
+    if (String(m.espnEventId || '').startsWith('365_')) return String(m.espnEventId).slice(4);
+    if (String(m.apiFootballId || '').startsWith('365_')) return String(m.apiFootballId).slice(4);
+    return '';
+  };
 
   const candidates = (state.matches || []).filter(m => {
-    if (!m || m.status !== 'finished' || m.scorerEventsVerified) return false;
-    if (!openScorerMatchIds.has(m.id)) return false;
-    if (!m.espnEventId || !m.espnSlug) return false;
+    if (!m || m.status !== 'finished') return false;
+    if (!openPropMatchIds.has(m.id)) return false;
+    if (m.scorerEventsVerified && m.playerShotsVerified) return false;
+    const g365 = get365Id(m);
+    if (!g365 && (!m.espnEventId || !m.espnSlug)) return false;
     if (finishedScorerSyncInFlight.has(m.id)) return false;
     return true;
-  }).slice(0, 8);
+  }).slice(0, 10);
   if (!candidates.length) return;
 
   const updatedMatches = {};
   await Promise.allSettled(candidates.map(async (m) => {
     finishedScorerSyncInFlight.add(m.id);
     try {
-      const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const sumJson = await res.json();
-      const enriched = parseEspnSummaryClient(sumJson, m.home, m.away);
-      if (enriched) {
-        m.keyEvents = enriched.keyEvents || [];
-        if (enriched.liveStats && !m.liveStats) m.liveStats = enriched.liveStats;
-        m.scorerEventsVerified = true;
-        updatedMatches[m.id] = m;
+      const g365 = get365Id(m);
+      if (g365 && workerUrl) {
+        const res = await fetch(`${workerUrl}/api/game?id=${encodeURIComponent(g365)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            if (Array.isArray(data.keyEvents)) m.keyEvents = data.keyEvents;
+            if (data.liveStats && !m.liveStats) m.liveStats = data.liveStats;
+            if (data.playerShots) m.playerShots = data.playerShots;
+            if (data.playerShotsVerified) m.playerShotsVerified = true;
+            m.scorerEventsVerified = true;
+            updatedMatches[m.id] = m;
+            return;
+          }
+        }
+      }
+      if (m.espnEventId && m.espnSlug && !String(m.espnEventId).startsWith('365_')) {
+        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${m.espnSlug}/summary?event=${encodeURIComponent(m.espnEventId)}`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const sumJson = await res.json();
+        const enriched = parseEspnSummaryClient(sumJson, m.home, m.away);
+        if (enriched) {
+          m.keyEvents = enriched.keyEvents || [];
+          if (enriched.liveStats && !m.liveStats) m.liveStats = enriched.liveStats;
+          m.scorerEventsVerified = true;
+          updatedMatches[m.id] = m;
+        }
       }
     } catch (e) {
     } finally {
