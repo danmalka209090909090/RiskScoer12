@@ -2,8 +2,9 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>הוספת שירים אמיתיים לסרטון — עד 01:36</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <title>עורך סרטון + שירים אמיתיים — RiskScore</title>
   <link rel="icon" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
@@ -18,18 +19,45 @@
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      overflow-x: clip;
+    }
     body {
       margin: 0;
-      padding: 16px 14px 48px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: max(14px, env(safe-area-inset-top, 14px)) max(14px, env(safe-area-inset-right, 14px)) max(48px, env(safe-area-inset-bottom, 48px)) max(14px, env(safe-area-inset-left, 14px));
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: radial-gradient(circle at top, #132038 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: clip;
     }
     .wrap {
-      max-width: 500px;
+      max-width: 680px;
       margin: 0 auto;
     }
+    .top-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .back-link:hover { border-color: var(--accent); color: #fff; }
     .header {
       text-align: center;
       margin-bottom: 18px;
@@ -110,21 +138,230 @@
     .video-preview-wrap.active { display: block; }
     video {
       width: 100%;
-      max-height: 270px;
+      max-height: 320px;
       border-radius: 12px;
       background: #000;
       display: block;
+    }
+
+    /* Interactive Video Framing Stage (Pan, Lift, Zoom, Portrait/Landscape, Rotate) */
+    .stage-shell {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      border-radius: 14px;
+      background: #050912;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .video-stage {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(34, 197, 94, 0.55);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .video-stage.is-dragging {
+      cursor: grabbing;
+      border-color: #4ade80;
+    }
+    .video-stage-bg {
+      position: absolute;
+      inset: -14px;
+      width: calc(100% + 28px);
+      height: calc(100% + 28px);
+      object-fit: cover;
+      filter: blur(18px) brightness(0.55);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .video-stage.bg-blur .video-stage-bg {
+      opacity: 1;
+    }
+    .stage-video-el {
+      position: absolute;
+      max-height: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      pointer-events: none;
+      transform-origin: center center;
+      will-change: transform, left, top, width, height;
+    }
+    .stage-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.24) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.24) 1px, transparent 1px);
+      background-size: 33.333% 33.333%;
+    }
+    .video-stage.is-dragging .stage-grid,
+    .video-stage:hover .stage-grid {
+      opacity: 0.7;
+    }
+    .stage-hint-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .playback-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .pb-btn {
+      min-width: 38px;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0b1120;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .pb-btn:hover { border-color: var(--accent); }
+    .pb-scrub {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .pb-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      flex-shrink: 0;
+    }
+    .frame-panel {
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+    }
+    .frame-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .frame-panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #86efac;
+    }
+    .aspect-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .aspect-btn {
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: #0b1120;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+      min-height: 44px;
+    }
+    .aspect-btn.active {
+      border-color: var(--accent);
+      background: rgba(34, 197, 94, 0.18);
+      color: #fff;
+    }
+    .frame-actions-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .mini-tool-btn {
+      min-height: 38px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-tool-btn.active {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+    .nudge-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .frame-status-note {
+      margin-top: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(34, 197, 94, 0.09);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      font-size: 11.5px;
+      color: #bbf7d0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .file-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-top: 8px;
       font-size: 13px;
       color: #cbd5e1;
       background: rgba(255, 255, 255, 0.05);
       padding: 8px 12px;
       border-radius: 10px;
+    }
+    @media (max-width: 420px) {
+      .aspect-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .frame-actions-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     /* Music Tabs */
@@ -566,27 +803,111 @@
 </head>
 <body>
   <div class="wrap">
+    <div class="top-nav-bar">
+      <a href="./index.html" class="back-link">← חזרה ל-RiskScore</a>
+      <span style="font-size:12px;color:var(--muted);font-weight:700;">מחשב • מק • טלפון</span>
+    </div>
     <div class="header">
-      <div class="badge">🎵 שירים אמיתיים + עריכה ישירה מהגלריה</div>
-      <h1>הוספת שיר אמיתי לסרטון</h1>
-      <p class="sub">חפש כל שיר ישראלי או בינלאומי, או בחר שיר מלא — הוסף לסרטון עד <b>01:36</b> ושמור ישר לגלריה או לווטסאפ.</p>
+      <div class="badge">🎬 עריכת סרטון (אורך / רוחב / הזזה) + שירים אמיתיים</div>
+      <h1>עריכת סרטון והוספת שיר</h1>
+      <p class="sub">בחר סרטון מהגלריה, הזז והרם אותו איך שצריך (לאורך, לרוחב, זום וסיבוב), הוסף שיר עד <b>01:36</b> ושמור ישר לגלריה.</p>
     </div>
 
-    <!-- STEP 1: Pick Video from Gallery -->
+    <!-- STEP 1: Pick Video from Gallery & Interactive Framing -->
     <div class="card">
-      <div class="step-title"><span class="step-num">1</span> בחר סרטון מהגלריה</div>
+      <div class="step-title"><span class="step-num">1</span> בחר סרטון מהגלריה והתאם מסגרת</div>
       <label class="upload-box" for="videoInput">
         <div class="upload-icon">📱</div>
         <div class="upload-main" id="uploadLabel">לחץ לבחירת הסרטון מהגלריה</div>
-        <div class="upload-hint">תומך בסרטוני אייפון ואנדרואיד (MP4 / MOV) באיכות המקור</div>
+        <div class="upload-hint">תומך בסרטוני אייפון, אנדרואיד, מק ומחשב (MP4 / MOV)</div>
       </label>
       <input type="file" id="videoInput" accept="video/*" />
 
       <div class="video-preview-wrap" id="videoPreviewWrap">
-        <video id="inputVideoPreview" controls playsinline></video>
+        <div class="stage-shell">
+          <div class="video-stage bg-blur" id="videoStage">
+            <video id="bgBlurVideo" class="video-stage-bg" muted playsinline loop></video>
+            <video id="inputVideoPreview" class="stage-video-el" playsinline webkit-playsinline></video>
+            <div class="stage-grid"></div>
+            <div class="stage-hint-pill" id="stageHintPill">✋ גרור עם האצבע או העכבר כדי להרים / להזיז</div>
+          </div>
+        </div>
+
+        <div class="playback-bar">
+          <button type="button" class="pb-btn" id="pbPlayBtn" title="נגן / השהה">▶️</button>
+          <input type="range" class="pb-scrub" id="pbScrub" min="0" max="100" step="0.1" value="0" />
+          <span class="pb-time" id="pbTime">00:00 / 00:00</span>
+          <button type="button" class="pb-btn" id="pbMuteBtn" title="השתק / הפעל שמע">🔊</button>
+        </div>
+
         <div class="file-meta">
-          <span id="videoNameMeta">—</span>
-          <span id="videoDurMeta">אורך: --:--</span>
+          <span id="videoNameMeta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
+          <span id="videoDurMeta" style="flex-shrink:0;">אורך: --:--</span>
+        </div>
+
+        <!-- Interactive Framing, Orientation, Pan/Lift, Zoom & Rotate Controls -->
+        <div class="frame-panel" id="framePanel">
+          <div class="frame-panel-head">
+            <div class="frame-panel-title">📐 שחק עם הסרטון — אורך, רוחב, הרמה וזום</div>
+            <button type="button" class="mini-tool-btn" id="resetFrameBtn" style="padding:4px 10px;min-height:32px;">↺ איפוס</button>
+          </div>
+
+          <div class="aspect-grid" id="aspectGrid">
+            <button type="button" class="aspect-btn active" data-aspect="original">🎬<br/>מקורי</button>
+            <button type="button" class="aspect-btn" data-aspect="9:16">📱<br/>אורך 9:16</button>
+            <button type="button" class="aspect-btn" data-aspect="16:9">📺<br/>רוחב 16:9</button>
+            <button type="button" class="aspect-btn" data-aspect="4:5">📷<br/>4:5</button>
+            <button type="button" class="aspect-btn" data-aspect="1:1">⬜<br/>ריבוע 1:1</button>
+          </div>
+
+          <div class="frame-actions-row">
+            <button type="button" class="mini-tool-btn active" id="fitCoverBtn">🖼️ מלא מסגרת</button>
+            <button type="button" class="mini-tool-btn" id="fitContainBtn">📐 התאם הכל</button>
+            <button type="button" class="mini-tool-btn" id="rotateBtn">↻ סובב 90°</button>
+            <button type="button" class="mini-tool-btn" id="flipHBtn">⇄ היפוך</button>
+          </div>
+
+          <div class="frame-actions-row" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+            <button type="button" class="mini-tool-btn active" id="bgBlurBtn">🌫️ רקע מטושטש</button>
+            <button type="button" class="mini-tool-btn" id="bgBlackBtn">⬛ רקע שחור</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>🔍 זום (הגדלה / הקטנה)</span>
+              <span id="zoomValLabel">100%</span>
+            </div>
+            <input type="range" id="zoomSlider" min="50" max="250" step="1" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>↕️ הרם / הורד סרטון (לאורך)</span>
+              <span id="panYValLabel">0%</span>
+            </div>
+            <input type="range" id="panYSlider" min="-100" max="100" step="1" value="0" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label">
+              <span>↔️ הזז ימין / שמאל (לרוחב)</span>
+              <span id="panXValLabel">0%</span>
+            </div>
+            <input type="range" id="panXSlider" min="-100" max="100" step="1" value="0" />
+          </div>
+
+          <div class="nudge-row">
+            <button type="button" class="mini-tool-btn" data-nudge="up">⬆️ הרם</button>
+            <button type="button" class="mini-tool-btn" data-nudge="down">⬇️ הורד</button>
+            <button type="button" class="mini-tool-btn" data-nudge="center">🎯 מרכז</button>
+            <button type="button" class="mini-tool-btn" data-nudge="right">➡️ ימין</button>
+            <button type="button" class="mini-tool-btn" data-nudge="left">⬅️ שמאל</button>
+          </div>
+
+          <div class="frame-status-note">
+            <span id="frameOutputSummary">יצוא מהיר באיכות מקור (ללא שינוי מסגרת)</span>
+            <span id="frameResBadge" style="direction:ltr;font-weight:800;flex-shrink:0;">מקור</span>
+          </div>
         </div>
       </div>
     </div>
@@ -875,24 +1196,332 @@
       });
     });
 
+    // --- Interactive Video Framing & Orientation State ---
+    const videoStage = document.getElementById('videoStage');
+    const bgBlurVideo = document.getElementById('bgBlurVideo');
+    const stageHintPill = document.getElementById('stageHintPill');
+    const pbPlayBtn = document.getElementById('pbPlayBtn');
+    const pbScrub = document.getElementById('pbScrub');
+    const pbTime = document.getElementById('pbTime');
+    const pbMuteBtn = document.getElementById('pbMuteBtn');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const panXSlider = document.getElementById('panXSlider');
+    const panYSlider = document.getElementById('panYSlider');
+    const zoomValLabel = document.getElementById('zoomValLabel');
+    const panXValLabel = document.getElementById('panXValLabel');
+    const panYValLabel = document.getElementById('panYValLabel');
+    const fitCoverBtn = document.getElementById('fitCoverBtn');
+    const fitContainBtn = document.getElementById('fitContainBtn');
+    const rotateBtn = document.getElementById('rotateBtn');
+    const flipHBtn = document.getElementById('flipHBtn');
+    const bgBlurBtn = document.getElementById('bgBlurBtn');
+    const bgBlackBtn = document.getElementById('bgBlackBtn');
+    const resetFrameBtn = document.getElementById('resetFrameBtn');
+    const frameOutputSummary = document.getElementById('frameOutputSummary');
+    const frameResBadge = document.getElementById('frameResBadge');
+
+    const vFrame = {
+      naturalW: 1280,
+      naturalH: 720,
+      aspect: 'original', // 'original' | '9:16' | '16:9' | '4:5' | '1:1'
+      fit: 'cover',       // 'cover' | 'contain'
+      bg: 'blur',         // 'blur' | 'black'
+      zoom: 1,            // 0.5 .. 2.5
+      panX: 0,            // -100 .. 100
+      panY: 0,            // -100 .. 100
+      rotation: 0,        // 0 | 90 | 180 | 270
+      flipH: false
+    };
+
+    function isVideoTransformDefault() {
+      return (
+        vFrame.aspect === 'original' &&
+        Math.abs(vFrame.zoom - 1) < 0.005 &&
+        Math.abs(vFrame.panX) < 0.5 &&
+        Math.abs(vFrame.panY) < 0.5 &&
+        vFrame.rotation === 0 &&
+        !vFrame.flipH
+      );
+    }
+
+    function evenInt(n) {
+      return Math.max(2, Math.round(n / 2) * 2);
+    }
+
+    function computeVideoTransformSpec() {
+      const rot90 = vFrame.rotation === 90 || vFrame.rotation === 270;
+      const rotW = Math.max(2, rot90 ? vFrame.naturalH : vFrame.naturalW);
+      const rotH = Math.max(2, rot90 ? vFrame.naturalW : vFrame.naturalH);
+
+      let outW, outH;
+      if (vFrame.aspect === '9:16') {
+        outW = 720; outH = 1280;
+      } else if (vFrame.aspect === '16:9') {
+        outW = 1280; outH = 720;
+      } else if (vFrame.aspect === '4:5') {
+        outW = 864; outH = 1080;
+      } else if (vFrame.aspect === '1:1') {
+        outW = 720; outH = 720;
+      } else {
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(rotW, rotH));
+        outW = evenInt(rotW * scale);
+        outH = evenInt(rotH * scale);
+      }
+
+      const baseScale = vFrame.fit === 'contain'
+        ? Math.min(outW / rotW, outH / rotH)
+        : Math.max(outW / rotW, outH / rotH);
+      const effScale = baseScale * vFrame.zoom;
+      const fgW = evenInt(rotW * effScale);
+      const fgH = evenInt(rotH * effScale);
+
+      const overlayX = Math.round((outW - fgW) / 2 + (vFrame.panX / 100) * (outW * 0.5));
+      const overlayY = Math.round((outH - fgH) / 2 + (vFrame.panY / 100) * (outH * 0.5));
+
+      return { rotW, rotH, outW, outH, fgW, fgH, overlayX, overlayY };
+    }
+
+    function updateStagePreview() {
+      const spec = computeVideoTransformSpec();
+      const shellW = Math.max(220, (videoStage.parentElement ? videoStage.parentElement.clientWidth - 20 : 340));
+      const maxStageH = window.innerWidth >= 640 ? 410 : 340;
+      const aspectRatio = spec.outW / spec.outH;
+
+      let stageW = shellW;
+      let stageH = stageW / aspectRatio;
+      if (stageH > maxStageH) {
+        stageH = maxStageH;
+        stageW = stageH * aspectRatio;
+      }
+      stageW = Math.round(stageW);
+      stageH = Math.round(stageH);
+
+      videoStage.style.width = stageW + 'px';
+      videoStage.style.height = stageH + 'px';
+      videoStage.classList.toggle('bg-blur', vFrame.bg === 'blur');
+
+      // Map FFmpeg canvas geometry 1:1 into CSS preview box
+      const sx = stageW / spec.outW;
+      const sy = stageH / spec.outH;
+      const dispW = spec.fgW * sx;
+      const dispH = spec.fgH * sy;
+      const dispX = spec.overlayX * sx;
+      const dispY = spec.overlayY * sy;
+
+      const rot90 = vFrame.rotation === 90 || vFrame.rotation === 270;
+      const preW = rot90 ? dispH : dispW;
+      const preH = rot90 ? dispW : dispH;
+      const cx = dispX + dispW / 2;
+      const cy = dispY + dispH / 2;
+
+      inputVideoPreview.style.width = preW.toFixed(1) + 'px';
+      inputVideoPreview.style.height = preH.toFixed(1) + 'px';
+      inputVideoPreview.style.left = (cx - preW / 2).toFixed(1) + 'px';
+      inputVideoPreview.style.top = (cy - preH / 2).toFixed(1) + 'px';
+      const transforms = [];
+      if (vFrame.flipH) transforms.push('scaleX(-1)');
+      if (vFrame.rotation) transforms.push(`rotate(${vFrame.rotation}deg)`);
+      const tfStr = transforms.join(' ') || 'none';
+      inputVideoPreview.style.transform = tfStr;
+      if (bgBlurVideo) bgBlurVideo.style.transform = tfStr;
+
+      // Sync labels & buttons
+      zoomSlider.value = String(Math.round(vFrame.zoom * 100));
+      panXSlider.value = String(Math.round(vFrame.panX));
+      panYSlider.value = String(Math.round(vFrame.panY));
+      zoomValLabel.textContent = Math.round(vFrame.zoom * 100) + '%';
+      panXValLabel.textContent = (vFrame.panX > 0 ? '+' : '') + Math.round(vFrame.panX) + '%';
+      panYValLabel.textContent = (vFrame.panY > 0 ? '+' : '') + Math.round(vFrame.panY) + '%';
+
+      fitCoverBtn.classList.toggle('active', vFrame.fit === 'cover');
+      fitContainBtn.classList.toggle('active', vFrame.fit === 'contain');
+      bgBlurBtn.classList.toggle('active', vFrame.bg === 'blur');
+      bgBlackBtn.classList.toggle('active', vFrame.bg === 'black');
+      flipHBtn.classList.toggle('active', vFrame.flipH);
+      rotateBtn.textContent = vFrame.rotation ? `↻ ${vFrame.rotation}°` : '↻ סובב 90°';
+
+      document.querySelectorAll('#aspectGrid .aspect-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.aspect === vFrame.aspect);
+      });
+
+      if (isVideoTransformDefault()) {
+        frameOutputSummary.textContent = 'יצוא מהיר באיכות מקור (ללא שינוי מסגרת)';
+        frameResBadge.textContent = `${vFrame.naturalW}×${vFrame.naturalH}`;
+      } else {
+        const modeTxt = vFrame.aspect === '9:16' ? 'לאורך 9:16' : vFrame.aspect === '16:9' ? 'לרוחב 16:9' : vFrame.aspect === '4:5' ? '4:5' : vFrame.aspect === '1:1' ? 'ריבוע 1:1' : 'מסגרת מותאמת';
+        frameOutputSummary.textContent = `ייצא עם המסגרת שלך (${modeTxt} • זום ${Math.round(vFrame.zoom * 100)}%)`;
+        frameResBadge.textContent = `${spec.outW}×${spec.outH}`;
+      }
+    }
+
+    function resetVideoFrame() {
+      vFrame.aspect = 'original';
+      vFrame.fit = 'cover';
+      vFrame.bg = 'blur';
+      vFrame.zoom = 1;
+      vFrame.panX = 0;
+      vFrame.panY = 0;
+      vFrame.rotation = 0;
+      vFrame.flipH = false;
+      updateStagePreview();
+    }
+
+    // Wire framing buttons & sliders
+    document.querySelectorAll('#aspectGrid .aspect-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        vFrame.aspect = btn.dataset.aspect;
+        updateStagePreview();
+      });
+    });
+    fitCoverBtn.addEventListener('click', () => { vFrame.fit = 'cover'; updateStagePreview(); });
+    fitContainBtn.addEventListener('click', () => { vFrame.fit = 'contain'; updateStagePreview(); });
+    bgBlurBtn.addEventListener('click', () => { vFrame.bg = 'blur'; updateStagePreview(); });
+    bgBlackBtn.addEventListener('click', () => { vFrame.bg = 'black'; updateStagePreview(); });
+    rotateBtn.addEventListener('click', () => { vFrame.rotation = (vFrame.rotation + 90) % 360; updateStagePreview(); });
+    flipHBtn.addEventListener('click', () => { vFrame.flipH = !vFrame.flipH; updateStagePreview(); });
+    resetFrameBtn.addEventListener('click', resetVideoFrame);
+
+    zoomSlider.addEventListener('input', () => { vFrame.zoom = Math.max(0.5, Math.min(2.5, Number(zoomSlider.value) / 100)); updateStagePreview(); });
+    panXSlider.addEventListener('input', () => { vFrame.panX = Math.max(-100, Math.min(100, Number(panXSlider.value))); updateStagePreview(); });
+    panYSlider.addEventListener('input', () => { vFrame.panY = Math.max(-100, Math.min(100, Number(panYSlider.value))); updateStagePreview(); });
+
+    document.querySelectorAll('[data-nudge]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dir = btn.dataset.nudge;
+        if (dir === 'up') vFrame.panY = Math.max(-100, vFrame.panY - 10);
+        else if (dir === 'down') vFrame.panY = Math.min(100, vFrame.panY + 10);
+        else if (dir === 'right') vFrame.panX = Math.min(100, vFrame.panX + 10);
+        else if (dir === 'left') vFrame.panX = Math.max(-100, vFrame.panX - 10);
+        else if (dir === 'center') { vFrame.panX = 0; vFrame.panY = 0; }
+        updateStagePreview();
+      });
+    });
+
+    // Direct Pointer Drag & 2-Finger Pinch Zoom right on the Video Stage!
+    const activePointers = new Map();
+    let dragStart = null;
+    let pinchStart = null;
+
+    videoStage.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { videoStage.setPointerCapture(e.pointerId); } catch (_) {}
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      videoStage.classList.add('is-dragging');
+      if (stageHintPill) stageHintPill.style.opacity = '0';
+
+      if (activePointers.size === 1) {
+        dragStart = { x: e.clientX, y: e.clientY, panX: vFrame.panX, panY: vFrame.panY };
+        pinchStart = null;
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        pinchStart = { dist: Math.max(10, dist), zoom: vFrame.zoom };
+        dragStart = null;
+      }
+    });
+
+    videoStage.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2 && pinchStart) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        vFrame.zoom = Math.max(0.5, Math.min(2.5, pinchStart.zoom * (dist / pinchStart.dist)));
+        updateStagePreview();
+      } else if (activePointers.size === 1 && dragStart) {
+        const rect = videoStage.getBoundingClientRect();
+        const dxPct = ((e.clientX - dragStart.x) / Math.max(1, rect.width * 0.5)) * 100;
+        const dyPct = ((e.clientY - dragStart.y) / Math.max(1, rect.height * 0.5)) * 100;
+        vFrame.panX = Math.max(-100, Math.min(100, dragStart.panX + dxPct));
+        vFrame.panY = Math.max(-100, Math.min(100, dragStart.panY + dyPct));
+        updateStagePreview();
+      }
+    });
+
+    const endStagePointer = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        videoStage.classList.remove('is-dragging');
+        dragStart = null;
+        pinchStart = null;
+      }
+    };
+    videoStage.addEventListener('pointerup', endStagePointer);
+    videoStage.addEventListener('pointercancel', endStagePointer);
+
+    // Trackpad / Mouse Wheel Zoom on PC & Mac
+    videoStage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
+      vFrame.zoom = Math.max(0.5, Math.min(2.5, vFrame.zoom + delta));
+      updateStagePreview();
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      if (videoPreviewWrap.classList.contains('active')) updateStagePreview();
+    }, { passive: true });
+
+    // Playback bar controls (keeps video stage free for touch dragging!)
+    pbPlayBtn.addEventListener('click', async () => {
+      if (inputVideoPreview.paused) {
+        try { await inputVideoPreview.play(); } catch (_) {}
+        try { bgBlurVideo.currentTime = inputVideoPreview.currentTime; await bgBlurVideo.play(); } catch (_) {}
+      } else {
+        inputVideoPreview.pause();
+        bgBlurVideo.pause();
+      }
+    });
+    pbMuteBtn.addEventListener('click', () => {
+      inputVideoPreview.muted = !inputVideoPreview.muted;
+      pbMuteBtn.textContent = inputVideoPreview.muted ? '🔇' : '🔊';
+    });
+    pbScrub.addEventListener('input', () => {
+      if (isFinite(inputVideoPreview.duration) && inputVideoPreview.duration > 0) {
+        const t = (Number(pbScrub.value) / 100) * inputVideoPreview.duration;
+        inputVideoPreview.currentTime = t;
+        bgBlurVideo.currentTime = t;
+      }
+    });
+    inputVideoPreview.addEventListener('play', () => { pbPlayBtn.textContent = '⏸️'; });
+    inputVideoPreview.addEventListener('pause', () => { pbPlayBtn.textContent = '▶️'; });
+    inputVideoPreview.addEventListener('timeupdate', () => {
+      const cur = inputVideoPreview.currentTime || 0;
+      const tot = isFinite(inputVideoPreview.duration) && inputVideoPreview.duration > 0 ? inputVideoPreview.duration : videoDurationSec;
+      pbScrub.value = tot > 0 ? String((cur / tot) * 100) : '0';
+      pbTime.textContent = `${fmtTime(cur)} / ${fmtTime(tot)}`;
+    });
+
     // Video picker
+    let inputPreviewUrl = null;
     videoInput.addEventListener('change', () => {
       const f = videoInput.files && videoInput.files[0];
       if (!f) return;
       selectedVideoFile = f;
       uploadLabel.textContent = '✅ נבחר: ' + f.name;
       videoNameMeta.textContent = f.name + ' (' + (f.size / (1024 * 1024)).toFixed(1) + ' MB)';
-      inputVideoPreview.src = URL.createObjectURL(f);
+      if (inputPreviewUrl) { try { URL.revokeObjectURL(inputPreviewUrl); } catch (_) {} }
+      inputPreviewUrl = URL.createObjectURL(f);
+      inputVideoPreview.src = inputPreviewUrl;
+      bgBlurVideo.src = inputPreviewUrl;
       videoPreviewWrap.classList.add('active');
       renderBtn.disabled = false;
       resultCard.classList.remove('active');
       errBox.style.display = 'none';
+      resetVideoFrame();
 
       inputVideoPreview.onloadedmetadata = () => {
+        if (inputVideoPreview.videoWidth && inputVideoPreview.videoHeight) {
+          vFrame.naturalW = inputVideoPreview.videoWidth;
+          vFrame.naturalH = inputVideoPreview.videoHeight;
+        }
         if (isFinite(inputVideoPreview.duration) && inputVideoPreview.duration > 0) {
           videoDurationSec = inputVideoPreview.duration;
           videoDurMeta.textContent = 'אורך: ' + fmtTime(videoDurationSec);
+          pbTime.textContent = `00:00 / ${fmtTime(videoDurationSec)}`;
         }
+        updateStagePreview();
       };
     });
 
@@ -1297,14 +1926,37 @@
           ? `${preChain}${musicSourceLabel}${musicTail}`
           : `${musicSourceLabel}${musicTail}`;
 
+        const needsVideoEncode = !isVideoTransformDefault();
+        let videoFilterPrefix = '';
+        if (needsVideoEncode) {
+          const spec = computeVideoTransformSpec();
+          const preSteps = [];
+          if (vFrame.rotation === 90) preSteps.push('transpose=1');
+          else if (vFrame.rotation === 180) preSteps.push('transpose=1,transpose=1');
+          else if (vFrame.rotation === 270) preSteps.push('transpose=2');
+          if (vFrame.flipH) preSteps.push('hflip');
+          preSteps.push('setsar=1');
+
+          const blurR = Math.max(2, Math.min(14, Math.floor(Math.min(spec.outW, spec.outH) / 8)));
+          const bgChain = vFrame.bg === 'blur'
+            ? `[vbg_in]scale=${spec.outW}:${spec.outH}:force_original_aspect_ratio=increase,crop=${spec.outW}:${spec.outH},boxblur=${blurR}:2[vbg]`
+            : `[vbg_in]scale=${spec.outW}:${spec.outH},drawbox=x=0:y=0:w=iw:h=ih:color=black@1:t=fill[vbg]`;
+
+          videoFilterPrefix =
+            `[0:v:0]${preSteps.join(',')},split=2[vbg_in][vfg_in];` +
+            `${bgChain};` +
+            `[vfg_in]scale=${spec.fgW}:${spec.fgH}[vfg];` +
+            `[vbg][vfg]overlay=x=${spec.overlayX}:y=${spec.overlayY}:shortest=1,format=yuv420p[vout];`;
+        }
+
         let filterComplex = '';
         if (audioMode === 'mix' && hasOrigAudio) {
           filterComplex =
-            `${fullMusicChain}[ma];` +
+            `${videoFilterPrefix}${fullMusicChain}[ma];` +
             `[0:a:0]aformat=sample_rates=44100:channel_layouts=stereo,atrim=0:${finalVideoDur.toFixed(2)},asetpts=PTS-STARTPTS,volume=${oVol}[oa];` +
             `[oa][ma]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]`;
         } else {
-          filterComplex = `${fullMusicChain}[aout]`;
+          filterComplex = `${videoFilterPrefix}${fullMusicChain}[aout]`;
         }
 
         const args = ['-i', inName];
@@ -1315,14 +1967,26 @@
           args.push('-t', finalVideoDur.toFixed(2));
         }
 
-        args.push(
-          '-filter_complex', filterComplex,
-          '-map', '0:v:0',
-          '-map', '[aout]',
-          '-c:v', 'copy'
-        );
-        if (isHevc) {
-          args.push('-tag:v', 'hvc1');
+        if (needsVideoEncode) {
+          args.push(
+            '-filter_complex', filterComplex,
+            '-map', '[vout]',
+            '-map', '[aout]',
+            '-c:v', 'libx264',
+            '-preset', 'ultrafast',
+            '-crf', '23',
+            '-pix_fmt', 'yuv420p'
+          );
+        } else {
+          args.push(
+            '-filter_complex', filterComplex,
+            '-map', '0:v:0',
+            '-map', '[aout]',
+            '-c:v', 'copy'
+          );
+          if (isHevc) {
+            args.push('-tag:v', 'hvc1');
+          }
         }
         args.push(
           '-c:a', 'aac',
@@ -1331,7 +1995,7 @@
           'output.mp4'
         );
 
-        setProgress('משלב את השיר בסרטון...', 40);
+        setProgress(needsVideoEncode ? 'מעבד מסגרת וידאו ומשלב שיר...' : 'משלב את השיר בסרטון...', 40);
         const exitCode = await ffmpeg.exec(args);
         if (exitCode !== 0) {
           throw new Error('שגיאה בעיבוד הסרטון (קוד ' + exitCode + ')');
