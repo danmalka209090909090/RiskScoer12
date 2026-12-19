@@ -1251,7 +1251,7 @@ function renderH2HPanel(member) {
           const otherMember = member.uid === ch.challengerUid ? opponent : challenger;
           const availOppPicks = ['1', 'X', '2'].filter(p => p !== ch.challengerPick);
           const hist = Array.isArray(ch.negotiationHistory) ? ch.negotiationHistory : [];
-          const match365Url = typeof get365ScoresMatchUrl === 'function' ? get365ScoresMatchUrl(match) : 'https://www.365scores.com/he/football';
+         const match365Url = typeof window.build365ScoresMatchUrl === 'function' ? window.build365ScoresMatchUrl(match) : (typeof get365ScoresMatchUrl === 'function' ? get365ScoresMatchUrl(match) : 'https://www.365scores.com/he/football');
 
           return `
             <div class="rounded-xl bg-[#10161E] border ${isMyTurn ? 'border-amber-400/60' : 'border-[#242E3D]'} p-3.5 space-y-2.5">
