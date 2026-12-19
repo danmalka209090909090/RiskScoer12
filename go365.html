@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>פותח את 365Scores…</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0F212E; color: #E4E4E7; font-family: -apple-system, system-ui, sans-serif; }
+    .wrap { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; box-sizing: border-box; }
+    .spin { width: 34px; height: 34px; border: 3px solid #2F4553; border-top-color: #00E701; border-radius: 50%; animation: s 0.8s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    a { color: #00E701; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="spin"></div>
+    <div>פותח את המשחק ב-365Scores…</div>
+    <a id="manual" href="https://www.365scores.com/he/football" style="display:none">לחץ כאן אם הדף לא נפתח</a>
+  </div>
+  <script>
+    // Same-origin redirect page: the opener opens THIS page synchronously (allowed on iOS),
+    // and this page navigates itself to 365Scores. Avoids the iOS "about:blank" white screen
+    // that happens when the opener tries to set location on a popup it can't control.
+    (function () {
+      var DEFAULT_URL = 'https://www.365scores.com/he/football';
+      var params = new URLSearchParams(location.search);
+      var direct = params.get('u') || '';
+      var gid = (params.get('gid') || '').replace(/[^0-9]/g, '');
+      var fallback = params.get('fb') || DEFAULT_URL;
+      var manual = document.getElementById('manual');
+
+      function safe(url) {
+        return /^https:\/\/(www\.)?365scores\.com\//i.test(url || '') ? url : DEFAULT_URL;
+      }
+      function go(url) {
+        url = safe(url);
+        manual.href = url;
+        setTimeout(function () { manual.style.display = 'inline'; }, 2500);
+        location.replace(url);
+      }
+      function slug(s) {
+        return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      }
+      function buildExact(g) {
+        var cid = Number(g.competitionId);
+        var h = g.homeCompetitor || {}, a = g.awayCompetitor || {};
+        var compSlug = slug(params.get('cs') || '') || slug(g.competitionDisplayName || '') || 'football';
+        var hs = String(h.nameForURL || '').trim(), as = String(a.nameForURL || '').trim();
+        if (!h.id || !a.id || !cid || !hs || !as) return '';
+        var slugs = [hs, as].sort(function (x, y) { return x.localeCompare(y, 'en'); });
+        var ids = [Number(h.id), Number(a.id)].sort(function (x, y) { return x - y; });
+        return 'https://www.365scores.com/he/football/match/' + compSlug + '-' + cid + '/' +
+          slugs[0] + '-' + slugs[1] + '-' + ids[0] + '-' + ids[1] + '-' + cid + '#id=' + g.id;
+      }
+
+      if (direct) { go(direct); return; }
+      if (!gid) { go(fallback); return; }
+
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; go(fallback); } }, 6000);
+      fetch('https://webws.365scores.com/web/game/?appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&gameId=' + encodeURIComponent(gid))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (done) return;
+          done = true; clearTimeout(timer);
+          var exact = data && data.game ? buildExact(data.game) : '';
+          go(exact || fallback);
+        })
+        .catch(function () {
+          if (done) return;
+          done = true; clearTimeout(timer);
+          go(fallback);
+        });
+    })();
+  </script>
+</body>
+</html>

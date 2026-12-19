@@ -891,7 +891,7 @@ function renderHeader(member) {
   const unreadInbox = typeof getUnreadInboxCount === 'function' ? getUnreadInboxCount(member.uid) : 0;
 
   return `
-    <header class="app-header sticky top-0 z-40 bg-[#1A2C38]/95 border-b border-[#2F4553] shadow-lg">
+    <header class="app-header sticky top-0 z-40 bg-[#1A2C38] border-b border-[#2F4553] shadow-lg">
       <div class="max-w-7xl mx-auto px-2.5 sm:px-5 min-h-[3.5rem] py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
         <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
           <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="xl:hidden relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 flex items-center justify-center text-base sm:text-lg text-white shrink-0 transition">

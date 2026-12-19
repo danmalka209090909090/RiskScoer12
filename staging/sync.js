@@ -228,46 +228,22 @@ function open365ScoresMatch(matchId, event) {
   if (!match) return true;
   const cachedExact = getExact365MatchUrlIfCached(match);
   const isMobileUA = /iPhone|iPad|iPod|Android/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
-  // Mobile: a direct tap triggers the 365Scores app universal link, which opens the app home instead of the match.
-  // Navigate programmatically (opens the exact match page in the browser) to avoid that.
-  if (cachedExact && isMobileUA) {
-    if (event && typeof event.preventDefault === 'function') event.preventDefault();
-    let w = null;
-    try { w = window.open('about:blank', '_blank'); } catch (e) {}
-    if (w && !w.closed) { try { w.location.replace(cachedExact); return false; } catch (e) {} }
-    window.location.href = cachedExact;
-    return false;
-  }
-  if (cachedExact) return true;
+  // Desktop with an exact cached link: let the <a target="_blank"> open it natively.
+  if (cachedExact && !isMobileUA) return true;
   const gid = String(match.game365Id || (String(match.espnEventId || '').startsWith('365_') ? String(match.espnEventId).slice(4) : '') || '').trim();
-  if (!gid) return true;
+  if (!cachedExact && !gid) return true;
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
-  const fallbackLeagueUrl = get365ScoresMatchUrl(match);
-  // Open same-origin about:blank synchronously so iOS Safari allows setting location after fetch without cross-origin blocking
+  // Open a same-origin redirect page synchronously (inside the tap gesture). That page navigates
+  // itself to 365Scores. Previously we opened about:blank and tried to set its location from here,
+  // which fails on iOS (PWA/Safari) and left the user on a white "about:blank" screen.
+  const comp = LEAGUE_365_COMP_MAP[match.league || 'ipl'] || { cid: 42, slug: 'premier-league' };
+  const qs = cachedExact
+    ? `u=${encodeURIComponent(cachedExact)}`
+    : `gid=${encodeURIComponent(gid)}&cs=${encodeURIComponent(comp.slug || '')}&fb=${encodeURIComponent(get365ScoresMatchUrl(match))}`;
+  const redirectUrl = `go365.html?${qs}`;
   let win = null;
-  try { win = window.open('about:blank', '_blank'); } catch (e) {}
-  fetch(`https://webws.365scores.com/web/game/?appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&gameId=${encodeURIComponent(gid)}`)
-    .then(r => r.ok ? r.json() : null)
-    .then(data => {
-      const g = data && data.game;
-      const exact = g ? build365ScoresUrlFromGame(g) : '';
-      const finalUrl = isExact365MatchUrl(exact) ? exact : fallbackLeagueUrl;
-      if (isExact365MatchUrl(exact)) {
-        GAME_365_URL_CACHE[gid] = exact;
-        match.url365 = exact;
-        save365UrlCacheToStorage();
-      }
-      if (win && !win.closed) {
-        try { win.location.replace(finalUrl); return; } catch (e) {}
-      }
-      window.location.href = finalUrl;
-    })
-    .catch(() => {
-      if (win && !win.closed) {
-        try { win.location.replace(fallbackLeagueUrl); return; } catch (e) {}
-      }
-      window.location.href = fallbackLeagueUrl;
-    });
+  try { win = window.open(redirectUrl, '_blank'); } catch (e) {}
+  if (!win) window.location.href = redirectUrl;
   return false;
 }
 

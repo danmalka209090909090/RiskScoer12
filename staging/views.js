@@ -2,7 +2,7 @@
 function renderStagingBanner() {
   if (typeof IS_STAGING_ENV === 'undefined' || !IS_STAGING_ENV) return '';
   return `
-    <div class="bg-gradient-to-l from-amber-500/20 via-purple-600/25 to-amber-500/20 border-b border-amber-400/40 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-amber-100">
+    <div class="bg-[#2A2418] border-b border-amber-400/40 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-amber-100">
       <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="px-2 py-0.5 rounded-md bg-amber-400 text-[#0F212E] font-black text-[10px] tracking-wide shrink-0">STAGING</span>
@@ -912,7 +912,7 @@ function renderHeader(member) {
   const unreadInbox = typeof getUnreadInboxCount === 'function' ? getUnreadInboxCount(member.uid) : 0;
 
   return `
-    <header class="app-header sticky top-0 z-40 bg-[#1A2C38]/95 border-b border-[#2F4553] shadow-lg">
+    <header class="app-header sticky top-0 z-40 bg-[#1A2C38] border-b border-[#2F4553] shadow-lg">
       ${renderStagingBanner()}
       <div class="max-w-7xl mx-auto px-2.5 sm:px-5 min-h-[3.5rem] py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
         <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">

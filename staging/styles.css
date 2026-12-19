@@ -90,8 +90,9 @@ p, span, div, td, th, label, button, input, select, textarea, a {
 /* Sticky App Header with iOS Notch / Standalone Safe Area */
 .app-header {
   padding-top: var(--safe-top);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background-color: #1A2C38 !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Modal Backdrop & Cross-Platform Sheet/Dialog */
