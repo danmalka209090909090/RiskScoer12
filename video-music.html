@@ -1243,12 +1243,16 @@
   </div>
 
   <script type="module">
-    const CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
-    const FFMPEG_ESM = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
-    const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js';
+    const FFMPEG_ESM = new URL('./vendor/ffmpeg/index.js', window.location.href).href;
+    const UTIL_ESM = new URL('./vendor/util/index.js', window.location.href).href;
+    const CORE_JS_LOCAL = new URL('./vendor/ffmpeg/ffmpeg-core.js', window.location.href).href;
+    const CORE_WASM_URLS = [
+      'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
+      'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm'
+    ];
     const RNNOISE_URLS = [
-      'https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js',
-      'https://unpkg.com/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js'
+      new URL('./vendor/rnnoise.js', window.location.href).href,
+      'https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js'
     ];
 
     // Built-in real studio-recorded songs (105s real instruments)
@@ -2084,17 +2088,23 @@
         }
       });
 
-      const FFMPEG_BASE = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm';
-      const rawWorkerCode = await (await fetch(`${FFMPEG_BASE}/worker.js`)).text();
-      const fixedWorkerCode = rawWorkerCode
-        .replace('"./const.js"', `"${FFMPEG_BASE}/const.js"`)
-        .replace('"./errors.js"', `"${FFMPEG_BASE}/errors.js"`);
-      const workerURL = URL.createObjectURL(new Blob([fixedWorkerCode], { type: 'text/javascript' }));
+      let wasmURL = null;
+      let lastWasmErr = null;
+      for (const u of CORE_WASM_URLS) {
+        try {
+          wasmURL = await toBlobURL(u, 'application/wasm');
+          break;
+        } catch (e) {
+          lastWasmErr = e;
+        }
+      }
+      if (!wasmURL) {
+        throw new Error('לא הצלחנו להוריד את מנוע הווידאו (WASM): ' + (lastWasmErr ? lastWasmErr.message : 'שגיאת רשת'));
+      }
 
       await ffmpeg.load({
-        classWorkerURL: workerURL,
-        coreURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, 'text/javascript'),
-        wasmURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm')
+        coreURL: CORE_JS_LOCAL,
+        wasmURL
       });
       ffmpegInstance = ffmpeg;
       return ffmpeg;
