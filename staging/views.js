@@ -676,9 +676,18 @@ function renderSidebarDrawer(member, navItems) {
           `).join('')}
         </nav>
 
-        <div class="p-3 border-t border-[#242E3D] grid grid-cols-2 gap-2 shrink-0">
-          <button type="button" onclick="window.__closeSidebar();window.__openLeagueModal()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-semibold text-[#E4E4E7] hover:border-[#10B981]/50">🏆 החלף ליגה</button>
-          <button type="button" onclick="window.__closeSidebar();window.__logout()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-bold text-muted hover:text-ink">🚪 התנתק</button>
+        <div class="p-3 border-t border-[#242E3D] space-y-2 shrink-0">
+          ${isSuperAdmin() ? `
+            <a href="../" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25 hover:text-white transition flex items-center justify-center gap-1.5">
+              <span>🟢</span>
+              <span>חזור לאתר הרגיל</span>
+              <span>↗</span>
+            </a>
+          ` : ''}
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="window.__closeSidebar();window.__openLeagueModal()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-semibold text-[#E4E4E7] hover:border-[#10B981]/50">🏆 החלף ליגה</button>
+            <button type="button" onclick="window.__closeSidebar();window.__logout()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] text-xs font-bold text-muted hover:text-ink">🚪 התנתק</button>
+          </div>
         </div>
       </aside>
     </div>
@@ -937,6 +946,9 @@ function renderHeader(member) {
             <button type="button" onclick="window.__openBailout()" class="min-h-[36px] px-2 py-1.5 rounded-xl gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
           ` : ''}
           <button type="button" onclick="window.__openLeagueModal()" title="החלף ליגה" class="hidden sm:inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-white hover:border-[#FFDF1B]/60 transition">🏆 ליגה</button>
+          ${isSuperAdmin() ? `
+            <a href="../" title="חזור לאתר הרגיל (גלוי רק לך)" class="hidden sm:inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25 hover:text-white transition whitespace-nowrap">🟢 אתר רגיל</a>
+          ` : ''}
           <button id="inbox-header-btn" type="button" onclick="window.__toggleInbox()" title="תיבת הודעות והתראות" aria-label="תיבת הודעות" class="relative min-w-[36px] sm:min-w-[40px] h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-[#0F212E] border ${unreadInbox > 0 ? 'border-[#00E701]/70 inbox-btn-has-unread' : 'border-[#2F4553]'} flex items-center justify-center gap-1.5 text-sm hover:border-[#00E701]/70 transition">
             <span class="relative inline-flex items-center justify-center">
               <span class="text-base leading-none">📬</span>
