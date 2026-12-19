@@ -77,6 +77,8 @@ let state = loadLocalState();
 let ui = {
   tab: 'dashboard', // 'dashboard' | 'standings' | 'league' | 'chat' | 'live' | 'profile' | 'admin'
   matchFilter: 'all', // 'all' | 'open' | 'bet' | 'finished'
+  showFinishedMatches: false,
+  showLiveFinished: false,
   selectedRound: 15,
   selectedLeumitRound: 17,
   selectedDayFilter: 'today',
@@ -96,6 +98,8 @@ let ui = {
   portfolioSubTab: 'open', // 'open' | 'history' | 'ledger'
   portfolioSearch: '',
   portfolioHideBal: false,
+  portfolioChartIdx: null,
+  portfolioCalcOpen: false,
   expandedIntel: {},
   selectedBetMatchId: null,
   h2hMatchId: null,

@@ -48,6 +48,131 @@ function setWorkerUrl(url) {
   return clean === 'OFF' ? '' : clean;
 }
 
+const LEAGUE_365_COMP_MAP = {
+  ipl: { cid: 42, slug: 'premier-league' },
+  leumit: { cid: 43, slug: 'national-league' },
+  il_cup: { cid: 49, slug: 'state-cup' },
+  ucl: { cid: 572, slug: 'champions-league' },
+  uel: { cid: 573, slug: 'europa-league' },
+  epl: { cid: 7, slug: 'premier-league' },
+  laliga: { cid: 11, slug: 'laliga' },
+  cdr: { cid: 13, slug: 'copa-del-rey' },
+  efl_cup: { cid: 9, slug: 'efl-cup' },
+  fa_cup: { cid: 8, slug: 'fa-cup' }
+};
+const GAME_365_URL_CACHE = {};
+let last365HydrateTs = 0;
+let hydrate365InFlight = false;
+
+function build365ScoresUrlFromGame(gameObj, compSlugById = {}) {
+  if (!gameObj || !gameObj.id) return '';
+  const cid = Number(gameObj.competitionId || 0);
+  const hc = gameObj.homeCompetitor || {};
+  const ac = gameObj.awayCompetitor || {};
+  const compSlug = compSlugById[cid]
+    || (Object.values(LEAGUE_365_COMP_MAP).find(x => x.cid === cid) || {}).slug
+    || 'football';
+  const hId = Number(hc.id || 0);
+  const aId = Number(ac.id || 0);
+  const hSlug = String(hc.nameForURL || '').trim();
+  const aSlug = String(ac.nameForURL || '').trim();
+  if (cid && hId && aId && hSlug && aSlug) {
+    const [t1, t2] = hId <= aId
+      ? [{ id: hId, slug: hSlug }, { id: aId, slug: aSlug }]
+      : [{ id: aId, slug: aSlug }, { id: hId, slug: hSlug }];
+    return `https://www.365scores.com/he/football/match/${compSlug}-${cid}/${t1.slug}-${t2.slug}-${t1.id}-${t2.id}-${cid}#id=${gameObj.id}`;
+  }
+  if (cid) {
+    return `https://www.365scores.com/he/football/league/${compSlug}-${cid}#id=${gameObj.id}`;
+  }
+  return `https://www.365scores.com/he/football`;
+}
+
+function get365ScoresMatchUrl(match) {
+  if (!match) return 'https://www.365scores.com/he/football';
+  const gid = String(match.game365Id || (String(match.espnEventId || '').startsWith('365_') ? String(match.espnEventId).slice(4) : '') || '').trim();
+  if (gid && GAME_365_URL_CACHE[gid]) return GAME_365_URL_CACHE[gid];
+  if (match.url365) return match.url365;
+  const comp = LEAGUE_365_COMP_MAP[match.league || 'ipl'] || { cid: 42, slug: 'premier-league' };
+  if (gid) {
+    return `https://www.365scores.com/he/football/match/${comp.slug}-${comp.cid}/match-1-2-${comp.cid}#id=${gid}`;
+  }
+  return `https://www.365scores.com/he/football/league/${comp.slug}-${comp.cid}`;
+}
+
+async function hydrate365ScoresMatchLinks(force = false) {
+  const now = Date.now();
+  if (hydrate365InFlight || (!force && now - last365HydrateTs < 10 * 60 * 1000)) return;
+  hydrate365InFlight = true;
+  try {
+    const cids = Object.values(LEAGUE_365_COMP_MAP).map(x => x.cid).join(',');
+    const common = 'appTypeId=5&langId=2&timezoneName=Asia/Jerusalem';
+    const [curRes, fixRes] = await Promise.allSettled([
+      fetch(`https://webws.365scores.com/web/games/current/?${common}&competitions=${cids}`).then(r => r.ok ? r.json() : null),
+      fetch(`https://webws.365scores.com/web/games/fixtures/?${common}&competitions=${cids}`).then(r => r.ok ? r.json() : null)
+    ]);
+    let updated = 0;
+    [curRes, fixRes].forEach(res => {
+      if (res.status !== 'fulfilled' || !res.value) return;
+      const compsById = {};
+      (res.value.competitions || []).forEach(c => {
+        if (c && c.id && c.nameForURL) compsById[Number(c.id)] = c.nameForURL;
+      });
+      (res.value.games || []).forEach(g => {
+        if (!g || !g.id) return;
+        const url = build365ScoresUrlFromGame(g, compsById);
+        if (url && !GAME_365_URL_CACHE[String(g.id)]) {
+          GAME_365_URL_CACHE[String(g.id)] = url;
+          updated++;
+        }
+      });
+    });
+    last365HydrateTs = Date.now();
+    if (updated > 0 && typeof state !== 'undefined' && Array.isArray(state.matches)) {
+      let touched = false;
+      state.matches.forEach(m => {
+        const gid = String(m.game365Id || (String(m.espnEventId || '').startsWith('365_') ? String(m.espnEventId).slice(4) : '') || '').trim();
+        if (gid && GAME_365_URL_CACHE[gid] && m.url365 !== GAME_365_URL_CACHE[gid]) {
+          m.url365 = GAME_365_URL_CACHE[gid];
+          touched = true;
+        }
+      });
+      if (touched && typeof render === 'function') render();
+    }
+  } catch (e) {} finally {
+    hydrate365InFlight = false;
+  }
+}
+
+function open365ScoresMatch(matchId, event) {
+  const match = (typeof state !== 'undefined' && Array.isArray(state.matches))
+    ? state.matches.find(m => m.id === matchId)
+    : null;
+  if (!match) return true;
+  const gid = String(match.game365Id || (String(match.espnEventId || '').startsWith('365_') ? String(match.espnEventId).slice(4) : '') || '').trim();
+  const cachedExact = (gid && GAME_365_URL_CACHE[gid]) || (match.url365 && !match.url365.includes('/match-1-2-') ? match.url365 : '');
+  if (cachedExact || !gid) return true;
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  const fallbackUrl = get365ScoresMatchUrl(match);
+  const win = window.open(fallbackUrl, '_blank');
+  fetch(`https://webws.365scores.com/web/game/?appTypeId=5&langId=2&timezoneName=Asia/Jerusalem&gameId=${encodeURIComponent(gid)}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      const g = data && data.game;
+      if (!g) return;
+      const exact = build365ScoresUrlFromGame(g);
+      if (exact) {
+        GAME_365_URL_CACHE[gid] = exact;
+        match.url365 = exact;
+        if (win && !win.closed) {
+          try { win.location.href = exact; } catch (e) {}
+        }
+      }
+    })
+    .catch(() => {});
+  return false;
+}
+
 function normalizeWorkerMatch(raw) {
   if (!raw || !raw.league) return null;
   const home = mapApiFootballTeam({ name: raw.homeRaw, logo: raw.homeLogo });
@@ -59,12 +184,14 @@ function normalizeWorkerMatch(raw) {
   };
   const roundNum = Number(raw.round) || 1;
   const isApiFb = raw.source === 'apifootball';
+  const gid = raw.game365Id || (String(raw.espnEventId || '').startsWith('365_') ? String(raw.espnEventId).slice(4) : '');
   return {
     id: isApiFb ? `apifb_${raw.league}_${raw.apiFootballId}` : `espn_${raw.league}_${raw.espnEventId}`,
     espnEventId: raw.espnEventId || '',
     espnSlug: raw.espnSlug || '',
     apiFootballId: raw.apiFootballId || '',
-    game365Id: raw.game365Id || (String(raw.espnEventId || '').startsWith('365_') ? String(raw.espnEventId).slice(4) : ''),
+    game365Id: gid,
+    url365: (gid && GAME_365_URL_CACHE[String(gid)]) || raw.url365 || '',
     league: raw.league,
     round: roundNum,
     home,
@@ -178,6 +305,7 @@ async function syncFromMini365Worker(mode = 'live', manual = false) {
     checkLiveGoalAndBetNotifications(prevMap);
     autoSettleFinishedMatches();
     ensureFinishedMatchScorersSynced();
+    hydrate365ScoresMatchLinks(false);
 
     if (isAdminUser() && ui.cloudHydrated) {
       const changedMap = {};
@@ -775,6 +903,7 @@ function mergeAllMatches(cloudMatchesObj) {
         keyEvents: (Array.isArray(m.keyEvents) && m.keyEvents.length) ? m.keyEvents : (cm.keyEvents || []),
         scorerEventsVerified: Boolean(m.scorerEventsVerified || cm.scorerEventsVerified),
         game365Id: m.game365Id || cm.game365Id || '',
+        url365: m.url365 || cm.url365 || '',
         playerShots: (m.playerShots && Object.keys(m.playerShots).length) ? m.playerShots : (cm.playerShots || null),
         playerShotsVerified: Boolean(m.playerShotsVerified || cm.playerShotsVerified),
         settled: cm.settled,

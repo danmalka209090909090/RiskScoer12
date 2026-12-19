@@ -1,4 +1,11 @@
 // Views
+function isMatchFinishedOrEnded(m) {
+  if (!m) return true;
+  if (m.status === 'finished') return true;
+  if (typeof isMatchEndedPendingResult === 'function' && isMatchEndedPendingResult(m)) return true;
+  return false;
+}
+
 function renderAuthScreen() {
   const feat = state.matches.find(m => m.featured && m.round === 15) || state.matches[0];
   return `
@@ -876,16 +883,16 @@ function renderHeader(member) {
 
   return `
     <header class="app-header sticky top-0 z-40 bg-[#1A2C38]/95 border-b border-[#2F4553] shadow-lg">
-      <div class="max-w-7xl mx-auto px-3 sm:px-5 min-h-[3.75rem] py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="xl:hidden relative w-10 h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 flex items-center justify-center text-lg text-white shrink-0 transition">
+      <div class="max-w-7xl mx-auto px-2.5 sm:px-5 min-h-[3.5rem] py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <button type="button" onclick="window.__toggleSidebar()" aria-label="פתח תפריט" class="xl:hidden relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#0F212E] border border-[#2F4553] hover:border-[#00E701]/60 flex items-center justify-center text-base sm:text-lg text-white shrink-0 transition">
             <span>☰</span>
             ${totalAlerts > 0 ? `<span class="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#1A2C38]"></span>` : ''}
           </button>
-          <div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="window.__setTab('dashboard')">
-            ${renderBrandLogo('w-8 h-8 sm:w-9 sm:h-9 shrink-0')}
+          <div class="flex items-center gap-1.5 sm:gap-2 cursor-pointer shrink-0" onclick="window.__setTab('dashboard')">
+            ${renderBrandLogo('w-7 h-7 sm:w-9 sm:h-9 shrink-0')}
             <div class="min-w-0">
-              <div class="font-display font-black text-sm sm:text-lg leading-none tracking-tight text-white whitespace-nowrap">RISK<span class="text-[#00E701]">SCORE</span></div>
+              <div class="font-display font-black text-[13px] sm:text-lg leading-none tracking-tight text-white whitespace-nowrap">RISK<span class="text-[#00E701]">SCORE</span></div>
               <div class="text-[10px] font-bold text-[#94A8B8] flex items-center gap-1 mt-0.5">
                 <span class="w-1.5 h-1.5 rounded-full ${ui.syncMode === 'cloud' ? 'bg-[#00E701]' : 'bg-amber-400'}"></span>
                 <span class="hidden sm:inline">${ui.syncMode === 'cloud' ? 'ענן חי 24/7' : 'מצב מקומי'}</span>
@@ -899,16 +906,16 @@ function renderHeader(member) {
           </button>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button type="button" onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="stake-wallet cursor-pointer rounded-xl pl-1.5 pr-2.5 sm:pr-3 py-1.5 min-h-[38px] sm:min-h-[40px] flex items-center gap-1.5 sm:gap-2 hover:border-[#00E701]/60 transition">
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button type="button" onclick="window.__setTab('portfolio')" title="פתח את התיק שלי" class="stake-wallet cursor-pointer rounded-xl px-2 sm:pl-1.5 sm:pr-3 py-1.5 min-h-[36px] sm:min-h-[40px] flex items-center gap-1.5 sm:gap-2 hover:border-[#00E701]/60 transition">
             <span class="text-xs sm:text-sm font-black text-white tabular-nums whitespace-nowrap">${fmtMoney(member.balance)}</span>
-            <span class="px-1.5 sm:px-2 py-1 rounded-lg bg-[#00E701] text-[#071A12] text-[10px] sm:text-[11px] font-black leading-none">קופה</span>
+            <span class="hidden sm:inline-flex px-2 py-1 rounded-lg bg-[#00E701] text-[#071A12] text-[11px] font-black leading-none">קופה</span>
           </button>
           ${member.balance <= 0 ? `
-            <button type="button" onclick="window.__openBailout()" class="min-h-[38px] px-2.5 py-1.5 rounded-xl gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
+            <button type="button" onclick="window.__openBailout()" class="min-h-[36px] px-2 py-1.5 rounded-xl gold-btn text-[11px] sm:text-xs font-black whitespace-nowrap">טעינה</button>
           ` : ''}
           <button type="button" onclick="window.__openLeagueModal()" title="החלף ליגה" class="hidden sm:inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-xl bg-[#0F212E] border border-[#2F4553] text-xs font-bold text-white hover:border-[#FFDF1B]/60 transition">🏆 ליגה</button>
-          <button id="inbox-header-btn" type="button" onclick="window.__toggleInbox()" title="תיבת הודעות והתראות" aria-label="תיבת הודעות" class="relative min-w-[40px] h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#0F212E] border ${unreadInbox > 0 ? 'border-[#00E701]/70 inbox-btn-has-unread' : 'border-[#2F4553]'} flex items-center justify-center gap-1.5 text-sm hover:border-[#00E701]/70 transition">
+          <button id="inbox-header-btn" type="button" onclick="window.__toggleInbox()" title="תיבת הודעות והתראות" aria-label="תיבת הודעות" class="relative min-w-[36px] sm:min-w-[40px] h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-[#0F212E] border ${unreadInbox > 0 ? 'border-[#00E701]/70 inbox-btn-has-unread' : 'border-[#2F4553]'} flex items-center justify-center gap-1.5 text-sm hover:border-[#00E701]/70 transition">
             <span class="relative inline-flex items-center justify-center">
               <span class="text-base leading-none">📬</span>
               <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ${ui.notificationsOn ? 'bg-[#00E701]' : 'bg-amber-400'} ring-2 ring-[#0F212E]" title="${ui.notificationsOn ? 'התראות למסך נעול פעילות 24/7' : 'התראות למסך נעול כבויות'}"></span>
@@ -1168,10 +1175,17 @@ function renderLiveTab(member) {
 
       ${finishedMatches.length ? `
         <section class="space-y-3">
-          <h2 class="text-base font-semibold text-muted">הסתיימו לאחרונה</h2>
-          <div class="space-y-3">
-            ${finishedMatches.map(m => renderMatchCard(m, member)).join('')}
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="window.__toggleLiveFinished()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#1B2330] border border-[#242E3D] hover:border-amber-400/50 text-xs font-bold text-muted hover:text-ink transition inline-flex items-center gap-2">
+              <span>🏁 ${ui.showLiveFinished ? 'הסתר משחקים שהסתיימו' : `הצג משחקים שהסתיימו לאחרונה (${finishedMatches.length})`}</span>
+              <span>${ui.showLiveFinished ? '▲' : '▼'}</span>
+            </button>
           </div>
+          ${ui.showLiveFinished ? `
+            <div class="space-y-3">
+              ${finishedMatches.map(m => renderMatchCard(m, member)).join('')}
+            </div>
+          ` : ''}
         </section>
       ` : ''}
     </div>
@@ -1181,15 +1195,21 @@ function renderLiveTab(member) {
 
 function renderH2HPanel(member) {
   const list = (state.h2hChallenges || []).filter(c => c.challengerUid === member.uid || c.opponentUid === member.uid);
-  const activeList = list.filter(c => c.status === 'pending' || c.status === 'accepted');
-  const recentSettled = list.filter(c => c.status === 'settled').slice(0, 3);
-  const displayList = [...activeList, ...recentSettled];
+  const activeList = list.filter(c => {
+    if (c.status !== 'pending' && c.status !== 'accepted') return false;
+    const match = state.matches.find(m => m.id === c.matchId);
+    if (!match) return false;
+    if (isMatchFinishedOrEnded(match)) return false;
+    if (c.status === 'pending' && isMatchStarted(match)) return false;
+    return true;
+  });
+  const displayList = activeList;
   if (!displayList.length) {
     return `
       <section class="card-surface rounded-2xl p-4 border border-amber-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div class="text-sm sm:text-base font-semibold text-ink">⚔️ יריבויות ואתגרי ראש בראש (H2H)</div>
-          <div class="text-xs text-muted font-medium mt-0.5">עדיין אין לך אתגרים פתוחים. לחץ על <span class="text-amber-300 font-semibold">⚔️ אתגר</span> בכל משחק כדי לזרוק אתגר לחבר ולעשות מו״מ על הסכום — המנצח לוקח את כל הקופה!</div>
+          <div class="text-xs text-muted font-medium mt-0.5">אין כרגע אתגרים פתוחים. לחץ על <span class="text-amber-300 font-semibold">⚔️ אתגר</span> בכל משחק כדי להזמין חבר — אתגרים שהסתיימו מוסרים אוטומטית.</div>
         </div>
         <span class="px-3 py-1.5 rounded-xl bg-[#10161E] border border-amber-400/30 text-amber-300 text-xs font-semibold whitespace-nowrap self-start sm:self-center">0 אתגרים פעילים</span>
       </section>
@@ -1213,24 +1233,27 @@ function renderH2HPanel(member) {
           const challenger = state.members.find(m => m.uid === ch.challengerUid);
           const opponent = state.members.find(m => m.uid === ch.opponentUid);
           if (!match || !challenger || !opponent) return '';
-          const started = isMatchStarted(match) || match.status === 'finished';
+          const liveNow = isMatchLiveNow(match);
           const isMyTurn = ch.status === 'pending' && ch.lastProposerUid !== member.uid;
           const isOpp = member.uid === ch.opponentUid;
           const otherMember = member.uid === ch.challengerUid ? opponent : challenger;
           const availOppPicks = ['1', 'X', '2'].filter(p => p !== ch.challengerPick);
           const hist = Array.isArray(ch.negotiationHistory) ? ch.negotiationHistory : [];
-          const winner = ch.winnerUid && ch.winnerUid !== 'draw_refund' ? state.members.find(m => m.uid === ch.winnerUid) : null;
+          const match365Url = typeof get365ScoresMatchUrl === 'function' ? get365ScoresMatchUrl(match) : 'https://www.365scores.com/he/football';
 
           return `
             <div class="rounded-xl bg-[#10161E] border ${isMyTurn ? 'border-amber-400/60' : 'border-[#242E3D]'} p-3.5 space-y-2.5">
               <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="font-semibold text-ink truncate">${esc(match.home)} - ${esc(match.away)}</span>
+                <a href="${esc(match365Url)}" target="_blank" rel="noopener noreferrer" onclick="return window.__open365Match('${match.id}', event)" class="font-semibold text-ink hover:text-[#00E701] truncate transition inline-flex items-center gap-1" title="פתח משחק ב-365Scores">
+                  <span class="truncate">${esc(match.home)} - ${esc(match.away)}</span>
+                  <span class="text-[10px] text-sky-300 shrink-0">↗</span>
+                </a>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
                   ch.status === 'pending' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                  : ch.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                  : 'bg-slate-700/60 text-slate-300'
+                  : liveNow ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40 animate-pulse'
+                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
                 }">
-                  ${ch.status === 'pending' ? 'במו״מ' : ch.status === 'accepted' ? 'נעול • קופה ' + fmtMoney(ch.pot) : 'הסתיים'}
+                  ${ch.status === 'pending' ? 'במו״מ' : (liveNow ? `🔴 חי • קופה ${fmtMoney(ch.pot)}` : 'נעול • קופה ' + fmtMoney(ch.pot))}
                 </span>
               </div>
               <div class="flex items-center justify-between gap-1.5 text-xs bg-[#1B2330] rounded-lg px-2.5 py-2 border border-[#242E3D]">
@@ -1248,7 +1271,6 @@ function renderH2HPanel(member) {
                 </div>
               ` : ''}
               ${ch.status === 'pending' ? (
-                started ? `<div class="text-[11px] text-rose-300 font-bold">המשחק כבר התחיל — המו״מ פג תוקף</div>` :
                 isMyTurn ? `
                   <div class="space-y-2 pt-1 border-t border-[#242E3D]">
                     ${isOpp ? `
@@ -1272,11 +1294,7 @@ function renderH2HPanel(member) {
                     <button type="button" onclick="window.__declineH2H('${ch.id}')" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:text-rose-200 font-bold shrink-0">בטל הצעה</button>
                   </div>
                 `
-              ) : ch.status === 'settled' ? `
-                <div class="text-xs font-semibold ${ch.winnerUid === member.uid ? 'text-emerald-300' : ch.winnerUid === 'draw_refund' ? 'text-amber-300' : 'text-rose-300'}">
-                  ${ch.winnerUid === 'draw_refund' ? `🤝 אף אחד לא פגע — ${fmtMoney(ch.stake)} הוחזרו לכל צד` : `🏆 ${esc(winner ? winner.name : 'מנצח')} זכה ב-${fmtMoney(ch.pot)}!`}
-                </div>
-              ` : ''}
+              ) : ''}
             </div>
           `;
         }).join('')}
@@ -1351,17 +1369,30 @@ function renderDashboard(member) {
     return true;
   });
 
-  const todayCount = matchesByDay('today').length;
-  const tomorrowCount = matchesByDay('tomorrow').length;
-  const weekCount = matchesByDay('week').length;
-  const allDaysCount = roundMatches.length;
+  const visibleByDay = (mode) => {
+    const list = matchesByDay(mode);
+    return ui.showFinishedMatches ? list : list.filter(m => !isMatchFinishedOrEnded(m));
+  };
 
-  const dayMatches = matchesByDay(dayFilter);
-  const filtered = dayMatches;
+  const todayCount = visibleByDay('today').length;
+  const tomorrowCount = visibleByDay('tomorrow').length;
+  const weekCount = visibleByDay('week').length;
+  const allDaysCount = visibleByDay('all').length;
+
+  const rawDayMatches = matchesByDay(dayFilter);
+  const activeDayMatches = rawDayMatches.filter(m => !isMatchFinishedOrEnded(m));
+  const finishedDayMatches = rawDayMatches.filter(m => isMatchFinishedOrEnded(m));
+  const filtered = ui.showFinishedMatches ? [...activeDayMatches, ...finishedDayMatches] : activeDayMatches;
 
   const approvedCount = state.members.filter(m => m.status === 'approved').length;
-  const myRoundBets = state.bets.filter(b => b.uid === member.uid && dayMatches.some(m => m.id === b.matchId));
-  const featured = dayMatches.find(m => m.featured) || dayMatches[0] || roundMatches.find(m => m.featured) || roundMatches[0];
+  const myRoundBets = state.bets.filter(b => b.uid === member.uid && filtered.some(m => m.id === b.matchId));
+  const activeRoundMatches = roundMatches.filter(m => !isMatchFinishedOrEnded(m));
+  const featured = activeDayMatches.find(m => m.featured)
+    || activeDayMatches[0]
+    || activeRoundMatches.find(m => m.featured)
+    || activeRoundMatches[0]
+    || rawDayMatches[0];
+  const featured365Url = featured && typeof get365ScoresMatchUrl === 'function' ? get365ScoresMatchUrl(featured) : 'https://www.365scores.com/he/football';
 
   return `
     <div class="space-y-5">
@@ -1410,17 +1441,22 @@ function renderDashboard(member) {
               <span>המשחק המרכזי</span>
               <span class="text-muted">${esc(getMatchDateLabel(featured))}</span>
             </div>
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div class="flex flex-col items-center text-center flex-1">
-                ${renderTeamLogo(featured.home, 'w-11 h-11 mb-1')}
-                <span class="text-xs font-semibold text-ink">${esc(featured.home)}</span>
+            <a href="${esc(featured365Url)}" target="_blank" rel="noopener noreferrer" onclick="return window.__open365Match('${featured.id}', event)" title="פתח משחק ב-365Scores" class="block rounded-xl p-1.5 -m-1.5 mb-2 hover:bg-[#1B2330]/70 transition group">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-col items-center text-center flex-1">
+                  ${renderTeamLogo(featured.home, 'w-11 h-11 mb-1')}
+                  <span class="text-xs font-semibold text-ink group-hover:text-[#00E701] transition">${esc(featured.home)}</span>
+                </div>
+                <div class="flex flex-col items-center gap-0.5">
+                  <span class="text-xs font-semibold text-[#E4E4E7]">VS</span>
+                  <span class="text-[9px] font-extrabold text-sky-300">365 ↗</span>
+                </div>
+                <div class="flex flex-col items-center text-center flex-1">
+                  ${renderTeamLogo(featured.away, 'w-11 h-11 mb-1')}
+                  <span class="text-xs font-semibold text-ink group-hover:text-[#00E701] transition">${esc(featured.away)}</span>
+                </div>
               </div>
-              <span class="text-xs font-semibold text-[#E4E4E7]">VS</span>
-              <div class="flex flex-col items-center text-center flex-1">
-                ${renderTeamLogo(featured.away, 'w-11 h-11 mb-1')}
-                <span class="text-xs font-semibold text-ink">${esc(featured.away)}</span>
-              </div>
-            </div>
+            </a>
             <div class="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold tabular-nums text-ink">
               <div class="bg-[#1B2330] rounded-lg py-1.5 border border-[#242E3D]">1 • ${featured.odds.home.toFixed(2)}</div>
               <div class="bg-[#1B2330] rounded-lg py-1.5 border border-[#242E3D]">X • ${featured.odds.draw.toFixed(2)}</div>
@@ -1547,6 +1583,12 @@ function renderDashboard(member) {
           <span class="rs-live-dot"></span>
           <span data-sync-age>${(workerSyncState.loading || espnSyncState.loading) ? 'מסנכרן...' : formatSyncAgeLabel()}</span>
         </button>
+        ${finishedDayMatches.length > 0 ? `
+          <button id="toggle-finished-matches-btn" type="button" onclick="window.__toggleFinishedMatches()" class="min-h-[38px] px-3 py-2 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 ${ui.showFinishedMatches ? 'bg-amber-500/20 text-amber-200 border border-amber-400/45' : 'bg-[#1B2330] text-muted border border-[#242E3D] hover:text-ink hover:border-amber-400/40'}">
+            <span>${ui.showFinishedMatches ? '✕ הסתר שהסתיימו' : '🏁 הצג שהסתיימו'}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${ui.showFinishedMatches ? 'bg-amber-400 text-[#0F212E]' : 'bg-[#0F212E] text-ink'}">${finishedDayMatches.length}</span>
+          </button>
+        ` : ''}
       </div>
 
       ${renderH2HPanel(member)}
@@ -1555,11 +1597,18 @@ function renderDashboard(member) {
         ${filtered.length === 0 ? `
           <div class="card-surface rounded-xl p-8 text-center space-y-3">
             <div class="text-sm text-muted font-bold">
-              ${dayFilter === 'today' ? 'אין משחקים להיום בסינון הנוכחי.' : 'אין משחקים תואמים לסינון זה.'}
+              ${finishedDayMatches.length > 0
+                ? `כל ${finishedDayMatches.length} המשחקים בתצוגה זו כבר הסתיימו והוסתרו אוטומטית.`
+                : (dayFilter === 'today' ? 'אין משחקים פעילים להיום בסינון הנוכחי.' : 'אין משחקים פעילים תואמים לסינון זה.')}
             </div>
-            ${dayFilter !== 'all' && allDaysCount > 0 ? `
-              <button type="button" onclick="window.__setDayFilter('all')" class="gold-btn min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold">הצג את כל הימים (${allDaysCount})</button>
-            ` : ''}
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              ${dayFilter !== 'all' && allDaysCount > 0 ? `
+                <button type="button" onclick="window.__setDayFilter('all')" class="gold-btn min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold">הצג את כל הימים (${allDaysCount})</button>
+              ` : ''}
+              ${finishedDayMatches.length > 0 ? `
+                <button type="button" onclick="window.__toggleFinishedMatches()" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#1B2330] border border-[#242E3D] hover:border-amber-400/50 text-ink text-xs font-bold">🏁 הצג תוצאות שהסתיימו (${finishedDayMatches.length})</button>
+              ` : ''}
+            </div>
           </div>
         ` : filtered.map(m => renderMatchCard(m, member)).join('')}
       </div>
@@ -1666,14 +1715,19 @@ function renderMatchCard(match, member) {
   const homeReds = Number((match.liveStats && match.liveStats.redCardsHome) || 0);
   const awayReds = Number((match.liveStats && match.liveStats.redCardsAway) || 0);
   const redBadge = (count) => count > 0 ? `<span class="inline-flex items-center px-1 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black leading-none shadow-sm" title="כרטיס אדום">🟥${count > 1 ? count : ''}</span>` : '';
+  const match365Url = typeof get365ScoresMatchUrl === 'function' ? get365ScoresMatchUrl(match) : 'https://www.365scores.com/he/football';
 
   return `
-    <div class="card-surface rounded-xl p-3.5 sm:p-4 border-r-4 ${borderClr} transition">
+    <div class="card-surface rounded-xl p-3.5 sm:p-4 border-r-4 ${borderClr} transition" data-match-card="${match.id}">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-bold text-muted">
           <span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${lgBadgeCls}">${lgLabel}</span>
           <span>${esc(getMatchDateLabel(match))}</span>
           ${match.stadium ? `<span class="hidden sm:inline">•</span><span class="hidden sm:inline">${esc(match.stadium)}</span>` : ''}
+          <a href="${esc(match365Url)}" target="_blank" rel="noopener noreferrer" onclick="return window.__open365Match('${match.id}', event)" title="צפה במשחק ישירות ב-365Scores" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/35 text-sky-200 hover:bg-sky-500/25 hover:text-white text-[10px] font-extrabold transition">
+            <span>365Scores</span>
+            <span>↗</span>
+          </a>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           ${match.status === 'finished'
@@ -1708,31 +1762,33 @@ function renderMatchCard(match, member) {
       </div>
 
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-        <div class="grid grid-cols-[1fr_auto_1fr] sm:flex sm:items-center sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0 items-center">
+        <a href="${esc(match365Url)}" target="_blank" rel="noopener noreferrer" onclick="return window.__open365Match('${match.id}', event)" title="לחץ לפתיחת המשחק ב-365Scores" class="grid grid-cols-[1fr_auto_1fr] sm:flex sm:items-center sm:justify-start gap-2 sm:gap-4 flex-1 min-w-0 items-center rounded-xl p-1.5 -m-1.5 hover:bg-[#0F212E]/65 transition group cursor-pointer" data-365-link="${match.id}">
           <div class="flex flex-col sm:flex-row items-center text-center sm:text-right gap-1.5 sm:gap-2.5 min-w-0 sm:flex-1 sm:max-w-[220px]">
             ${renderTeamLogo(match.home, 'w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
             <div class="min-w-0 w-full">
               <div class="flex items-center justify-center sm:justify-start gap-1 flex-wrap">
-                <span class="text-xs sm:text-base font-black text-white leading-tight break-words sm:truncate">${esc(match.home)}</span>
+                <span class="text-xs sm:text-base font-black text-white group-hover:text-[#00E701] transition leading-tight break-words sm:truncate">${esc(match.home)}</span>
                 ${redBadge(homeReds)}
                 <span class="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#00E701]/15 text-[#00E701] border border-[#00E701]/30 text-[10px] font-extrabold shrink-0">בית</span>
               </div>
               ${homeStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate mt-0.5">מקום ${homeStanding.pos} • ${homeStanding.pts} נק׳</div>` : ''}
             </div>
           </div>
-          <div class="text-xs font-black text-[#FFDF1B] bg-[#0F212E] border border-[#2F4553] px-2.5 py-1.5 rounded-lg shrink-0 tabular-nums text-center">${liveNow || match.status === 'finished' ? `${match.homeScore ?? 0} : ${match.awayScore ?? 0}` : 'VS'}</div>
+          <div class="flex flex-col items-center gap-0.5 shrink-0">
+            <div class="text-xs font-black text-[#FFDF1B] bg-[#0F212E] border border-[#2F4553] group-hover:border-sky-400/60 px-2.5 py-1.5 rounded-lg tabular-nums text-center transition">${liveNow || match.status === 'finished' ? `${match.homeScore ?? 0} : ${match.awayScore ?? 0}` : 'VS'}</div>
+          </div>
           <div class="flex flex-col sm:flex-row items-center text-center sm:text-right gap-1.5 sm:gap-2.5 min-w-0 sm:flex-1 sm:max-w-[220px]">
             ${renderTeamLogo(match.away, 'w-9 h-9 sm:w-10 sm:h-10 shrink-0')}
             <div class="min-w-0 w-full">
               <div class="flex items-center justify-center sm:justify-start gap-1 flex-wrap">
-                <span class="text-xs sm:text-base font-black text-white leading-tight break-words sm:truncate">${esc(match.away)}</span>
+                <span class="text-xs sm:text-base font-black text-white group-hover:text-[#00E701] transition leading-tight break-words sm:truncate">${esc(match.away)}</span>
                 ${redBadge(awayReds)}
                 <span class="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-extrabold shrink-0">חוץ</span>
               </div>
               ${awayStanding ? `<div class="text-[10px] sm:text-[11px] text-muted font-bold truncate mt-0.5">מקום ${awayStanding.pos} • ${awayStanding.pts} נק׳</div>` : ''}
             </div>
           </div>
-        </div>
+        </a>
 
         <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
           <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center tabular-nums w-full sm:w-auto">
@@ -2343,28 +2399,37 @@ function renderLiveTicker() {
   `;
 }
 
-function buildPortfolioChartSvg(points, isPositive) {
+function buildPortfolioChartSvg(entries, isPositive, selectedIdx = null) {
   const w = 440;
-  const h = 110;
-  const padX = 6;
-  const padY = 10;
-  const vals = points.length ? points : [0, 0];
+  const h = 118;
+  const padX = 12;
+  const padY = 14;
+  const list = Array.isArray(entries) && entries.length ? entries : [{ idx: 0, cumPnl: 0, isStart: true }];
+  const vals = list.map(e => Number(e.cumPnl || 0));
   const minV = Math.min(0, ...vals);
   const maxV = Math.max(0, ...vals);
   const span = Math.max(1, maxV - minV);
   const coords = vals.map((v, idx) => {
-    const x = padX + (vals.length === 1 ? (w - 2 * padX) : (idx / (vals.length - 1)) * (w - 2 * padX));
+    const x = padX + (vals.length === 1 ? (w - 2 * padX) / 2 : (idx / (vals.length - 1)) * (w - 2 * padX));
     const y = h - padY - ((v - minV) / span) * (h - 2 * padY);
-    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), idx, val: v };
   });
-  const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
-  const areaPath = `${linePath} L${coords[coords.length - 1].x},${h} L${coords[0].x},${h} Z`;
+  const linePath = coords.length === 1
+    ? `M${padX},${coords[0].y} L${w - padX},${coords[0].y}`
+    : coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
+  const areaPath = coords.length === 1
+    ? `M${padX},${coords[0].y} L${w - padX},${coords[0].y} L${w - padX},${h} L${padX},${h} Z`
+    : `${linePath} L${coords[coords.length - 1].x},${h} L${coords[0].x},${h} Z`;
   const zeroY = Number((h - padY - ((0 - minV) / span) * (h - 2 * padY)).toFixed(1));
   const stroke = isPositive ? '#10B981' : '#F43F5E';
   const gradId = isPositive ? 'rsPnlPos' : 'rsPnlNeg';
   const stopClr = isPositive ? '#10B981' : '#F43F5E';
+  const activeCoord = (selectedIdx !== null && selectedIdx >= 0 && selectedIdx < coords.length)
+    ? coords[selectedIdx]
+    : null;
+
   return `
-    <svg viewBox="0 0 ${w} ${h}" class="w-full h-28 overflow-visible">
+    <svg viewBox="0 0 ${w} ${h}" class="w-full h-28 overflow-visible select-none" role="img" aria-label="גרף רווח והפסד אינטראקטיבי — לחץ על נקודה לפירוט חישוב">
       <defs>
         <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${stopClr}" stop-opacity="0.32" />
@@ -2374,7 +2439,19 @@ function buildPortfolioChartSvg(points, isPositive) {
       <line x1="${padX}" y1="${zeroY}" x2="${w - padX}" y2="${zeroY}" stroke="#2B374A" stroke-dasharray="3 3" stroke-width="1" />
       <path d="${areaPath}" fill="url(#${gradId})" />
       <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-      <circle cx="${coords[coords.length - 1].x}" cy="${coords[coords.length - 1].y}" r="3.5" fill="${stroke}" />
+      ${activeCoord ? `<line x1="${activeCoord.x}" y1="${padY - 4}" x2="${activeCoord.x}" y2="${h - 2}" stroke="#FFDF1B" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.85" />` : ''}
+      ${coords.map((c, i) => {
+        const isSel = selectedIdx === i;
+        const isLast = i === coords.length - 1;
+        const ptColor = i === 0 ? '#94A8B8' : (list[i].net >= 0 ? '#10B981' : '#F43F5E');
+        return `
+          <g class="cursor-pointer" data-chart-point="${i}" onclick="event.stopPropagation(); window.__selectPortfolioPoint(${i})">
+            <circle cx="${c.x}" cy="${c.y}" r="15" fill="transparent" />
+            ${isSel ? `<circle cx="${c.x}" cy="${c.y}" r="8" fill="${ptColor}" opacity="0.25" />` : ''}
+            <circle cx="${c.x}" cy="${c.y}" r="${isSel ? 5.2 : (isLast ? 4 : 3)}" fill="${isSel ? '#FFDF1B' : ptColor}" stroke="#0F212E" stroke-width="${isSel ? 2 : 1.2}" />
+          </g>
+        `;
+      }).join('')}
     </svg>
   `;
 }
@@ -2412,13 +2489,65 @@ function renderPortfolioTab(member) {
     .sort((a, b) => new Date(a.settledAt || a.createdAt || 0) - new Date(b.settledAt || b.createdAt || 0));
 
   let cumPnl = 0;
-  const chartPoints = [0];
-  settledInRange.forEach(b => {
-    const net = (b.payout || 0) - (b.stake || 0);
+  let totalStakedInRange = 0;
+  let totalPayoutsInRange = 0;
+  let winsInRange = 0;
+  let lossesInRange = 0;
+  const chartEntries = [{
+    idx: 0,
+    isStart: true,
+    cumPnl: 0,
+    stake: 0,
+    payout: 0,
+    net: 0,
+    odds: 0,
+    title: 'נקודת פתיחה בטווח',
+    betLabel: 'לפני הימורים שנסגרו בטווח הנבחר',
+    dateStr: ''
+  }];
+
+  settledInRange.forEach((b, i) => {
+    const stake = Math.round(b.stake || 0);
+    const payout = Math.round(b.payout || 0);
+    const net = payout - stake;
     cumPnl += net;
-    chartPoints.push(cumPnl);
+    totalStakedInRange += stake;
+    totalPayoutsInRange += payout;
+    if (net > 0) winsInRange++;
+    else lossesInRange++;
+    const m = state.matches.find(x => x.id === b.matchId);
+    const title = b.isParlay
+      ? `טופס משולב (${(b.legs || []).length} משחקים)`
+      : (m ? `${m.home} - ${m.away}` : (b.matchLabel || 'משחק'));
+    const dt = b.settledAt || b.createdAt;
+    const dateStr = dt ? new Date(dt).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    chartEntries.push({
+      idx: i + 1,
+      isStart: false,
+      betId: b.id,
+      cumPnl: Math.round(cumPnl),
+      stake,
+      payout,
+      net,
+      odds: Number(b.odds || 0),
+      won: Boolean(b.won),
+      cashedOut: Boolean(b.cashedOut),
+      title,
+      betLabel: b.label || b.pick || '',
+      dateStr
+    });
   });
+
   const rangePnl = Math.round(cumPnl);
+  const calcOpen = Boolean(ui.portfolioCalcOpen);
+  let selectedChartIdx = ui.portfolioChartIdx;
+  if (selectedChartIdx !== null && (selectedChartIdx < 0 || selectedChartIdx >= chartEntries.length)) {
+    selectedChartIdx = chartEntries.length - 1;
+  }
+  const activePoint = selectedChartIdx !== null
+    ? chartEntries[selectedChartIdx]
+    : (calcOpen ? chartEntries[chartEntries.length - 1] : null);
+  const effectiveSelectedIdx = activePoint ? activePoint.idx : null;
 
   // 24h delta
   const dayCutoff = nowMs - 86400000;
@@ -2472,13 +2601,16 @@ function renderPortfolioTab(member) {
           </div>
         </div>
 
-        <!-- Profit / Loss Chart Card -->
+        <!-- Profit / Loss Chart Card (Interactive Calculation Breakdown) -->
         <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-1.5 text-xs font-bold text-muted">
+              <div class="flex items-center gap-2 text-xs font-bold text-muted flex-wrap">
                 <span class="w-2 h-2 rounded-full ${rangePnl >= 0 ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
                 <span>רווח / הפסד</span>
+                <button id="portfolio-calc-toggle-btn" type="button" onclick="window.__togglePortfolioCalc()" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border transition ${calcOpen ? 'bg-amber-400/20 border-amber-400/50 text-amber-200' : 'bg-[#10161E] border-[#2B374A] text-sky-300 hover:border-sky-400/60'}">
+                  ${calcOpen ? '✕ סגור חישוב' : '🧮 לחץ על הגרף לחישוב'}
+                </button>
               </div>
               <div class="text-2xl sm:text-3xl font-semibold tabular-nums mt-1 ${rangePnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">
                 ${rangePnl >= 0 ? '+' : ''}${hide ? '•••• ₪' : fmtMoney(rangePnl)}
@@ -2490,9 +2622,88 @@ function renderPortfolioTab(member) {
               `).join('')}
             </div>
           </div>
-          <div class="pt-1">
-            ${buildPortfolioChartSvg(chartPoints, rangePnl >= 0)}
+
+          <div id="portfolio-chart-clickable" onclick="window.__togglePortfolioCalc()" title="לחץ על הגרף או על נקודה כדי לראות את פירוט החישוב" class="pt-1 rounded-xl p-1.5 -mx-1.5 hover:bg-[#10161E]/60 transition cursor-pointer">
+            ${buildPortfolioChartSvg(chartEntries, rangePnl >= 0, effectiveSelectedIdx)}
           </div>
+
+          ${calcOpen ? `
+            <div id="portfolio-calc-panel" class="rounded-xl bg-[#10161E] border border-sky-400/35 p-3 sm:p-3.5 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#242E3D]">
+                <div class="font-extrabold text-sky-200">🧮 פירוט חישוב רווח / הפסד (${ui.portfolioRange})</div>
+                <div class="text-[11px] font-bold text-muted tabular-nums">${settledInRange.length} הימורים שנסגרו • <span class="text-emerald-300">${winsInRange} זכיות</span> • <span class="text-rose-300">${lossesInRange} הפסדים</span></div>
+              </div>
+
+              ${settledInRange.length === 0 ? `
+                <div class="text-muted font-semibold py-2 text-center">
+                  עדיין אין הימורים שנסגרו בטווח ${ui.portfolioRange}. ברגע שהימור מסתיים, תוכל ללחוץ על כל נקודה בגרף ולראות את הנוסחה המלאה: זכיות − השקעות = רווח/הפסד.
+                </div>
+              ` : `
+                <!-- Formula Summary -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="rounded-lg bg-[#1B2330] border border-[#242E3D] p-2">
+                    <div class="text-[10px] text-muted font-bold">סה״כ זכיות/החזרים</div>
+                    <div class="text-sm font-black text-emerald-300 tabular-nums mt-0.5">${hide ? '••••' : fmtMoney(totalPayoutsInRange)}</div>
+                  </div>
+                  <div class="rounded-lg bg-[#1B2330] border border-[#242E3D] p-2">
+                    <div class="text-[10px] text-muted font-bold">סה״כ השקעות</div>
+                    <div class="text-sm font-black text-ink tabular-nums mt-0.5">${hide ? '••••' : fmtMoney(totalStakedInRange)}</div>
+                  </div>
+                  <div class="rounded-lg bg-[#1B2330] border ${rangePnl >= 0 ? 'border-emerald-500/40' : 'border-rose-500/40'} p-2">
+                    <div class="text-[10px] text-muted font-bold">נטו (זכיות − השקעות)</div>
+                    <div class="text-sm font-black tabular-nums mt-0.5 ${rangePnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rangePnl >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(rangePnl)}</div>
+                  </div>
+                </div>
+                <div class="rounded-lg bg-[#0F212E] border border-[#242E3D] px-3 py-2 text-[11px] font-bold text-center tabular-nums text-[#E4E4E7]" dir="rtl">
+                  חישוב כולל: <span class="text-emerald-300">${hide ? '••••' : fmtMoney(totalPayoutsInRange)}</span> − <span class="text-white">${hide ? '••••' : fmtMoney(totalStakedInRange)}</span> = <span class="font-black ${rangePnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rangePnl >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(rangePnl)}</span>
+                </div>
+
+                <!-- Selected Point Inspector -->
+                ${activePoint ? `
+                  <div class="rounded-xl bg-[#1B2330]/90 border border-amber-400/40 p-2.5 sm:p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-black text-amber-300">📍 נקודה ${activePoint.idx} מתוך ${chartEntries.length - 1}</span>
+                      <div class="flex items-center gap-1">
+                        <button type="button" onclick="window.__stepPortfolioPoint(-1, ${chartEntries.length - 1})" ${activePoint.idx <= 0 ? 'disabled' : ''} class="px-2 py-1 rounded-md bg-[#0F212E] border border-[#2B374A] text-[10px] font-bold text-ink disabled:opacity-40 hover:border-amber-400/60">הקודם</button>
+                        <button type="button" onclick="window.__stepPortfolioPoint(1, ${chartEntries.length - 1})" ${activePoint.idx >= chartEntries.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-md bg-[#0F212E] border border-[#2B374A] text-[10px] font-bold text-ink disabled:opacity-40 hover:border-amber-400/60">הבא</button>
+                      </div>
+                    </div>
+                    ${activePoint.isStart ? `
+                      <div class="text-xs font-bold text-muted">נקודת פתיחה: רווח/הפסד מצטבר <span class="text-ink tabular-nums">0 ₪</span></div>
+                    ` : `
+                      <div class="flex flex-wrap items-center justify-between gap-1">
+                        <div class="font-extrabold text-ink">${esc(activePoint.title)}</div>
+                        ${activePoint.dateStr ? `<span class="text-[10px] text-muted font-bold">${esc(activePoint.dateStr)}</span>` : ''}
+                      </div>
+                      <div class="text-[11px] text-muted font-semibold">
+                        ${esc(activePoint.betLabel)}${activePoint.odds ? ` • יחס ${activePoint.odds.toFixed(2)}` : ''}${activePoint.cashedOut ? ' • Cash Out' : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#242E3D] text-[11px] font-bold tabular-nums">
+                        <span>החזר ${hide ? '••••' : fmtMoney(activePoint.payout)} − השקעה ${hide ? '••••' : fmtMoney(activePoint.stake)} = <span class="${activePoint.net >= 0 ? 'text-emerald-300' : 'text-rose-300'} font-black">${activePoint.net >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(activePoint.net)}</span></span>
+                        <span class="px-2 py-0.5 rounded-md bg-[#0F212E] border border-[#2B374A] ${activePoint.cumPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}">מצטבר: ${activePoint.cumPnl >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(activePoint.cumPnl)}</span>
+                      </div>
+                    `}
+                  </div>
+                ` : ''}
+
+                <!-- Clickable Per-Bet Breakdown List -->
+                <div class="max-h-44 overflow-y-auto space-y-1.5 pr-0.5 scrollbar-thin">
+                  ${chartEntries.slice(1).reverse().map(pt => `
+                    <button type="button" onclick="window.__selectPortfolioPoint(${pt.idx})" class="w-full text-right rounded-lg px-2.5 py-2 border transition flex items-center justify-between gap-2 ${effectiveSelectedIdx === pt.idx ? 'bg-amber-500/15 border-amber-400/50' : 'bg-[#0F212E]/80 border-[#242E3D] hover:border-sky-400/40'}">
+                      <div class="min-w-0">
+                        <div class="font-bold text-ink truncate text-[11px]">#${pt.idx} ${esc(pt.title)}</div>
+                        <div class="text-[10px] text-muted truncate">השקעה ${hide ? '••••' : fmtMoney(pt.stake)} → החזר ${hide ? '••••' : fmtMoney(pt.payout)}</div>
+                      </div>
+                      <div class="shrink-0 text-left tabular-nums">
+                        <div class="text-xs font-black ${pt.net >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${pt.net >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(pt.net)}</div>
+                        <div class="text-[10px] text-muted font-bold">מצטבר ${pt.cumPnl >= 0 ? '+' : ''}${hide ? '••••' : fmtMoney(pt.cumPnl)}</div>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          ` : ''}
         </div>
       </div>
 
@@ -4466,7 +4677,7 @@ window.__setEflCupRound = (r) => { ui.selectedEflCupRound = r; render(); };
 window.__setFaCupRound = (r) => { ui.selectedFaCupRound = r; render(); };
 window.__setLeague = (l) => { ui.selectedLeague = l; render(); };
 window.__setLeagueTable = (l) => { ui.leagueTableView = l; render(); };
-window.__setPortfolioRange = (r) => { ui.portfolioRange = r; render(); };
+window.__setPortfolioRange = (r) => { ui.portfolioRange = r; ui.portfolioChartIdx = null; render(); };
 window.__setPortfolioSubTab = (t) => { ui.portfolioSubTab = t; render(); };
 window.__onPortfolioSearch = (v) => {
   ui.portfolioSearch = v;
@@ -4478,6 +4689,32 @@ window.__onPortfolioSearch = (v) => {
   }
 };
 window.__togglePortfolioHide = () => { ui.portfolioHideBal = !ui.portfolioHideBal; render(); };
+window.__toggleFinishedMatches = () => { ui.showFinishedMatches = !ui.showFinishedMatches; playTone('click'); render(); };
+window.__toggleLiveFinished = () => { ui.showLiveFinished = !ui.showLiveFinished; playTone('click'); render(); };
+window.__togglePortfolioCalc = () => {
+  ui.portfolioCalcOpen = !ui.portfolioCalcOpen;
+  if (!ui.portfolioCalcOpen) ui.portfolioChartIdx = null;
+  playTone('click');
+  render();
+};
+window.__selectPortfolioPoint = (idx) => {
+  ui.portfolioChartIdx = Number(idx);
+  ui.portfolioCalcOpen = true;
+  playTone('click');
+  render();
+};
+window.__stepPortfolioPoint = (delta, maxIdx) => {
+  const cur = ui.portfolioChartIdx === null ? maxIdx : ui.portfolioChartIdx;
+  const next = Math.max(0, Math.min(maxIdx, cur + Number(delta || 0)));
+  ui.portfolioChartIdx = next;
+  ui.portfolioCalcOpen = true;
+  playTone('click');
+  render();
+};
+window.__open365Match = (matchId, ev) => {
+  if (typeof open365ScoresMatch === 'function') return open365ScoresMatch(matchId, ev);
+  return true;
+};
 window.__createTournament = createTournament;
 window.__joinTournament = joinTournament;
 window.__declineTournament = declineTournament;
