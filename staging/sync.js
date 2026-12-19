@@ -227,7 +227,17 @@ function open365ScoresMatch(matchId, event) {
     : null;
   if (!match) return true;
   const cachedExact = getExact365MatchUrlIfCached(match);
-  // When the exact canonical URL is already on the <a> tag (100% of hydrated matches), let native browser/iOS navigation handle it directly!
+  const isMobileUA = /iPhone|iPad|iPod|Android/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+  // Mobile: a direct tap triggers the 365Scores app universal link, which opens the app home instead of the match.
+  // Navigate programmatically (opens the exact match page in the browser) to avoid that.
+  if (cachedExact && isMobileUA) {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    let w = null;
+    try { w = window.open('about:blank', '_blank'); } catch (e) {}
+    if (w && !w.closed) { try { w.location.replace(cachedExact); return false; } catch (e) {} }
+    window.location.href = cachedExact;
+    return false;
+  }
   if (cachedExact) return true;
   const gid = String(match.game365Id || (String(match.espnEventId || '').startsWith('365_') ? String(match.espnEventId).slice(4) : '') || '').trim();
   if (!gid) return true;
