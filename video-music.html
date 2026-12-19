@@ -1158,14 +1158,14 @@
     <!-- VOICE ISOLATION MODE (AI Neural Speech Separation + Music Removal) -->
     <div id="voiceModeSection" style="display:none;">
       <div class="card">
-        <div class="step-title"><span class="step-num" style="background:#38bdf8;">2</span> בידוד דיבור והסרת מוזיקת רקע (AI)</div>
+        <div class="step-title"><span class="step-num" style="background:#38bdf8;">2</span> בידוד דיבור והסרת מוזיקת רקע (DeepFilterNet3 AI)</div>
         <div class="tip-box" style="margin-top:0;margin-bottom:12px;background:rgba(56,189,248,0.09);border-color:rgba(56,189,248,0.35);color:#bae6fd;">
-          🎙️ <b>איך זה עובד:</b> מנוע רשת נוירונים (<b>RNNoise 2025 AI</b>) + חילוץ קול מרכזי (סטריאו) + הגברת תדרי דיבור — מנקה את מוזיקת הרקע ומרים את מה שהאדם אומר, ישירות בטלפון שלך!
+          🎙️ <b>מנוע משודרג וחלק (DeepFilterNet3 AI):</b> הפרדת דיבור ממוזיקה במעבר אחד רציף (48kHz) — <b>בלי שער חיתוך ובלי תקיעות בדיבור</b>, ישר בטלפון שלך!
         </div>
 
         <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:#cbd5e1;">🎚️ עוצמת הסרת המוזיקה:</div>
         <div class="mode-pills" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px;">
-          <div class="mode-pill" id="voicePresetGentle">🌿 עדין</div>
+          <div class="mode-pill" id="voicePresetGentle">🌿 עדין (טבעי)</div>
           <div class="mode-pill active" id="voicePresetStrong">🔥 חזק (מומלץ)</div>
           <div class="mode-pill" id="voicePresetMax">⚡ מקסימלי</div>
         </div>
@@ -1173,22 +1173,22 @@
         <div class="slider-row">
           <div class="slider-label">
             <span>🔊 הגברת קול הדובר</span>
-            <span id="voiceBoostLabel">175%</span>
+            <span id="voiceBoostLabel">145%</span>
           </div>
-          <input type="range" id="voiceBoostRange" min="100" max="300" step="5" value="175" />
+          <input type="range" id="voiceBoostRange" min="100" max="250" step="5" value="145" />
         </div>
 
         <div class="slider-row">
           <div class="slider-label">
-            <span>🔇 חיתוך מוזיקה בין משפטים (שער AI)</span>
-            <span id="voiceGateLabel">75%</span>
+            <span>🎚️ עוצמת ניקוי AI (הנחתת מוזיקה)</span>
+            <span id="voiceGateLabel">40 dB</span>
           </div>
-          <input type="range" id="voiceGateRange" min="0" max="100" step="5" value="75" />
+          <input type="range" id="voiceGateRange" min="10" max="100" step="2" value="40" />
         </div>
 
         <label class="checkbox-row" style="margin-top:8px;">
-          <input type="checkbox" id="voiceCenterChk" checked />
-          <span>חלץ קול מרכזי והחלש מוזיקה סטריאופונית (מדלג אוטומטית אם הסרטון מונו)</span>
+          <input type="checkbox" id="voiceCenterChk" />
+          <span>חילוץ מרכז סטריאו (אופציונלי — רק אם המוזיקה הוספה בעריכה בסטריאו; בצילום רגיל בטלפון השאר כבוי)</span>
         </label>
 
         <button type="button" class="voice-preview-btn" id="voicePreviewRunBtn" disabled>
@@ -1249,6 +1249,11 @@
     const CORE_WASM_URLS = [
       'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
       'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm'
+    ];
+    const DF_ESM = new URL('./vendor/df/index.js', window.location.href).href;
+    const DF_WASM_URLS = [
+      'https://cdn.jsdelivr.net/npm/@lofcz/deepfilternet-web@0.1.0/dist/df_bg.wasm',
+      'https://unpkg.com/@lofcz/deepfilternet-web@0.1.0/dist/df_bg.wasm'
     ];
     const RNNOISE_URLS = [
       new URL('./vendor/rnnoise.js', window.location.href).href,
@@ -2140,23 +2145,23 @@
       voicePresetStrong.classList.toggle('active', preset === 'strong');
       voicePresetMax.classList.toggle('active', preset === 'max');
       if (preset === 'gentle') {
-        voiceBoostRange.value = '140';
-        voiceGateRange.value = '40';
+        voiceBoostRange.value = '125';
+        voiceGateRange.value = '18';
       } else if (preset === 'strong') {
-        voiceBoostRange.value = '175';
-        voiceGateRange.value = '75';
+        voiceBoostRange.value = '145';
+        voiceGateRange.value = '40';
       } else {
-        voiceBoostRange.value = '220';
-        voiceGateRange.value = '95';
+        voiceBoostRange.value = '175';
+        voiceGateRange.value = '100';
       }
       voiceBoostLabel.textContent = voiceBoostRange.value + '%';
-      voiceGateLabel.textContent = voiceGateRange.value + '%';
+      voiceGateLabel.textContent = voiceGateRange.value + ' dB';
     }
     voicePresetGentle.addEventListener('click', () => setVoicePreset('gentle'));
     voicePresetStrong.addEventListener('click', () => setVoicePreset('strong'));
     voicePresetMax.addEventListener('click', () => setVoicePreset('max'));
     voiceBoostRange.addEventListener('input', () => { voiceBoostLabel.textContent = voiceBoostRange.value + '%'; });
-    voiceGateRange.addEventListener('input', () => { voiceGateLabel.textContent = voiceGateRange.value + '%'; });
+    voiceGateRange.addEventListener('input', () => { voiceGateLabel.textContent = voiceGateRange.value + ' dB'; });
 
     // ─── A/B Synced Audio Comparison Player ───
     let abOrigAudio = null;
@@ -2562,6 +2567,37 @@
       ].join('|');
     }
 
+    let dfModuleCache = null;
+    let dfWasmBlobUrl = null;
+    async function createDeepFilterInstance(attenLimDb, postFilterBeta) {
+      if (!dfModuleCache) {
+        dfModuleCache = await import(DF_ESM);
+      }
+      if (!dfWasmBlobUrl) {
+        let lastErr = null;
+        for (const u of DF_WASM_URLS) {
+          try {
+            const resp = await fetch(u);
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const buf = await resp.arrayBuffer();
+            dfWasmBlobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/wasm' }));
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (!dfWasmBlobUrl) {
+          throw lastErr || new Error('Failed to download DeepFilterNet3 WASM');
+        }
+      }
+      const DF = dfModuleCache.DeepFilter;
+      const df = await DF.create({ wasmUrl: dfWasmBlobUrl, attenuationLimit: attenLimDb });
+      if (typeof df.setPostFilterBeta === 'function' && postFilterBeta > 0) {
+        df.setPostFilterBeta(postFilterBeta);
+      }
+      return df;
+    }
+
     async function runVoiceIsolationPipeline(progressScale = 1.0) {
       if (!selectedVideoFile) throw new Error('יש לבחור קודם סרטון מהגלריה');
       const sig = getVoiceSettingsSig();
@@ -2572,27 +2608,27 @@
       const p = (v) => Math.round(v * progressScale);
       const extracted = await extractAudio48kFromVideo(selectedVideoFile);
       const sr = 48000;
-      const boostFactor = Math.max(1.0, Math.min(3.0, Number(voiceBoostRange.value || 175) / 100));
-      const gateAmount = Math.max(0, Math.min(1, Number(voiceGateRange.value || 75) / 100));
+      const boostFactor = Math.max(1.0, Math.min(2.5, Number(voiceBoostRange.value || 145) / 100));
+      const attenLimDb = Math.max(10, Math.min(100, Number(voiceGateRange.value || 40)));
       const doCenter = voiceCenterChk.checked && extracted.channels.length >= 2;
 
       const presetCfg = voicePreset === 'gentle'
-        ? { passes: 1, stereoAlpha: 1.15, stereoFloor: 0.16, hpfPre: 75, hpfPost: 80, lpfPost: 8200, presenceDb: 3.0, vadLow: 0.18, vadHigh: 0.48, maxGateAtten: 0.72 }
+        ? { postBeta: 0.0, stereoAlpha: 0.75, stereoFloor: 0.30, hpfPost: 75, presenceDb: 2.2 }
         : voicePreset === 'max'
-          ? { passes: 3, stereoAlpha: 2.35, stereoFloor: 0.04, hpfPre: 110, hpfPost: 115, lpfPost: 6500, presenceDb: 5.8, vadLow: 0.28, vadHigh: 0.62, maxGateAtten: 0.975 }
-          : { passes: 2, stereoAlpha: 1.65, stereoFloor: 0.08, hpfPre: 90, hpfPost: 95, lpfPost: 7400, presenceDb: 4.5, vadLow: 0.22, vadHigh: 0.54, maxGateAtten: 0.92 };
+          ? { postBeta: 0.035, stereoAlpha: 1.05, stereoFloor: 0.22, hpfPost: 95, presenceDb: 4.0 }
+          : { postBeta: 0.018, stereoAlpha: 0.88, stereoFloor: 0.26, hpfPost: 85, presenceDb: 3.2 };
 
-      // Stage 1: Stereo center extraction
+      // Optional Stage 1: Gentle Stereo Center Extraction (off by default for natural phone recordings)
       let work;
       let usedStereo = false;
       if (doCenter) {
-        setProgress('שלב 1/4: מחלץ קול מרכזי ומחליש מוזיקה סטריאופונית...', p(22));
+        setProgress('שלב 1/3: מחלץ קול מרכזי (סטריאו)...', p(20));
         const res = await stereoCenterExtract48k(
           extracted.channels[0],
           extracted.channels[1],
           presetCfg.stereoAlpha,
           presetCfg.stereoFloor,
-          (frac) => setProgress('שלב 1/4: מחלץ קול מרכזי ומחליש מוזיקה...', p(22 + frac * 14))
+          (frac) => setProgress('שלב 1/3: מחלץ קול מרכזי (סטריאו)...', p(20 + frac * 12))
         );
         work = res.samples;
         usedStereo = res.usedStereo;
@@ -2600,46 +2636,77 @@
         work = new Float32Array(extracted.origMono);
       }
 
-      // Stage 2: Pre-HPF + Pre-normalize + Real RNNoise 2025 GRU Neural Network
-      setProgress('שלב 2/4: טוען רשת נוירונים AI (RNNoise 2025)...', p(38));
-      const rnnoise = await ensureRnnoise();
-      const frameSize = rnnoise.frameSize || 480;
-
-      // Strip sub-bass kick drums before neural network so VAD tracks voice accurately
-      work = applyBiquad(work, sr, 'highpass', presetCfg.hpfPre, 0.707);
-
-      // Gentle pre-normalization so quiet speakers aren't suppressed as silence by RNNoise
-      let sumSqPre = 0, peakPre = 0;
+      // Gentle constant pre-scaling ONLY if recording is very quiet (never pumps or fluctuates)
+      let peakPre = 0;
       for (let i = 0; i < work.length; i++) {
         const a = Math.abs(work[i]);
         if (a > peakPre) peakPre = a;
-        sumSqPre += work[i] * work[i];
       }
-      const rmsPre = Math.sqrt(sumSqPre / Math.max(1, work.length));
-      const preGain = rmsPre > 1e-5 ? Math.min(4.0, Math.min(0.9 / Math.max(peakPre, 1e-5), 0.16 / rmsPre)) : 1.0;
-
-      const totalFrames = Math.ceil(work.length / frameSize);
-      const vadPerFrame = new Float32Array(totalFrames);
-      const pcmBuf = new Float32Array(work.length);
-      for (let i = 0; i < work.length; i++) {
-        pcmBuf[i] = Math.max(-32767, Math.min(32767, work[i] * preGain * 32767));
+      const preGain = (peakPre > 1e-4 && peakPre < 0.35) ? Math.min(3.0, 0.75 / peakPre) : 1.0;
+      if (preGain !== 1.0) {
+        for (let i = 0; i < work.length; i++) work[i] *= preGain;
       }
 
-      const frame = new Float32Array(frameSize);
-      for (let pass = 0; pass < presetCfg.passes; pass++) {
+      // Stage 2: Single-Pass Smooth DeepFilterNet3 AI (48kHz Complex Deep Filtering — ZERO choppy VAD gate!)
+      let cleaned = new Float32Array(work.length);
+      let engineLabel = 'DeepFilterNet3 AI';
+      try {
+        setProgress('שלב 2/3: טוען מנוע DeepFilterNet3 AI (פעם אחת בלבד)...', p(34));
+        const df = await createDeepFilterInstance(attenLimDb, presetCfg.postBeta);
+        try {
+          const fl = df.frameLength || 480;
+          const delaySamples = fl * 2; // DeepFilterNet3 2-frame STFT lookahead compensation
+          const totalLen = work.length + delaySamples;
+          const totalFrames = Math.ceil(totalLen / fl);
+          const inp = new Float32Array(fl);
+
+          for (let f = 0; f < totalFrames; f++) {
+            const off = f * fl;
+            inp.fill(0);
+            if (off < work.length) {
+              const avail = Math.min(fl, work.length - off);
+              for (let i = 0; i < avail; i++) inp[i] = work[off + i];
+            }
+            const outFrame = df.process(inp);
+            const writeStart = off - delaySamples;
+            for (let i = 0; i < outFrame.length; i++) {
+              const dst = writeStart + i;
+              if (dst >= 0 && dst < cleaned.length) {
+                cleaned[dst] = outFrame[i];
+              }
+            }
+            if ((f & 127) === 0) {
+              setProgress('שלב 2/3: DeepFilterNet3 AI מנקה מוזיקה בצורה חלקה...', p(38 + (f / Math.max(1, totalFrames)) * 46));
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
+        } finally {
+          df.destroy();
+        }
+      } catch (dfErr) {
+        // Automatic graceful fallback for older devices without WASM SIMD: smooth single-pass RNNoise (NO gate!)
+        console.warn('DeepFilterNet3 unavailable, falling back to smooth single-pass RNNoise:', dfErr);
+        engineLabel = 'RNNoise AI (חלק)';
+        setProgress('שלב 2/3: מנקה מוזיקה במצב תאימות חלק (RNNoise)...', p(38));
+        const rnnoise = await ensureRnnoise();
+        const frameSize = rnnoise.frameSize || 480;
+        const totalFrames = Math.ceil(work.length / frameSize);
+        const frame = new Float32Array(frameSize);
         const denoiseState = rnnoise.createDenoiseState();
         try {
           for (let f = 0; f < totalFrames; f++) {
             const off = f * frameSize;
-            const avail = Math.min(frameSize, pcmBuf.length - off);
+            const avail = Math.min(frameSize, work.length - off);
             frame.fill(0);
-            for (let i = 0; i < avail; i++) frame[i] = pcmBuf[off + i];
-            const vadProb = denoiseState.processFrame(frame);
-            if (pass === 0) vadPerFrame[f] = vadProb;
-            for (let i = 0; i < avail; i++) pcmBuf[off + i] = frame[i];
-            if ((f & 511) === 0) {
-              const overallFrac = (pass + f / Math.max(1, totalFrames)) / presetCfg.passes;
-              setProgress(`שלב 2/4: AI מפריד דיבור ממוזיקה (מעבר ${pass + 1}/${presetCfg.passes})...`, p(40 + overallFrac * 36));
+            for (let i = 0; i < avail; i++) {
+              frame[i] = Math.max(-32767, Math.min(32767, work[off + i] * 32767));
+            }
+            denoiseState.processFrame(frame);
+            for (let i = 0; i < avail; i++) {
+              cleaned[off + i] = frame[i] / 32767;
+            }
+            if ((f & 255) === 0) {
+              setProgress('שלב 2/3: מנקה מוזיקה בצורה חלקה...', p(40 + (f / Math.max(1, totalFrames)) * 44));
               await new Promise((r) => setTimeout(r, 0));
             }
           }
@@ -2648,87 +2715,33 @@
         }
       }
 
-      const cleaned = new Float32Array(work.length);
-      const invScale = 1 / 32767;
-      for (let i = 0; i < cleaned.length; i++) cleaned[i] = pcmBuf[i] * invScale;
-
-      // Stage 3: Smart Smoothed Neural VAD Music Gate (60ms lookahead + 260ms hangover)
-      setProgress('שלב 3/4: מסיר שאריות מוזיקה בין משפטים...', p(80));
-      let speechFrames = 0;
-      for (let f = 0; f < totalFrames; f++) {
-        if (vadPerFrame[f] >= presetCfg.vadLow) speechFrames++;
-      }
-      const speechRatio = speechFrames / Math.max(1, totalFrames);
-
-      if (gateAmount > 0.01 && speechRatio > 0.02) {
-        const lookahead = 6;  // 60ms so word starts never clip
-        const hangover = 26;  // 260ms so word endings fade naturally
-        const gateFloor = Math.max(0.02, 1.0 - gateAmount * presetCfg.maxGateAtten);
-        const attackCoeff = Math.exp(-1 / (0.014 * sr));
-        const releaseCoeff = Math.exp(-1 / (0.115 * sr));
-        let envGain = 1.0;
-
-        for (let f = 0; f < totalFrames; f++) {
-          let maxV = 0;
-          const a = Math.max(0, f - hangover);
-          const b = Math.min(totalFrames - 1, f + lookahead);
-          for (let k = a; k <= b; k++) {
-            if (vadPerFrame[k] > maxV) maxV = vadPerFrame[k];
-          }
-          const t = Math.max(0, Math.min(1, (maxV - presetCfg.vadLow) / Math.max(0.05, presetCfg.vadHigh - presetCfg.vadLow)));
-          const targetGain = gateFloor + (1.0 - gateFloor) * (t * t * (3 - 2 * t));
-          const off = f * frameSize;
-          const end = Math.min(cleaned.length, off + frameSize);
-          for (let i = off; i < end; i++) {
-            const coeff = targetGain > envGain ? attackCoeff : releaseCoeff;
-            envGain = coeff * envGain + (1 - coeff) * targetGain;
-            cleaned[i] *= envGain;
-          }
-        }
-      }
-
-      // Stage 4: Speech Intelligibility EQ + Dynamic Speech Leveler + Soft Limiter
-      setProgress('שלב 4/4: מחדד ומגביר את קול הדובר...', p(90));
+      // Stage 3: Smooth, Constant-Gain Vocal Clarity EQ + Gentle Soft Limiter (ZERO pumping / ZERO chopping)
+      setProgress('שלב 3/3: מחדד ומגביר את קול הדובר...', p(88));
       let mastered = applyBiquad(cleaned, sr, 'highpass', presetCfg.hpfPost, 0.707);
-      mastered = applyBiquad(mastered, sr, 'peaking', 320, 1.0, -2.5);
-      mastered = applyBiquad(mastered, sr, 'peaking', 2700, 0.85, presetCfg.presenceDb);
-      mastered = applyBiquad(mastered, sr, 'lowpass', presetCfg.lpfPost, 0.707);
+      mastered = applyBiquad(mastered, sr, 'peaking', 2800, 0.8, presetCfg.presenceDb);
 
-      // Measure speech-only RMS to lift quiet voices cleanly without blasting noise
-      let speechSq = 0, speechN = 0;
-      let nonSpeechSqOrig = 0, nonSpeechSqClean = 0, nonSpeechN = 0;
-      for (let f = 0; f < totalFrames; f++) {
-        const off = f * frameSize;
-        const end = Math.min(mastered.length, off + frameSize);
-        if (vadPerFrame[f] >= presetCfg.vadLow) {
-          for (let i = off; i < end; i++) { speechSq += mastered[i] * mastered[i]; speechN++; }
-        } else {
-          for (let i = off; i < end; i++) {
-            nonSpeechSqOrig += extracted.origMono[i] * extracted.origMono[i];
-            nonSpeechSqClean += mastered[i] * mastered[i];
-            nonSpeechN++;
-          }
-        }
-      }
-      const activeRms = speechN > 480
-        ? Math.sqrt(speechSq / speechN)
-        : Math.sqrt(mastered.reduce((acc, v) => acc + v * v, 0) / Math.max(1, mastered.length));
-      const targetRms = 0.14 * boostFactor;
-      const autoGain = activeRms > 1e-5 ? Math.min(6.5, Math.max(0.75, targetRms / activeRms)) : boostFactor;
-
-      // Apply smooth speech leveler + soft-knee tanh limiter (ceiling 0.94 -> zero digital clipping)
+      // Compute constant smooth RMS normalization across active audio (never modulates frame-by-frame)
+      let sumSqOrig = 0, sumSqClean = 0;
       for (let i = 0; i < mastered.length; i++) {
-        const v = mastered[i] * autoGain;
-        mastered[i] = Math.tanh(v / 0.94) * 0.94;
+        sumSqOrig += extracted.origMono[i] * extracted.origMono[i];
+        sumSqClean += mastered[i] * mastered[i];
       }
+      const rmsOrig = Math.sqrt(sumSqOrig / Math.max(1, mastered.length));
+      const rmsClean = Math.sqrt(sumSqClean / Math.max(1, mastered.length));
+      const baseTarget = Math.max(0.11, Math.min(0.22, rmsOrig * 0.95));
+      const constantGain = rmsClean > 1e-5
+        ? Math.min(5.0, Math.max(0.85, (baseTarget / rmsClean) * boostFactor))
+        : boostFactor;
 
-      // Compute music attenuation stats for user feedback
-      let redDbText = '';
-      if (nonSpeechN > 480 && nonSpeechSqOrig > 1e-8) {
-        const origBg = Math.sqrt(nonSpeechSqOrig / nonSpeechN);
-        const cleanBg = Math.sqrt(nonSpeechSqClean / nonSpeechN) * Math.min(autoGain, 2.0);
-        const db = Math.max(0, Math.min(45, 20 * Math.log10((origBg + 1e-7) / (cleanBg + 1e-7))));
-        if (db >= 1) redDbText = ` • מוזיקת הרקע הונחתה ב-${db.toFixed(1)}dB`;
+      for (let i = 0; i < mastered.length; i++) {
+        const v = mastered[i] * constantGain;
+        // Soft saturation limiter only above ±0.75 so normal speech stays 100% linear & undistorted
+        if (Math.abs(v) <= 0.75) {
+          mastered[i] = v;
+        } else {
+          const sign = v < 0 ? -1 : 1;
+          mastered[i] = sign * (0.75 + 0.20 * Math.tanh((Math.abs(v) - 0.75) / 0.20));
+        }
       }
 
       const wavBytes = encodeWavPCM16(mastered, sr);
@@ -2736,7 +2749,7 @@
         try { URL.revokeObjectURL(cachedVoiceResult.cleanWavUrl); } catch (_) {}
       }
       const cleanWavUrl = URL.createObjectURL(new Blob([wavBytes], { type: 'audio/wav' }));
-      const statsText = `✅ הקול בודד בהצלחה! זוהו ${Math.round(speechRatio * 100)}% קטעי דיבור${usedStereo ? ' • חילוץ סטריאו→מרכז הופעל' : ''}${redDbText}`;
+      const statsText = `✅ עובד חלק עם ${engineLabel} (${attenLimDb}dB ניקוי • הגברה ${Math.round(boostFactor * 100)}%${usedStereo ? ' • מרכז סטריאו' : ''})`;
 
       cachedVoiceResult = {
         settingsSig: sig,
