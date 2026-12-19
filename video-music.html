@@ -778,14 +778,136 @@
       color: #fca5a5;
       font-size: 13.5px;
     }
+    .tool-mode-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 6px;
+    }
+    .tool-mode-btn {
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 11px 10px;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      line-height: 1.25;
+      transition: all 0.16s ease;
+    }
+    .tool-mode-btn small {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.78;
+    }
+    .tool-mode-btn.active {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(16, 185, 129, 0.14));
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(34, 197, 94, 0.18);
+    }
+    .tool-mode-btn.voice-tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(99, 102, 241, 0.2));
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.22);
+    }
+    .voice-preview-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.22));
+      color: #e0f2fe;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .voice-preview-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .voice-preview-btn:not(:disabled):active { transform: scale(0.985); }
+    .voice-ab-box {
+      display: none;
+      margin-top: 12px;
+      padding: 13px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .voice-ab-box.active { display: block; }
+    .voice-stats-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .voice-ab-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .voice-ab-btn {
+      padding: 10px 8px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .voice-ab-btn.playing-orig {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+    .voice-ab-btn.playing-clean {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+    .voice-wav-link {
+      display: block;
+      margin-top: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      text-decoration: none;
+      padding: 7px;
+      border-radius: 9px;
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      background: rgba(14, 165, 233, 0.06);
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header">
-      <div class="badge">🎬 עריכת סרטון (אורך / רוחב / הזזה) + שירים אמיתיים</div>
-      <h1>עריכת סרטון והוספת שיר</h1>
-      <p class="sub">בחר סרטון מהגלריה, הזז והרם אותו איך שצריך (לאורך, לרוחב, זום וסיבוב), הוסף שיר <b>עד סוף הסרטון או עד סוף השיר</b> ושמור ישר לגלריה.</p>
+      <div class="badge">🎬 עריכת סרטון • הוספת שירים + 🎙️ בידוד דיבור (AI)</div>
+      <h1>סטודיו עריכת סרטון וסאונד</h1>
+      <p class="sub">בחר סרטון מהגלריה, התאם מסגרת (לאורך/לרוחב/זום), <b>הוסף שיר מלא</b> או <b>בודד את הקול של הדובר והסר מוזיקת רקע (AI)</b> ושמור ישר לגלריה.</p>
     </div>
 
     <!-- STEP 1: Pick Video from Gallery & Interactive Framing -->
@@ -887,6 +1009,19 @@
       </div>
     </div>
 
+    <!-- TOOL MODE SWITCHER: Add Music vs AI Voice Isolation -->
+    <div class="tool-mode-bar" id="toolModeBar">
+      <button type="button" class="tool-mode-btn active" id="toolModeMusicBtn">
+        <span>🎵 הוסף שיר לסרטון</span>
+        <small>להיטים, שירים מלאים או מהטלפון</small>
+      </button>
+      <button type="button" class="tool-mode-btn voice-tab" id="toolModeVoiceBtn">
+        <span>🎙️ בודד דיבור והסר מוזיקה</span>
+        <small>ניקוי AI למוזיקת רקע + הגברת הדובר</small>
+      </button>
+    </div>
+
+    <div id="musicModeSection">
     <!-- STEP 2: Choose Real Music -->
     <div class="card">
       <div class="step-title"><span class="step-num">2</span> בחר שיר אמיתי</div>
@@ -1018,8 +1153,65 @@
         <span id="trimLabelSpan">חתוך גם את הסרטון עצמו ב-<b id="trimTimeText">01:36</b> (אם לא מסומן — כל הסרטון נשמר)</span>
       </label>
     </div>
+    </div><!-- /musicModeSection -->
 
-    <!-- MIX BUTTON -->
+    <!-- VOICE ISOLATION MODE (AI Neural Speech Separation + Music Removal) -->
+    <div id="voiceModeSection" style="display:none;">
+      <div class="card">
+        <div class="step-title"><span class="step-num" style="background:#38bdf8;">2</span> בידוד דיבור והסרת מוזיקת רקע (AI)</div>
+        <div class="tip-box" style="margin-top:0;margin-bottom:12px;background:rgba(56,189,248,0.09);border-color:rgba(56,189,248,0.35);color:#bae6fd;">
+          🎙️ <b>איך זה עובד:</b> מנוע רשת נוירונים (<b>RNNoise 2025 AI</b>) + חילוץ קול מרכזי (סטריאו) + הגברת תדרי דיבור — מנקה את מוזיקת הרקע ומרים את מה שהאדם אומר, ישירות בטלפון שלך!
+        </div>
+
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;color:#cbd5e1;">🎚️ עוצמת הסרת המוזיקה:</div>
+        <div class="mode-pills" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px;">
+          <div class="mode-pill" id="voicePresetGentle">🌿 עדין</div>
+          <div class="mode-pill active" id="voicePresetStrong">🔥 חזק (מומלץ)</div>
+          <div class="mode-pill" id="voicePresetMax">⚡ מקסימלי</div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>🔊 הגברת קול הדובר</span>
+            <span id="voiceBoostLabel">175%</span>
+          </div>
+          <input type="range" id="voiceBoostRange" min="100" max="300" step="5" value="175" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>🔇 חיתוך מוזיקה בין משפטים (שער AI)</span>
+            <span id="voiceGateLabel">75%</span>
+          </div>
+          <input type="range" id="voiceGateRange" min="0" max="100" step="5" value="75" />
+        </div>
+
+        <label class="checkbox-row" style="margin-top:8px;">
+          <input type="checkbox" id="voiceCenterChk" checked />
+          <span>חלץ קול מרכזי והחלש מוזיקה סטריאופונית (מדלג אוטומטית אם הסרטון מונו)</span>
+        </label>
+
+        <button type="button" class="voice-preview-btn" id="voicePreviewRunBtn" disabled>
+          🎧 נקה והשמע השוואת לפני / אחרי (תצוגה מקדימה)
+        </button>
+
+        <div class="voice-ab-box" id="voiceAbBox">
+          <div class="voice-stats-pill" id="voiceStatsPill">מוכן להשמעה</div>
+          <div class="voice-ab-btns">
+            <button type="button" class="voice-ab-btn" id="abOrigBtn">🔊 לפני (מקור)</button>
+            <button type="button" class="voice-ab-btn" id="abCleanBtn">🎙️ אחרי (מבודד)</button>
+            <button type="button" class="voice-ab-btn" id="abStopBtn" title="עצור">⏹️</button>
+          </div>
+          <div class="playback-bar" style="margin-top:4px;">
+            <input type="range" class="pb-scrub" id="abScrub" min="0" max="100" step="0.1" value="0" />
+            <span class="pb-time" id="abTime">00:00 / 00:00</span>
+          </div>
+          <a class="voice-wav-link" id="voiceWavDl" href="#" download="isolated-voice.wav">⬇️ הורד קובץ שמע נקי בלבד (WAV)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN ACTION BUTTON -->
     <button type="button" class="main-btn" id="renderBtn" disabled>✨ הוסף את השיר לסרטון</button>
 
     <div class="progress-box" id="progressBox">
@@ -1036,7 +1228,7 @@
 
     <!-- RESULT -->
     <div class="card result-card" id="resultCard" style="margin-top:16px;">
-      <div class="step-title">✅ הסרטון שלך מוכן עם השיר!</div>
+      <div class="step-title" id="resultTitle">✅ הסרטון שלך מוכן עם השיר!</div>
       <video id="outputVideoPreview" controls playsinline></video>
       <div class="action-btns">
         <button type="button" class="share-btn" id="shareGalleryBtn">📲 שמור לגלריה / שלח בווטסאפ</button>
@@ -1054,6 +1246,10 @@
     const CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
     const FFMPEG_ESM = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
     const UTIL_ESM = 'https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js';
+    const RNNOISE_URLS = [
+      'https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js',
+      'https://unpkg.com/@shiguredo/rnnoise-wasm@2025.1.5/dist/rnnoise.js'
+    ];
 
     // Built-in real studio-recorded songs (105s real instruments)
     const STUDIO_SONGS = [
@@ -1099,17 +1295,47 @@
       }
     ];
 
+    let toolMode = 'music'; // 'music' | 'voice'
     let selectedVideoFile = null;
     let videoDurationSec = 144;
     // selectedSong: { id, kind: 'itunes_hook' | 'url_full' | 'file', title, artist, url?, file?, ext, cover?, emoji? }
     let selectedSong = { ...STUDIO_SONGS[0] };
     let audioMode = 'mix';
     let durationMode = 'full_video'; // 'full_video' | 'full_song' | 'custom'
+    let voicePreset = 'strong'; // 'gentle' | 'strong' | 'max'
+    let rnnoiseInstance = null;
+    let cachedExtractedAudio = null; // { fileSig, channels, sampleRate, duration, origWavUrl }
+    let cachedVoiceResult = null; // { settingsSig, wavBytes, cleanWavUrl, origWavUrl, duration, statsText }
     let previewAudioEl = null;
     let activePreviewId = null;
     let ffmpegInstance = null;
+    let ffmpegBusyMode = 'music'; // controls progress label
     let lastOutputFile = null;
     let lastOutputUrl = null;
+
+    const toolModeMusicBtn = document.getElementById('toolModeMusicBtn');
+    const toolModeVoiceBtn = document.getElementById('toolModeVoiceBtn');
+    const musicModeSection = document.getElementById('musicModeSection');
+    const voiceModeSection = document.getElementById('voiceModeSection');
+    const resultTitle = document.getElementById('resultTitle');
+
+    const voicePresetGentle = document.getElementById('voicePresetGentle');
+    const voicePresetStrong = document.getElementById('voicePresetStrong');
+    const voicePresetMax = document.getElementById('voicePresetMax');
+    const voiceBoostRange = document.getElementById('voiceBoostRange');
+    const voiceBoostLabel = document.getElementById('voiceBoostLabel');
+    const voiceGateRange = document.getElementById('voiceGateRange');
+    const voiceGateLabel = document.getElementById('voiceGateLabel');
+    const voiceCenterChk = document.getElementById('voiceCenterChk');
+    const voicePreviewRunBtn = document.getElementById('voicePreviewRunBtn');
+    const voiceAbBox = document.getElementById('voiceAbBox');
+    const voiceStatsPill = document.getElementById('voiceStatsPill');
+    const abOrigBtn = document.getElementById('abOrigBtn');
+    const abCleanBtn = document.getElementById('abCleanBtn');
+    const abStopBtn = document.getElementById('abStopBtn');
+    const abScrub = document.getElementById('abScrub');
+    const abTime = document.getElementById('abTime');
+    const voiceWavDl = document.getElementById('voiceWavDl');
 
     const videoInput = document.getElementById('videoInput');
     const uploadLabel = document.getElementById('uploadLabel');
@@ -1546,6 +1772,8 @@
       bgBlurVideo.src = inputPreviewUrl;
       videoPreviewWrap.classList.add('active');
       renderBtn.disabled = false;
+      voicePreviewRunBtn.disabled = false;
+      if (typeof clearVoiceCache === 'function') clearVoiceCache();
       resultCard.classList.remove('active');
       errBox.style.display = 'none';
       resetVideoFrame();
@@ -1846,7 +2074,13 @@
       });
       ffmpeg.on('progress', ({ progress }) => {
         if (progress > 0 && progress <= 1) {
-          setProgress('משלב את השיר בסרטון...', 35 + progress * 60);
+          if (ffmpegBusyMode === 'voice_mux') {
+            setProgress('מרכיב את הקול המבודד חזרה על הסרטון...', 72 + progress * 24);
+          } else if (ffmpegBusyMode === 'voice_extract') {
+            setProgress('מחלץ שמע מהסרטון...', 12 + progress * 14);
+          } else {
+            setProgress('משלב את השיר בסרטון...', 35 + progress * 60);
+          }
         }
       });
 
@@ -1866,14 +2100,796 @@
       return ffmpeg;
     }
 
-    renderBtn.addEventListener('click', async () => {
-      if (!selectedVideoFile || !selectedSong) return;
+    // ─── Tool Mode Switcher (Music Mixer vs AI Voice Isolation) ───
+    function setToolMode(mode) {
+      toolMode = mode === 'voice' ? 'voice' : 'music';
+      toolModeMusicBtn.classList.toggle('active', toolMode === 'music');
+      toolModeVoiceBtn.classList.toggle('active', toolMode === 'voice');
+      musicModeSection.style.display = toolMode === 'music' ? 'block' : 'none';
+      voiceModeSection.style.display = toolMode === 'voice' ? 'block' : 'none';
+      renderBtn.textContent = toolMode === 'voice'
+        ? '🎙️ צור סרטון עם הקול המבודד (בלי מוזיקה)'
+        : '✨ הוסף את השיר לסרטון';
       stopPreview();
+      stopAbPreview();
+    }
+
+    toolModeMusicBtn.addEventListener('click', () => setToolMode('music'));
+    toolModeVoiceBtn.addEventListener('click', () => setToolMode('voice'));
+
+    // Auto-open Voice Isolation mode if ?mode=voice is in URL
+    try {
+      const sp = new URLSearchParams(window.location.search || '');
+      if (sp.get('mode') === 'voice') setToolMode('voice');
+    } catch (_) {}
+
+    // ─── Voice Isolation Presets & Controls ───
+    function setVoicePreset(preset) {
+      voicePreset = preset;
+      voicePresetGentle.classList.toggle('active', preset === 'gentle');
+      voicePresetStrong.classList.toggle('active', preset === 'strong');
+      voicePresetMax.classList.toggle('active', preset === 'max');
+      if (preset === 'gentle') {
+        voiceBoostRange.value = '140';
+        voiceGateRange.value = '40';
+      } else if (preset === 'strong') {
+        voiceBoostRange.value = '175';
+        voiceGateRange.value = '75';
+      } else {
+        voiceBoostRange.value = '220';
+        voiceGateRange.value = '95';
+      }
+      voiceBoostLabel.textContent = voiceBoostRange.value + '%';
+      voiceGateLabel.textContent = voiceGateRange.value + '%';
+    }
+    voicePresetGentle.addEventListener('click', () => setVoicePreset('gentle'));
+    voicePresetStrong.addEventListener('click', () => setVoicePreset('strong'));
+    voicePresetMax.addEventListener('click', () => setVoicePreset('max'));
+    voiceBoostRange.addEventListener('input', () => { voiceBoostLabel.textContent = voiceBoostRange.value + '%'; });
+    voiceGateRange.addEventListener('input', () => { voiceGateLabel.textContent = voiceGateRange.value + '%'; });
+
+    // ─── A/B Synced Audio Comparison Player ───
+    let abOrigAudio = null;
+    let abCleanAudio = null;
+    let abActiveWhich = null; // 'orig' | 'clean' | null
+    let abTimer = null;
+
+    function stopAbPreview() {
+      if (abTimer) { clearInterval(abTimer); abTimer = null; }
+      if (abOrigAudio) { try { abOrigAudio.pause(); abOrigAudio.currentTime = 0; } catch (_) {} }
+      if (abCleanAudio) { try { abCleanAudio.pause(); abCleanAudio.currentTime = 0; } catch (_) {} }
+      abActiveWhich = null;
+      abOrigBtn.classList.remove('playing-orig');
+      abCleanBtn.classList.remove('playing-clean');
+      abOrigBtn.textContent = '🔊 לפני (מקור)';
+      abCleanBtn.textContent = '🎙️ אחרי (מבודד)';
+    }
+
+    function clearVoiceCache() {
+      stopAbPreview();
+      if (cachedExtractedAudio && cachedExtractedAudio.origWavUrl) {
+        try { URL.revokeObjectURL(cachedExtractedAudio.origWavUrl); } catch (_) {}
+      }
+      if (cachedVoiceResult && cachedVoiceResult.cleanWavUrl) {
+        try { URL.revokeObjectURL(cachedVoiceResult.cleanWavUrl); } catch (_) {}
+      }
+      cachedExtractedAudio = null;
+      cachedVoiceResult = null;
+      abOrigAudio = null;
+      abCleanAudio = null;
+      voiceAbBox.classList.remove('active');
+    }
+
+    function playAbTrack(which) {
+      if (!abOrigAudio || !abCleanAudio) return;
+      stopPreview();
+      try { inputVideoPreview.pause(); bgBlurVideo.pause(); } catch (_) {}
+      const target = which === 'clean' ? abCleanAudio : abOrigAudio;
+      const other = which === 'clean' ? abOrigAudio : abCleanAudio;
+
+      if (abActiveWhich === which && !target.paused) {
+        target.pause();
+        abActiveWhich = null;
+        abOrigBtn.classList.remove('playing-orig');
+        abCleanBtn.classList.remove('playing-clean');
+        abOrigBtn.textContent = '🔊 לפני (מקור)';
+        abCleanBtn.textContent = '🎙️ אחרי (מבודד)';
+        return;
+      }
+
+      // Seamlessly jump to the exact same timestamp when flipping A <-> B!
+      const syncTime = abActiveWhich ? (other.currentTime || 0) : (target.currentTime || 0);
+      try { other.pause(); } catch (_) {}
+      try {
+        if (isFinite(syncTime) && syncTime >= 0) target.currentTime = syncTime;
+      } catch (_) {}
+
+      abActiveWhich = which;
+      abOrigBtn.classList.toggle('playing-orig', which === 'orig');
+      abCleanBtn.classList.toggle('playing-clean', which === 'clean');
+      abOrigBtn.textContent = which === 'orig' ? '⏸️ מנגן לפני (מקור)' : '🔊 לפני (מקור)';
+      abCleanBtn.textContent = which === 'clean' ? '⏸️ מנגן אחרי (מבודד)' : '🎙️ אחרי (מבודד)';
+      target.play().catch(() => {});
+
+      if (abTimer) clearInterval(abTimer);
+      abTimer = setInterval(() => {
+        const curAud = abActiveWhich === 'clean' ? abCleanAudio : abOrigAudio;
+        if (!curAud) return;
+        const dur = (cachedVoiceResult && cachedVoiceResult.duration) || curAud.duration || 0;
+        const cur = curAud.currentTime || 0;
+        abScrub.value = dur > 0 ? String((cur / dur) * 100) : '0';
+        abTime.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+        if (curAud.ended) stopAbPreview();
+      }, 120);
+    }
+
+    abOrigBtn.addEventListener('click', () => playAbTrack('orig'));
+    abCleanBtn.addEventListener('click', () => playAbTrack('clean'));
+    abStopBtn.addEventListener('click', stopAbPreview);
+    abScrub.addEventListener('input', () => {
+      const dur = (cachedVoiceResult && cachedVoiceResult.duration) || 0;
+      if (dur <= 0) return;
+      const t = (Number(abScrub.value) / 100) * dur;
+      if (abOrigAudio) { try { abOrigAudio.currentTime = t; } catch (_) {} }
+      if (abCleanAudio) { try { abCleanAudio.currentTime = t; } catch (_) {} }
+      abTime.textContent = `${fmtTime(t)} / ${fmtTime(dur)}`;
+    });
+
+    // ─── 4-Stage Browser AI Voice Isolation Engine ───
+    async function ensureRnnoise() {
+      if (rnnoiseInstance) return rnnoiseInstance;
+      let lastErr = null;
+      for (const url of RNNOISE_URLS) {
+        try {
+          const mod = await import(url);
+          const Rnnoise = mod.Rnnoise || (mod.default && mod.default.Rnnoise);
+          if (!Rnnoise || typeof Rnnoise.load !== 'function') continue;
+          rnnoiseInstance = await Rnnoise.load();
+          return rnnoiseInstance;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw new Error('לא הצלחנו לטעון את מנוע ה-AI לבידוד דיבור: ' + (lastErr ? lastErr.message : 'שגיאת רשת'));
+    }
+
+    function encodeWavPCM16(monoSamples, sampleRate) {
+      const len = monoSamples.length;
+      const buf = new ArrayBuffer(44 + len * 2);
+      const view = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + len * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, len * 2, true);
+      let off = 44;
+      for (let i = 0; i < len; i++) {
+        let s = monoSamples[i];
+        if (s > 1) s = 1;
+        else if (s < -1) s = -1;
+        view.setInt16(off, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true);
+        off += 2;
+      }
+      return new Uint8Array(buf);
+    }
+
+    function parseWavPCM16(u8) {
+      const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      let pos = 12;
+      let numChannels = 1;
+      let sampleRate = 48000;
+      let bitsPerSample = 16;
+      let dataOffset = -1;
+      let dataSize = 0;
+      while (pos + 8 <= u8.byteLength) {
+        const id = String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
+        const sz = view.getUint32(pos + 4, true);
+        if (id === 'fmt ') {
+          numChannels = view.getUint16(pos + 10, true);
+          sampleRate = view.getUint32(pos + 12, true);
+          bitsPerSample = view.getUint16(pos + 22, true);
+        } else if (id === 'data') {
+          dataOffset = pos + 8;
+          dataSize = Math.min(sz, u8.byteLength - dataOffset);
+          break;
+        }
+        pos += 8 + sz + (sz & 1);
+      }
+      if (dataOffset < 0 || bitsPerSample !== 16) {
+        throw new Error('לא נמצא פס שמע תקין בסרטון');
+      }
+      const totalFrames = Math.floor(dataSize / (2 * numChannels));
+      const channels = Array.from({ length: numChannels }, () => new Float32Array(totalFrames));
+      let p = dataOffset;
+      for (let i = 0; i < totalFrames; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          channels[c][i] = view.getInt16(p, true) / 32768;
+          p += 2;
+        }
+      }
+      return { channels, sampleRate, duration: totalFrames / sampleRate };
+    }
+
+    async function extractAudio48kFromVideo(file) {
+      const fileSig = `${file.name}_${file.size}_${file.lastModified}`;
+      if (cachedExtractedAudio && cachedExtractedAudio.fileSig === fileSig) {
+        return cachedExtractedAudio;
+      }
+
+      let extracted = null;
+      // Fast native Web Audio decode + resample to 48kHz
+      try {
+        setProgress('קורא ומפענח את השמע מהסרטון...', 8);
+        const ab = await file.arrayBuffer();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          const ctx = new AC();
+          try {
+            const decoded = await ctx.decodeAudioData(ab.slice(0));
+            const numCh = Math.min(2, Math.max(1, decoded.numberOfChannels));
+            const targetLen = Math.max(1, Math.ceil(decoded.duration * 48000));
+            const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            if (decoded.sampleRate === 48000) {
+              const chs = [];
+              for (let c = 0; c < numCh; c++) chs.push(new Float32Array(decoded.getChannelData(c)));
+              extracted = { channels: chs, sampleRate: 48000, duration: decoded.duration };
+            } else if (OAC) {
+              const oac = new OAC(numCh, targetLen, 48000);
+              const src = oac.createBufferSource();
+              src.buffer = decoded;
+              src.connect(oac.destination);
+              src.start(0);
+              const rendered = await oac.startRendering();
+              const chs = [];
+              for (let c = 0; c < numCh; c++) chs.push(new Float32Array(rendered.getChannelData(c)));
+              extracted = { channels: chs, sampleRate: 48000, duration: rendered.duration };
+            }
+          } finally {
+            try { await ctx.close(); } catch (_) {}
+          }
+        }
+      } catch (_) {
+        extracted = null;
+      }
+
+      // Universal FFmpeg WASM fallback (handles iPhone HEVC .MOV & any container Safari won't decode natively)
+      if (!extracted) {
+        const ffmpeg = await ensureFFmpeg();
+        const { fetchFile } = await import(UTIL_ESM);
+        const extMatch = file.name.match(/\.[a-zA-Z0-9]+$/);
+        const inExt = extMatch ? extMatch[0].toLowerCase() : '.mp4';
+        const tmpIn = 'v_src' + inExt;
+        const tmpWav = 'v_src_48k.wav';
+        ffmpegBusyMode = 'voice_extract';
+        setProgress('מחלץ שמע באיכות 48kHz מהסרטון...', 14);
+        await ffmpeg.writeFile(tmpIn, await fetchFile(file));
+        const rc = await ffmpeg.exec(['-i', tmpIn, '-vn', '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', tmpWav]);
+        try { await ffmpeg.deleteFile(tmpIn); } catch (_) {}
+        if (rc !== 0) {
+          throw new Error('לא נמצא פס שמע בסרטון הזה (או שהסרטון מושתק)');
+        }
+        const wavData = await ffmpeg.readFile(tmpWav);
+        try { await ffmpeg.deleteFile(tmpWav); } catch (_) {}
+        extracted = parseWavPCM16(wavData);
+      }
+
+      // Build mono original WAV URL for instant A/B comparison
+      const len = extracted.channels[0].length;
+      const origMono = new Float32Array(len);
+      if (extracted.channels.length >= 2) {
+        const L = extracted.channels[0];
+        const R = extracted.channels[1];
+        for (let i = 0; i < len; i++) origMono[i] = 0.5 * (L[i] + R[i]);
+      } else {
+        origMono.set(extracted.channels[0]);
+      }
+      const origWavBytes = encodeWavPCM16(origMono, 48000);
+      const origWavUrl = URL.createObjectURL(new Blob([origWavBytes], { type: 'audio/wav' }));
+      cachedExtractedAudio = { fileSig, ...extracted, origMono, origWavUrl };
+      return cachedExtractedAudio;
+    }
+
+    function fftRadix2(re, im, inverse) {
+      const n = re.length;
+      let j = 0;
+      for (let i = 1; i < n; i++) {
+        let bit = n >> 1;
+        while (j & bit) { j ^= bit; bit >>= 1; }
+        j ^= bit;
+        if (i < j) {
+          let tr = re[i]; re[i] = re[j]; re[j] = tr;
+          let ti = im[i]; im[i] = im[j]; im[j] = ti;
+        }
+      }
+      const sign = inverse ? 1 : -1;
+      for (let len = 2; len <= n; len <<= 1) {
+        const ang = (sign * 2 * Math.PI) / len;
+        const wLenRe = Math.cos(ang);
+        const wLenIm = Math.sin(ang);
+        const half = len >> 1;
+        for (let i = 0; i < n; i += len) {
+          let wRe = 1, wIm = 0;
+          for (let k = 0; k < half; k++) {
+            const uRe = re[i + k], uIm = im[i + k];
+            const vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
+            const vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
+            re[i + k] = uRe + vRe;
+            im[i + k] = uIm + vIm;
+            re[i + k + half] = uRe - vRe;
+            im[i + k + half] = uIm - vIm;
+            const nwRe = wRe * wLenRe - wIm * wLenIm;
+            wIm = wRe * wLenIm + wIm * wLenRe;
+            wRe = nwRe;
+          }
+        }
+      }
+      if (inverse) {
+        const invN = 1 / n;
+        for (let i = 0; i < n; i++) { re[i] *= invN; im[i] *= invN; }
+      }
+    }
+
+    // Stage 1: Auto Stereo Mid-Side Spectral Center Extraction (strips panned stereo music!)
+    async function stereoCenterExtract48k(left, right, alpha, floor, onProgress) {
+      const len = left.length;
+      let midE = 0, sideE = 0;
+      const stride = Math.max(1, Math.floor(len / 48000));
+      for (let i = 0; i < len; i += stride) {
+        const m = 0.5 * (left[i] + right[i]);
+        const s = 0.5 * (left[i] - right[i]);
+        midE += m * m;
+        sideE += s * s;
+      }
+      // If mono or near-mono, return clean mono sum directly without spectral artifacts
+      if (sideE / (midE + 1e-12) < 0.015) {
+        const mono = new Float32Array(len);
+        for (let i = 0; i < len; i++) mono[i] = 0.5 * (left[i] + right[i]);
+        return { samples: mono, usedStereo: false };
+      }
+
+      const N = 1024;
+      const hop = 512;
+      const win = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        // sqrt(Hann) analysis + synthesis gives exact unity COLA overlap-add
+        win[i] = Math.sqrt(0.5 * (1 - Math.cos((2 * Math.PI * i) / N)));
+      }
+      const out = new Float32Array(len);
+      const lRe = new Float32Array(N), lIm = new Float32Array(N);
+      const rRe = new Float32Array(N), rIm = new Float32Array(N);
+      const mRe = new Float32Array(N), mIm = new Float32Array(N);
+      const totalHops = Math.ceil(len / hop);
+
+      for (let h = 0; h < totalHops; h++) {
+        const start = h * hop;
+        for (let i = 0; i < N; i++) {
+          const idx = start + i;
+          const w = win[i];
+          lRe[i] = idx < len ? left[idx] * w : 0;
+          rRe[i] = idx < len ? right[idx] * w : 0;
+          lIm[i] = 0;
+          rIm[i] = 0;
+        }
+        fftRadix2(lRe, lIm, false);
+        fftRadix2(rRe, rIm, false);
+
+        for (let k = 0; k < N; k++) {
+          const mr = 0.5 * (lRe[k] + rRe[k]);
+          const mi = 0.5 * (lIm[k] + rIm[k]);
+          const sr = 0.5 * (lRe[k] - rRe[k]);
+          const si = 0.5 * (lIm[k] - rIm[k]);
+          const m2 = mr * mr + mi * mi;
+          const s2 = sr * sr + si * si;
+          let g = (m2 - alpha * s2) / (m2 + 1e-10);
+          if (g < floor) g = floor;
+          else if (g > 1) g = 1;
+          mRe[k] = mr * g;
+          mIm[k] = mi * g;
+        }
+        fftRadix2(mRe, mIm, true);
+        for (let i = 0; i < N; i++) {
+          const idx = start + i;
+          if (idx < len) out[idx] += mRe[i] * win[i];
+        }
+        if ((h & 255) === 0) {
+          if (onProgress) onProgress(h / Math.max(1, totalHops));
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      return { samples: out, usedStereo: true };
+    }
+
+    function applyBiquad(samples, sr, type, freq, Q, gainDb = 0) {
+      const w0 = (2 * Math.PI * freq) / sr;
+      const cosW = Math.cos(w0);
+      const sinW = Math.sin(w0);
+      const alpha = sinW / (2 * Q);
+      const A = Math.pow(10, gainDb / 40);
+      let b0, b1, b2, a0, a1, a2;
+      if (type === 'highpass') {
+        b0 = (1 + cosW) / 2; b1 = -(1 + cosW); b2 = (1 + cosW) / 2;
+        a0 = 1 + alpha; a1 = -2 * cosW; a2 = 1 - alpha;
+      } else if (type === 'lowpass') {
+        b0 = (1 - cosW) / 2; b1 = 1 - cosW; b2 = (1 - cosW) / 2;
+        a0 = 1 + alpha; a1 = -2 * cosW; a2 = 1 - alpha;
+      } else {
+        // peaking EQ
+        b0 = 1 + alpha * A; b1 = -2 * cosW; b2 = 1 - alpha * A;
+        a0 = 1 + alpha / A; a1 = -2 * cosW; a2 = 1 - alpha / A;
+      }
+      b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+      const out = new Float32Array(samples.length);
+      let z1 = 0, z2 = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const x = samples[i];
+        const y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        out[i] = y;
+      }
+      return out;
+    }
+
+    function getVoiceSettingsSig() {
+      if (!selectedVideoFile) return '';
+      return [
+        selectedVideoFile.name,
+        selectedVideoFile.size,
+        selectedVideoFile.lastModified,
+        voicePreset,
+        voiceBoostRange.value,
+        voiceGateRange.value,
+        voiceCenterChk.checked ? '1' : '0'
+      ].join('|');
+    }
+
+    async function runVoiceIsolationPipeline(progressScale = 1.0) {
+      if (!selectedVideoFile) throw new Error('יש לבחור קודם סרטון מהגלריה');
+      const sig = getVoiceSettingsSig();
+      if (cachedVoiceResult && cachedVoiceResult.settingsSig === sig) {
+        return cachedVoiceResult;
+      }
+
+      const p = (v) => Math.round(v * progressScale);
+      const extracted = await extractAudio48kFromVideo(selectedVideoFile);
+      const sr = 48000;
+      const boostFactor = Math.max(1.0, Math.min(3.0, Number(voiceBoostRange.value || 175) / 100));
+      const gateAmount = Math.max(0, Math.min(1, Number(voiceGateRange.value || 75) / 100));
+      const doCenter = voiceCenterChk.checked && extracted.channels.length >= 2;
+
+      const presetCfg = voicePreset === 'gentle'
+        ? { passes: 1, stereoAlpha: 1.15, stereoFloor: 0.16, hpfPre: 75, hpfPost: 80, lpfPost: 8200, presenceDb: 3.0, vadLow: 0.18, vadHigh: 0.48, maxGateAtten: 0.72 }
+        : voicePreset === 'max'
+          ? { passes: 3, stereoAlpha: 2.35, stereoFloor: 0.04, hpfPre: 110, hpfPost: 115, lpfPost: 6500, presenceDb: 5.8, vadLow: 0.28, vadHigh: 0.62, maxGateAtten: 0.975 }
+          : { passes: 2, stereoAlpha: 1.65, stereoFloor: 0.08, hpfPre: 90, hpfPost: 95, lpfPost: 7400, presenceDb: 4.5, vadLow: 0.22, vadHigh: 0.54, maxGateAtten: 0.92 };
+
+      // Stage 1: Stereo center extraction
+      let work;
+      let usedStereo = false;
+      if (doCenter) {
+        setProgress('שלב 1/4: מחלץ קול מרכזי ומחליש מוזיקה סטריאופונית...', p(22));
+        const res = await stereoCenterExtract48k(
+          extracted.channels[0],
+          extracted.channels[1],
+          presetCfg.stereoAlpha,
+          presetCfg.stereoFloor,
+          (frac) => setProgress('שלב 1/4: מחלץ קול מרכזי ומחליש מוזיקה...', p(22 + frac * 14))
+        );
+        work = res.samples;
+        usedStereo = res.usedStereo;
+      } else {
+        work = new Float32Array(extracted.origMono);
+      }
+
+      // Stage 2: Pre-HPF + Pre-normalize + Real RNNoise 2025 GRU Neural Network
+      setProgress('שלב 2/4: טוען רשת נוירונים AI (RNNoise 2025)...', p(38));
+      const rnnoise = await ensureRnnoise();
+      const frameSize = rnnoise.frameSize || 480;
+
+      // Strip sub-bass kick drums before neural network so VAD tracks voice accurately
+      work = applyBiquad(work, sr, 'highpass', presetCfg.hpfPre, 0.707);
+
+      // Gentle pre-normalization so quiet speakers aren't suppressed as silence by RNNoise
+      let sumSqPre = 0, peakPre = 0;
+      for (let i = 0; i < work.length; i++) {
+        const a = Math.abs(work[i]);
+        if (a > peakPre) peakPre = a;
+        sumSqPre += work[i] * work[i];
+      }
+      const rmsPre = Math.sqrt(sumSqPre / Math.max(1, work.length));
+      const preGain = rmsPre > 1e-5 ? Math.min(4.0, Math.min(0.9 / Math.max(peakPre, 1e-5), 0.16 / rmsPre)) : 1.0;
+
+      const totalFrames = Math.ceil(work.length / frameSize);
+      const vadPerFrame = new Float32Array(totalFrames);
+      const pcmBuf = new Float32Array(work.length);
+      for (let i = 0; i < work.length; i++) {
+        pcmBuf[i] = Math.max(-32767, Math.min(32767, work[i] * preGain * 32767));
+      }
+
+      const frame = new Float32Array(frameSize);
+      for (let pass = 0; pass < presetCfg.passes; pass++) {
+        const denoiseState = rnnoise.createDenoiseState();
+        try {
+          for (let f = 0; f < totalFrames; f++) {
+            const off = f * frameSize;
+            const avail = Math.min(frameSize, pcmBuf.length - off);
+            frame.fill(0);
+            for (let i = 0; i < avail; i++) frame[i] = pcmBuf[off + i];
+            const vadProb = denoiseState.processFrame(frame);
+            if (pass === 0) vadPerFrame[f] = vadProb;
+            for (let i = 0; i < avail; i++) pcmBuf[off + i] = frame[i];
+            if ((f & 511) === 0) {
+              const overallFrac = (pass + f / Math.max(1, totalFrames)) / presetCfg.passes;
+              setProgress(`שלב 2/4: AI מפריד דיבור ממוזיקה (מעבר ${pass + 1}/${presetCfg.passes})...`, p(40 + overallFrac * 36));
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
+        } finally {
+          denoiseState.destroy();
+        }
+      }
+
+      const cleaned = new Float32Array(work.length);
+      const invScale = 1 / 32767;
+      for (let i = 0; i < cleaned.length; i++) cleaned[i] = pcmBuf[i] * invScale;
+
+      // Stage 3: Smart Smoothed Neural VAD Music Gate (60ms lookahead + 260ms hangover)
+      setProgress('שלב 3/4: מסיר שאריות מוזיקה בין משפטים...', p(80));
+      let speechFrames = 0;
+      for (let f = 0; f < totalFrames; f++) {
+        if (vadPerFrame[f] >= presetCfg.vadLow) speechFrames++;
+      }
+      const speechRatio = speechFrames / Math.max(1, totalFrames);
+
+      if (gateAmount > 0.01 && speechRatio > 0.02) {
+        const lookahead = 6;  // 60ms so word starts never clip
+        const hangover = 26;  // 260ms so word endings fade naturally
+        const gateFloor = Math.max(0.02, 1.0 - gateAmount * presetCfg.maxGateAtten);
+        const attackCoeff = Math.exp(-1 / (0.014 * sr));
+        const releaseCoeff = Math.exp(-1 / (0.115 * sr));
+        let envGain = 1.0;
+
+        for (let f = 0; f < totalFrames; f++) {
+          let maxV = 0;
+          const a = Math.max(0, f - hangover);
+          const b = Math.min(totalFrames - 1, f + lookahead);
+          for (let k = a; k <= b; k++) {
+            if (vadPerFrame[k] > maxV) maxV = vadPerFrame[k];
+          }
+          const t = Math.max(0, Math.min(1, (maxV - presetCfg.vadLow) / Math.max(0.05, presetCfg.vadHigh - presetCfg.vadLow)));
+          const targetGain = gateFloor + (1.0 - gateFloor) * (t * t * (3 - 2 * t));
+          const off = f * frameSize;
+          const end = Math.min(cleaned.length, off + frameSize);
+          for (let i = off; i < end; i++) {
+            const coeff = targetGain > envGain ? attackCoeff : releaseCoeff;
+            envGain = coeff * envGain + (1 - coeff) * targetGain;
+            cleaned[i] *= envGain;
+          }
+        }
+      }
+
+      // Stage 4: Speech Intelligibility EQ + Dynamic Speech Leveler + Soft Limiter
+      setProgress('שלב 4/4: מחדד ומגביר את קול הדובר...', p(90));
+      let mastered = applyBiquad(cleaned, sr, 'highpass', presetCfg.hpfPost, 0.707);
+      mastered = applyBiquad(mastered, sr, 'peaking', 320, 1.0, -2.5);
+      mastered = applyBiquad(mastered, sr, 'peaking', 2700, 0.85, presetCfg.presenceDb);
+      mastered = applyBiquad(mastered, sr, 'lowpass', presetCfg.lpfPost, 0.707);
+
+      // Measure speech-only RMS to lift quiet voices cleanly without blasting noise
+      let speechSq = 0, speechN = 0;
+      let nonSpeechSqOrig = 0, nonSpeechSqClean = 0, nonSpeechN = 0;
+      for (let f = 0; f < totalFrames; f++) {
+        const off = f * frameSize;
+        const end = Math.min(mastered.length, off + frameSize);
+        if (vadPerFrame[f] >= presetCfg.vadLow) {
+          for (let i = off; i < end; i++) { speechSq += mastered[i] * mastered[i]; speechN++; }
+        } else {
+          for (let i = off; i < end; i++) {
+            nonSpeechSqOrig += extracted.origMono[i] * extracted.origMono[i];
+            nonSpeechSqClean += mastered[i] * mastered[i];
+            nonSpeechN++;
+          }
+        }
+      }
+      const activeRms = speechN > 480
+        ? Math.sqrt(speechSq / speechN)
+        : Math.sqrt(mastered.reduce((acc, v) => acc + v * v, 0) / Math.max(1, mastered.length));
+      const targetRms = 0.14 * boostFactor;
+      const autoGain = activeRms > 1e-5 ? Math.min(6.5, Math.max(0.75, targetRms / activeRms)) : boostFactor;
+
+      // Apply smooth speech leveler + soft-knee tanh limiter (ceiling 0.94 -> zero digital clipping)
+      for (let i = 0; i < mastered.length; i++) {
+        const v = mastered[i] * autoGain;
+        mastered[i] = Math.tanh(v / 0.94) * 0.94;
+      }
+
+      // Compute music attenuation stats for user feedback
+      let redDbText = '';
+      if (nonSpeechN > 480 && nonSpeechSqOrig > 1e-8) {
+        const origBg = Math.sqrt(nonSpeechSqOrig / nonSpeechN);
+        const cleanBg = Math.sqrt(nonSpeechSqClean / nonSpeechN) * Math.min(autoGain, 2.0);
+        const db = Math.max(0, Math.min(45, 20 * Math.log10((origBg + 1e-7) / (cleanBg + 1e-7))));
+        if (db >= 1) redDbText = ` • מוזיקת הרקע הונחתה ב-${db.toFixed(1)}dB`;
+      }
+
+      const wavBytes = encodeWavPCM16(mastered, sr);
+      if (cachedVoiceResult && cachedVoiceResult.cleanWavUrl) {
+        try { URL.revokeObjectURL(cachedVoiceResult.cleanWavUrl); } catch (_) {}
+      }
+      const cleanWavUrl = URL.createObjectURL(new Blob([wavBytes], { type: 'audio/wav' }));
+      const statsText = `✅ הקול בודד בהצלחה! זוהו ${Math.round(speechRatio * 100)}% קטעי דיבור${usedStereo ? ' • חילוץ סטריאו→מרכז הופעל' : ''}${redDbText}`;
+
+      cachedVoiceResult = {
+        settingsSig: sig,
+        wavBytes,
+        cleanWavUrl,
+        origWavUrl: extracted.origWavUrl,
+        duration: extracted.duration,
+        statsText
+      };
+
+      // Populate A/B preview player
+      stopAbPreview();
+      abOrigAudio = new Audio(extracted.origWavUrl);
+      abCleanAudio = new Audio(cleanWavUrl);
+      voiceStatsPill.textContent = statsText;
+      abTime.textContent = `00:00 / ${fmtTime(extracted.duration)}`;
+      abScrub.value = '0';
+      const baseName = selectedVideoFile.name.replace(/\.[^.]+$/, '');
+      voiceWavDl.href = cleanWavUrl;
+      voiceWavDl.download = baseName + '-isolated-voice.wav';
+      voiceAbBox.classList.add('active');
+
+      return cachedVoiceResult;
+    }
+
+    voicePreviewRunBtn.addEventListener('click', async () => {
+      if (!selectedVideoFile) return;
+      errBox.style.display = 'none';
+      voicePreviewRunBtn.disabled = true;
+      renderBtn.disabled = true;
+      try {
+        await runVoiceIsolationPipeline(1.0);
+        setProgress('הקול המבודד מוכן להשוואה! 🎧', 100);
+        setTimeout(() => progressBox.classList.remove('active'), 700);
+        voiceAbBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = 'אופס, קרתה שגיאה בבידוד הקול: ' + (err && err.message ? err.message : String(err));
+        errBox.style.display = 'block';
+        progressBox.classList.remove('active');
+      } finally {
+        voicePreviewRunBtn.disabled = false;
+        renderBtn.disabled = false;
+      }
+    });
+
+    function buildVideoFramingFilter() {
+      const needsVideoEncode = !isVideoTransformDefault();
+      if (!needsVideoEncode) return { needsVideoEncode: false, videoFilterPrefix: '' };
+      const spec = computeVideoTransformSpec();
+      const preSteps = [];
+      if (vFrame.rotation === 90) preSteps.push('transpose=1');
+      else if (vFrame.rotation === 180) preSteps.push('transpose=1,transpose=1');
+      else if (vFrame.rotation === 270) preSteps.push('transpose=2');
+      if (vFrame.flipH) preSteps.push('hflip');
+      preSteps.push('setsar=1');
+
+      const blurR = Math.max(2, Math.min(14, Math.floor(Math.min(spec.outW, spec.outH) / 8)));
+      const bgChain = vFrame.bg === 'blur'
+        ? `[vbg_in]scale=${spec.outW}:${spec.outH}:force_original_aspect_ratio=increase,crop=${spec.outW}:${spec.outH},boxblur=${blurR}:2[vbg]`
+        : `[vbg_in]scale=${spec.outW}:${spec.outH},drawbox=x=0:y=0:w=iw:h=ih:color=black@1:t=fill[vbg]`;
+
+      const videoFilterPrefix =
+        `[0:v:0]${preSteps.join(',')},split=2[vbg_in][vfg_in];` +
+        `${bgChain};` +
+        `[vfg_in]scale=${spec.fgW}:${spec.fgH}[vfg];` +
+        `[vbg][vfg]overlay=x=${spec.overlayX}:y=${spec.overlayY}:shortest=1,format=yuv420p[vout];`;
+      return { needsVideoEncode: true, videoFilterPrefix };
+    }
+
+    renderBtn.addEventListener('click', async () => {
+      if (!selectedVideoFile) return;
+      if (toolMode === 'music' && !selectedSong) return;
+      stopPreview();
+      stopAbPreview();
       errBox.style.display = 'none';
       resultCard.classList.remove('active');
       renderBtn.disabled = true;
+      voicePreviewRunBtn.disabled = true;
 
       try {
+        if (toolMode === 'voice') {
+          const voiceRes = await runVoiceIsolationPipeline(0.68);
+          const ffmpeg = await ensureFFmpeg();
+          const { fetchFile } = await import(UTIL_ESM);
+
+          const extMatch = selectedVideoFile.name.match(/\.[a-zA-Z0-9]+$/);
+          const inExt = extMatch ? extMatch[0].toLowerCase() : '.mp4';
+          const inName = 'input_vid' + inExt;
+          const cleanWavName = 'isolated_voice.wav';
+
+          ffmpegBusyMode = 'voice_mux';
+          setProgress('טוען את הסרטון והקול המבודד לייצוא...', 72);
+          await ffmpeg.writeFile(inName, await fetchFile(selectedVideoFile));
+          await ffmpeg.writeFile(cleanWavName, voiceRes.wavBytes);
+
+          probeLogs = [];
+          await ffmpeg.exec(['-i', inName]);
+          const isHevc = /Stream #\d+:\d+.*Video:\s*hevc/i.test(probeLogs.join('\n'));
+          const { needsVideoEncode, videoFilterPrefix } = buildVideoFramingFilter();
+
+          const args = ['-i', inName, '-i', cleanWavName];
+          if (needsVideoEncode) {
+            const vOnlyFilter = videoFilterPrefix.replace(/;$/, '');
+            args.push(
+              '-filter_complex', vOnlyFilter,
+              '-map', '[vout]',
+              '-map', '1:a:0',
+              '-c:v', 'libx264',
+              '-preset', 'ultrafast',
+              '-crf', '23',
+              '-pix_fmt', 'yuv420p'
+            );
+          } else {
+            args.push(
+              '-map', '0:v:0',
+              '-map', '1:a:0',
+              '-c:v', 'copy'
+            );
+            if (isHevc) args.push('-tag:v', 'hvc1');
+          }
+          args.push(
+            '-c:a', 'aac',
+            '-b:a', '192k',
+            '-shortest',
+            '-movflags', '+faststart',
+            'output.mp4'
+          );
+
+          setProgress(needsVideoEncode ? 'מעבד מסגרת וידאו ומחבר קול מבודד...' : 'מחבר את הקול המבודד לסרטון...', 78);
+          const exitCode = await ffmpeg.exec(args);
+          if (exitCode !== 0) {
+            throw new Error('שגיאה בעיבוד הסרטון (קוד ' + exitCode + ')');
+          }
+
+          setProgress('מסיים ומכין לשמירה...', 96);
+          const data = await ffmpeg.readFile('output.mp4');
+          const blob = new Blob([data.buffer], { type: 'video/mp4' });
+          const baseName = selectedVideoFile.name.replace(/\.[^.]+$/, '');
+          const outFileName = baseName + '-voice-isolated.mp4';
+          lastOutputFile = new File([blob], outFileName, { type: 'video/mp4' });
+
+          if (lastOutputUrl) URL.revokeObjectURL(lastOutputUrl);
+          lastOutputUrl = URL.createObjectURL(blob);
+
+          resultTitle.textContent = '✅ הסרטון שלך מוכן עם הקול המבודד!';
+          outputVideoPreview.src = lastOutputUrl;
+          downloadLink.href = lastOutputUrl;
+          downloadLink.download = outFileName;
+
+          try { await ffmpeg.deleteFile(inName); } catch (_) {}
+          try { await ffmpeg.deleteFile(cleanWavName); } catch (_) {}
+          try { await ffmpeg.deleteFile('output.mp4'); } catch (_) {}
+
+          setProgress('מוכן! 🎉', 100);
+          setTimeout(() => progressBox.classList.remove('active'), 800);
+          resultCard.classList.add('active');
+          resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
+        ffmpegBusyMode = 'music';
+        resultTitle.textContent = '✅ הסרטון שלך מוכן עם השיר!';
         const ffmpeg = await ensureFFmpeg();
         const { fetchFile } = await import(UTIL_ESM);
 
@@ -2057,7 +3073,8 @@
         errBox.style.display = 'block';
         progressBox.classList.remove('active');
       } finally {
-        renderBtn.disabled = false;
+        renderBtn.disabled = !selectedVideoFile;
+        voicePreviewRunBtn.disabled = !selectedVideoFile;
       }
     });
 
@@ -2067,7 +3084,7 @@
         try {
           await navigator.share({
             files: [lastOutputFile],
-            title: 'סרטון עם שיר'
+            title: toolMode === 'voice' ? 'סרטון עם קול מבודד' : 'סרטון עם שיר'
           });
           return;
         } catch (e) {
