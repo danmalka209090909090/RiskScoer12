@@ -1511,6 +1511,7 @@ function renderDashboard(member) {
       <div class="flex items-center gap-2 overflow-x-auto touch-scroll-x pb-1 scrollbar-thin text-xs font-semibold">
         ${[
           ...(enabledLeagues.length > 1 ? [{ id: 'all', label: 'הכול (ווינר)' }] : []),
+          { id: 'nba', label: 'NBA' },
           ...[
             { id: 'ipl', label: 'ליגת העל' },
             { id: 'leumit', label: 'ליגה לאומית' },
@@ -1522,11 +1523,10 @@ function renderDashboard(member) {
             { id: 'cdr', label: 'גביע המלך' },
             { id: 'efl_cup', label: 'גביע הליגה' },
             { id: 'fa_cup', label: 'FA Cup' }
-          ].filter(lg => enabledLeagues.includes(lg.id)),
-          { id: 'nba', label: 'NBA' }
+          ].filter(lg => enabledLeagues.includes(lg.id))
         ].map(lg => `
           <button type="button" onclick="window.__setLeague('${lg.id}')" class="shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl whitespace-nowrap transition inline-flex items-center gap-2 ${ui.selectedLeague === lg.id ? 'rose-btn shadow-md' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">
-            ${lg.id === 'nba' ? '<span>🏀</span>' : renderLeagueIcon(lg.id, 'w-4 h-4 shrink-0')}
+            ${renderLeagueIcon(lg.id, lg.id === 'nba' ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0')}
             <span>${lg.label}</span>
           </button>
         `).join('')}

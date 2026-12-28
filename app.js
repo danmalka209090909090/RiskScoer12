@@ -1404,6 +1404,11 @@ function renderBrandLogo(sizeClass = 'w-10 h-10') {
 
 function renderLeagueIcon(lgId, sizeClass = 'w-5 h-5') {
   const logos = {
+    nba: {
+      src: 'https://a.espncdn.com/i/teamlogos/leagues/500/nba.png',
+      alt: 'NBA',
+      fallback: ''
+    },
     ipl: {
       src: 'https://he.wikipedia.org/wiki/Special:FilePath/Logo_winner_ligat.png?width=120',
       alt: 'ליגת העל',

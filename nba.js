@@ -761,11 +761,11 @@
       <span class="min-w-0 truncate font-bold">${esc(l.label)}</span>
       <span class="shrink-0 flex items-center gap-2"><b class="tabular-nums">${l.odds.toFixed(2)}</b><button type="button" onclick="window.__nbaRemove('${l.key}')" class="text-rose-300 font-black px-1">✕</button></span></div>`).join('');
     const sameGame = new Set(view.legs.map(l => l.gameId)).size < view.legs.length;
-    return `<div class="sticky bottom-20 sm:bottom-4 z-30 rounded-2xl border border-[#00E701]/50 bg-[#10161E] p-3 space-y-2 shadow-lg">
+    return `<div style="bottom:calc(0.5rem + env(safe-area-inset-bottom, 0px))" class="sticky z-30 rounded-2xl border border-[#00E701]/50 bg-[#10161E] p-3 space-y-2 shadow-lg">
       <div class="max-h-32 overflow-y-auto space-y-1">${rows}</div>
       ${sameGame ? '<div class="text-[10px] text-muted">שילוב מאותו משחק — היחס המשולב מותאם.</div>' : ''}
       <div class="flex items-center gap-2">
-        <input type="number" inputmode="numeric" min="1" max="${Math.round(member.balance || 0)}" value="${view.stake}" oninput="window.__nbaStake(this.value)" class="w-24 min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3 text-sm font-bold text-ink" />
+        <input type="number" inputmode="numeric" min="1" max="${Math.round(member.balance || 0)}" value="${view.stake}" oninput="window.__nbaStake(this.value)" class="w-24 min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3 text-base font-bold text-ink" />
         <button type="button" onclick="window.__nbaPlace()" class="flex-1 min-h-[44px] rounded-xl rose-btn text-sm font-black">שלח • יחס ${odds.toFixed(2)} • זכייה <span id="nba-win">${fmtMoney(view.stake * odds)}</span></button>
       </div>
     </div>`;
@@ -818,7 +818,7 @@
     const mode = dayFilters.some(d => d[0] === dayFilter) ? dayFilter : 'all';
     const list = Object.values(games).filter(x => inDay(x, mode)).sort(byTime);
     if (!list.length) return '';
-    return `<div class="space-y-2"><div class="text-sm font-black">🏀 NBA</div><div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div></div>`;
+    return `<div class="space-y-2"><div class="text-sm font-black flex items-center gap-2">${renderLeagueIcon('nba', 'w-5 h-5 shrink-0')}<span>NBA</span></div><div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div></div>`;
   };
 
   // ---------- refresh ----------
