@@ -1576,31 +1576,9 @@ function attachFirebaseAuth() {
         try { localStorage.removeItem(AUTH_LOCAL_KEY); } catch (e) {}
         ui.currentUser = null;
       }
-      let restored = false;
-      try {
-        const explicitLogout = localStorage.getItem(EXPLICIT_LOGOUT_KEY) === '1';
-        const rememberedRaw = localStorage.getItem(APPROVED_USER_KEY);
-        if (!explicitLogout && rememberedRaw) {
-          const remembered = JSON.parse(rememberedRaw);
-          if (remembered && remembered.email) {
-            ui.currentUser = {
-              uid: remembered.uid,
-              email: remembered.email,
-              displayName: remembered.displayName || remembered.email.split('@')[0],
-              emailVerified: true,
-              isLocal: false,
-              isRemembered: true
-            };
-            ui.syncMode = 'cloud';
-            subscribeCloudLeague();
-            restored = true;
-          }
-        }
-      } catch (e) {}
-      if (!restored) {
-        ui.syncMode = 'local';
-        ui.cloudHydrated = false;
-      }
+      ui.currentUser = null;
+      ui.syncMode = 'local';
+      ui.cloudHydrated = false;
       render();
     }
   });
@@ -1646,7 +1624,7 @@ if (typeof document !== 'undefined') {
 
 let unsubCloud = null;
 function subscribeCloudLeague() {
-  if (!firebaseReady || !db || unsubCloud) return;
+  if (!firebaseReady || !db || !auth?.currentUser || unsubCloud) return;
   try {
     const ref = fbStoreMod.doc(db, 'leagues', LEAGUE_ID);
     unsubCloud = fbStoreMod.onSnapshot(ref, (snap) => {
@@ -1676,6 +1654,7 @@ function subscribeCloudLeague() {
       }
     }, (err) => {
       console.warn('Firestore snapshot error:', err);
+      unsubCloud = null;
       ui.syncMode = 'local';
       showToast('שגיאת חיבור לענן: ' + (err?.code || 'בדוק חוקי Firestore'), 'red');
       render();
@@ -1792,6 +1771,10 @@ function handleQuickResumeLogin() {
     if (rememberedRaw) {
       const remembered = JSON.parse(rememberedRaw);
       if (remembered && remembered.email) {
+        if (firebaseReady && !auth?.currentUser) {
+          showToast('החיבור פג — התחבר מחדש עם Google או סיסמה', 'red');
+          return;
+        }
         ui.currentUser = {
           uid: remembered.uid,
           email: remembered.email,
@@ -1819,6 +1802,7 @@ function handleLogout() {
     localStorage.removeItem(AUTH_LOCAL_KEY);
     localStorage.setItem(EXPLICIT_LOGOUT_KEY, '1');
   } catch (e) {}
+  if (unsubCloud) { try { unsubCloud(); } catch (e) {} unsubCloud = null; }
   if (firebaseReady && auth) {
     fbAuthMod.signOut(auth).catch(() => {});
   }
