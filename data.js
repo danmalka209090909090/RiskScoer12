@@ -1414,6 +1414,18 @@ const LEUMIT_STANDINGS = [
 const FIRESTORE_RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // asking to open a league: anyone for themselves, only the owner decides
+    match /leagueRequests/{uid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || request.auth.token.email == 'danmalka2090@gmail.com');
+      allow create, update: if request.auth != null && (
+        request.auth.token.email == 'danmalka2090@gmail.com'
+        || (request.auth.uid == uid
+            && request.resource.data.uid == uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.email == request.auth.token.email));
+      allow delete: if request.auth != null && request.auth.token.email == 'danmalka2090@gmail.com';
+    }
     match /leagues/{leagueId} {
       function isOwner() {
         return request.auth != null && request.auth.token.email == 'danmalka2090@gmail.com';
@@ -1422,6 +1434,20 @@ service cloud.firestore {
         return request.auth != null
           && request.auth.uid in resource.data.membersMap
           && resource.data.membersMap[request.auth.uid].status == 'approved';
+      }
+      function isManager() {
+        return resource.data.get('managerUid', '') == request.auth.uid;
+      }
+      // league settings stay with the owner
+      function keepsSettings() {
+        return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['adminEmail', 'managerUid', 'leagueName', 'enabledLeagues', 'workerUrl']);
+      }
+      // only the manager or the owner adds or removes people, and nobody changes their own role
+      function keepsPeople() {
+        return request.resource.data.membersMap.keys().hasOnly(resource.data.membersMap.keys())
+          && request.resource.data.membersMap.keys().hasAll(resource.data.membersMap.keys())
+          && request.resource.data.membersMap[request.auth.uid].role == resource.data.membersMap[request.auth.uid].role;
       }
       // a newcomer may only add their own waiting entry, with an empty purse
       function isJoinRequest() {
@@ -1435,7 +1461,9 @@ service cloud.firestore {
       }
       allow read: if request.auth != null;
       allow create, delete: if isOwner();
-      allow update: if isOwner() || isApprovedMember() || isJoinRequest();
+      allow update: if isOwner()
+        || (isApprovedMember() && keepsSettings() && (isManager() || keepsPeople()))
+        || isJoinRequest();
     }
   }
 }

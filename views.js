@@ -143,6 +143,7 @@ function renderPendingScreen(member) {
         <div class="bg-cream border border-[#242E3D] rounded-xl p-3 text-xs text-muted font-bold mb-5">
           סטטוס נוכחי: <span class="text-[#E4E4E7]">ממתין לאישור</span> • תקציב: <span class="tabular-nums text-ink">0 ₪</span>
         </div>
+        <button onclick="window.__openLeagueModal()" class="rose-btn px-5 py-2.5 rounded-xl text-xs font-bold">ליגות / פתיחת ליגה</button>
         <button onclick="window.__logout()" class="px-5 py-2.5 rounded-xl bg-sand text-ink text-xs font-bold hover:bg-[#242E3D]">התנתק / החלף אימייל</button>
       </div>
     </div>
@@ -592,9 +593,9 @@ function renderNotificationGate(member) {
 function getNavItems(member) {
   const pendingApprovals = state.members.filter(m => m.status === 'pending').length;
   const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending').length;
-  const adminBadgeCount = pendingApprovals + pendingBailouts;
+  const adminBadgeCount = pendingApprovals + pendingBailouts + pendingLeagueRequests();
   const unreadChat = ui.unreadChatCount || 0;
-  const isAdm = isAdminUser();
+  const isAdm = canGiveMoney();
   const liveCount = state.matches.filter(m => isMatchLiveNow(m)).length;
   return [
     { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
@@ -3925,7 +3926,10 @@ function renderChatTab(member) {
 }
 
 function renderAdminTab() {
-  if (!isAdminUser()) return '';
+  if (!canGiveMoney()) return '';
+  const owner = isAdminUser();
+  const moneyTabs = ['approvals', 'bailouts', 'bankroll'];
+  if (!owner && !moneyTabs.includes(ui.adminSubTab)) ui.adminSubTab = 'approvals';
   const pendingMembers = state.members.filter(m => m.status === 'pending');
   const approvedMembers = state.members.filter(m => m.status === 'approved');
   const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending');
@@ -3953,10 +3957,10 @@ function renderAdminTab() {
     <div class="space-y-5">
       <div class="card-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-semibold text-[#E4E4E7]">פאנל מנהל הליגה (${esc(ADMIN_EMAIL)})</h2>
-          <p class="text-xs text-muted font-bold">אישור חברים, שליטה מלאה בקופות, אישור בקשות טעינה ועדכון תוצאות.</p>
+          <h2 class="text-xl font-semibold text-[#E4E4E7]">${owner ? `פאנל מנהל המערכת (${esc(ADMIN_EMAIL)})` : 'ניהול כסף בליגה'}</h2>
+          <p class="text-xs text-muted font-bold">${owner ? 'אישור חברים, שליטה מלאה בקופות, אישור בקשות טעינה ועדכון תוצאות.' : 'אישור חברים עם סכום פתיחה, הוספה והורדה של כסף ובקשות טעינה.'}</p>
         </div>
-        <button onclick="window.__downloadHtml()" class="px-4 py-2 rounded-lg bg-cream border border-[#242E3D] text-ink text-xs font-semibold hover:border-[#C8185D]">הורד index.html מוכן</button>
+        ${owner ? '<button onclick="window.__downloadHtml()" class="px-4 py-2 rounded-lg bg-cream border border-[#242E3D] text-ink text-xs font-semibold hover:border-[#C8185D]">הורד index.html מוכן</button>' : ''}
       </div>
 
       ${ui.syncMode !== 'cloud' ? `
@@ -3973,10 +3977,12 @@ function renderAdminTab() {
           { id: 'bankroll', label: 'ניהול קופות' },
           { id: 'matches', label: `סטטוס משחקים אוטומטי (${activeMatches.length})` },
           { id: 'sync', label: 'סנכרון חי (365Scores) ואבטחה' }
-        ].map(t => `
+        ].filter(t => owner || moneyTabs.includes(t.id)).map(t => `
           <button onclick="window.__setAdminSubTab('${t.id}')" class="px-3.5 py-2 rounded-lg ${ui.adminSubTab === t.id ? 'rose-btn' : 'bg-[#1B2330] text-ink border border-[#242E3D]'}">${t.label}</button>
         `).join('')}
       </div>
+
+      ${renderLeagueRequests()}
 
       ${ui.adminSubTab === 'approvals' ? `
         <div class="card-surface rounded-xl p-4 space-y-3">
@@ -3990,7 +3996,7 @@ function renderAdminTab() {
               <div class="flex items-center gap-2">
                 <input id="approve-amt-${m.uid}" type="number" min="0" value="0" placeholder="סכום פתיחה" class="w-28 rounded-lg bg-[#1B2330] border border-[#242E3D] px-2.5 py-1.5 text-xs font-semibold text-[#E4E4E7] tabular-nums" />
                 <button onclick="window.__approveMember('${m.uid}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold">אשר</button>
-                <button onclick="window.__rejectMember('${m.uid}')" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">דחה</button>
+                ${owner ? `<button onclick="window.__rejectMember('${m.uid}')" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">דחה</button>` : ''}
               </div>
             </div>
           `).join('')}
@@ -4038,7 +4044,7 @@ function renderAdminTab() {
                   <button onclick="window.__adjustBal('${m.uid}', -100)" class="px-2.5 py-1.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">-100</button>
                   <input id="exact-bal-${m.uid}" type="number" value="${m.balance}" class="w-24 rounded bg-[#1B2330] border border-[#242E3D] px-2 py-1 text-xs font-semibold text-ink tabular-nums" />
                   <button onclick="window.__setExactBal('${m.uid}')" class="px-2.5 py-1.5 rounded rose-btn text-xs font-semibold">קבע</button>
-                  ${m.role !== 'admin' ? `<button onclick="window.__askRemoveMember('${m.uid}')" class="px-2.5 py-1.5 rounded bg-[#1B2330] text-rose-300 border border-rose-500/35 text-xs font-semibold hover:bg-rose-500/25">הסר שחקן</button>` : ''}
+                  ${owner && m.role !== 'admin' ? `<button onclick="window.__askRemoveMember('${m.uid}')" class="px-2.5 py-1.5 rounded bg-[#1B2330] text-rose-300 border border-rose-500/35 text-xs font-semibold hover:bg-rose-500/25">הסר שחקן</button>` : ''}
                 </div>
               </div>
             `).join('')}
@@ -4326,6 +4332,7 @@ function renderLeagueModal() {
   if (!ui.leagueModalOpen) return '';
   const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
   const canCreate = isSuperAdmin();
+  const canAsk = Boolean(ui.currentUser && !ui.currentUser.isLocal);
   return `
     <div onclick="if(event.target===this) window.__closeLeagueModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
       <div class="card-surface modal-panel rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-2xl border border-[#10B981]/40 overflow-y-auto scrollbar-thin">
@@ -4371,9 +4378,10 @@ function renderLeagueModal() {
           </div>
         </div>
 
-        ${canCreate ? `
+        ${canCreate || canAsk ? `
           <div class="border-t border-[#242E3D] pt-3 space-y-2.5">
-            <div class="text-xs font-semibold text-[#E4E4E7]">צור ליגה חדשה</div>
+            <div class="text-xs font-semibold text-[#E4E4E7]">${canCreate ? 'צור ליגה חדשה' : 'בקש לפתוח ליגה חדשה'}</div>
+            ${canCreate ? '' : myLeagueRequestNote()}
             <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full min-h-[44px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
             <div class="space-y-1.5">
               <div class="text-[11px] font-bold text-muted">בחר אילו ליגות יהיו פתוחות להימור:</div>
@@ -4398,7 +4406,7 @@ function renderLeagueModal() {
                 `).join('')}
               </div>
             </div>
-            <button type="button" onclick="window.__submitCreateLeague()" class="rose-btn w-full min-h-[46px] py-2.5 rounded-xl text-xs font-bold">צור ליגה וקבל קישור הזמנה</button>
+            <button type="button" onclick="window.__submitCreateLeague()" class="rose-btn w-full min-h-[46px] py-2.5 rounded-xl text-xs font-bold">${canCreate ? 'צור ליגה וקבל קישור הזמנה' : 'שלח בקשה לאישור'}</button>
           </div>
         ` : ''}
 
@@ -4603,7 +4611,7 @@ function render() {
     return;
   }
   if (member.status !== 'approved' && !isAdminUser()) {
-    app.innerHTML = renderPendingScreen(member);
+    app.innerHTML = renderPendingScreen(member) + renderLeagueModal();
     if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     return;
   }
@@ -4628,7 +4636,7 @@ function render() {
 
   const navItems = getNavItems(member);
   const unreadInbox = typeof getUnreadInboxCount === 'function' ? getUnreadInboxCount(member.uid) : 0;
-  const totalBadges = unreadInbox + (isAdminUser() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
+  const totalBadges = unreadInbox + (canGiveMoney() ? pendingLeagueRequests() + (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
   document.title = totalBadges > 0 ? `(+${totalBadges}) RiskScore` : 'RiskScore';
 
   const mobileBottomPad = (ui.parlayLegs && ui.parlayLegs.length > 0)
@@ -4832,7 +4840,8 @@ window.__submitCreateLeague = () => {
   const name = (document.getElementById('new-league-name') || {}).value || '';
   const checked = Array.from(document.querySelectorAll('.new-league-cb:checked')).map(el => el.value);
   if (!checked.length) { showToast('בחר לפחות ליגה אחת להימור', 'red'); return; }
-  createNewLeague(name, checked);
+  if (isSuperAdmin()) createNewLeague(name, checked);
+  else requestLeague(name, checked);
 };
 window.__askDeleteLeague = () => { ui.confirmDeleteLeague = true; render(); };
 window.__cancelDeleteLeague = () => { ui.confirmDeleteLeague = false; render(); };

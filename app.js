@@ -263,8 +263,8 @@ function syncInboxBadgeDom() {
     if (btnEl) {
       btnEl.classList.toggle('inbox-btn-has-unread', unread > 0);
     }
-    const adminExtras = isAdminUser()
-      ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length)
+    const adminExtras = canGiveMoney()
+      ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length + pendingLeagueRequests())
       : 0;
     const total = unread + adminExtras;
     document.title = total > 0 ? `(+${total}) RiskScore` : 'RiskScore';
@@ -591,6 +591,7 @@ function hydrateCloudState(data) {
     ledger: ledger.slice(0, 120),
     matches,
     h2hChallenges,
+    managerUid: data.managerUid || '',
     tournament: data.tournament || null
   };
 
@@ -743,7 +744,7 @@ function hydrateCloudState(data) {
     }
   }
 
-  if (prevReady && ui.seenPendingUids && isAdminUser()) {
+  if (prevReady && ui.seenPendingUids && canGiveMoney()) {
     const newPending = curPending.filter(m => !ui.seenPendingUids.has(m.uid));
     if (newPending.length > 0) {
       playTone('join');
@@ -904,7 +905,7 @@ function isSuperAdmin() {
 
 function isAdminUser() {
   const em = (ui.currentUser && ui.currentUser.email || '').toLowerCase();
-  return Boolean(em && (em === ADMIN_EMAIL.toLowerCase() || (state.adminEmail && em === state.adminEmail.toLowerCase())));
+  return Boolean(em && em === ADMIN_EMAIL.toLowerCase());
 }
 
 function getActiveMember() {
@@ -3401,7 +3402,7 @@ function requireLiveAdmin() {
 }
 
 function approveMember(uid) {
-  if (!requireLiveAdmin()) return;
+  if (!requireMoney()) return;
   const m = state.members.find(x => x.uid === uid);
   if (!m) return;
   const input = document.getElementById(`approve-amt-${uid}`);
@@ -3463,7 +3464,7 @@ function confirmRemoveMember() {
 }
 
 function adjustMemberBalance(uid, delta, customNote = '') {
-  if (!requireLiveAdmin()) return;
+  if (!requireMoney()) return;
   const m = state.members.find(x => x.uid === uid);
   if (!m) return;
   m.balance = Math.max(0, (m.balance || 0) + delta);
@@ -3483,7 +3484,7 @@ function adjustMemberBalance(uid, delta, customNote = '') {
 }
 
 function setExactBalance(uid) {
-  if (!requireLiveAdmin()) return;
+  if (!requireMoney()) return;
   const input = document.getElementById(`exact-bal-${uid}`);
   const val = Math.max(0, Math.floor(Number(input?.value) || 0));
   const m = state.members.find(x => x.uid === uid);
@@ -3506,7 +3507,7 @@ function setExactBalance(uid) {
 }
 
 function resolveBailout(bailId, approve) {
-  if (!requireLiveAdmin()) return;
+  if (!requireMoney()) return;
   const req = state.bailoutRequests.find(b => b.id === bailId);
   if (!req) return;
   const m = state.members.find(x => x.uid === req.uid);
