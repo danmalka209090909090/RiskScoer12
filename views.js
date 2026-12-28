@@ -1352,11 +1352,11 @@ function renderDashboard(member) {
   const availFaCupRounds = Array.from(new Set(state.matches.filter(m => m.league === 'fa_cup').map(m => m.round))).sort((a, b) => a - b);
   if (availFaCupRounds.length && !availFaCupRounds.includes(ui.selectedFaCupRound)) ui.selectedFaCupRound = availFaCupRounds[0];
   const enabledLeagues = getEnabledLeagues();
-  if (ui.selectedLeague !== 'all' && ui.selectedLeague !== 'nba' && !enabledLeagues.includes(ui.selectedLeague)) {
+  if (ui.selectedLeague !== 'all' && ui.selectedLeague !== 'nba' && ui.selectedLeague !== 'season' && !enabledLeagues.includes(ui.selectedLeague)) {
     ui.selectedLeague = enabledLeagues.length === 1 ? enabledLeagues[0] : 'all';
   }
 
-  const dayFilter = ui.selectedDayFilter || 'today';
+  let dayFilter = ui.selectedDayFilter || 'today';
   const nowMs = Date.now();
   const todayKey = getJerusalemDateKey(new Date(nowMs));
   const tomorrowKey = getJerusalemDateKey(new Date(nowMs + 86400000));
@@ -1402,6 +1402,9 @@ function renderDashboard(member) {
   const weekCount = visibleByDay('week').length;
   const allDaysCount = visibleByDay('all').length;
 
+  if (!ui.dayChosen && dayFilter === 'today' && todayCount === 0) {
+    dayFilter = tomorrowCount ? 'tomorrow' : weekCount ? 'week' : 'all';
+  }
   const rawDayMatches = matchesByDay(dayFilter);
   const activeDayMatches = rawDayMatches.filter(m => !isMatchFinishedOrEnded(m));
   const finishedDayMatches = rawDayMatches.filter(m => isMatchFinishedOrEnded(m));
@@ -1422,7 +1425,7 @@ function renderDashboard(member) {
       <section class="hero-surface card-surface rounded-2xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div class="max-w-xl">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B2330] border border-[#10B981]/25 text-[#E4E4E7] text-xs font-medium mb-3">
-            <span>${ui.selectedLeague === 'nba' ? 'NBA • עונת 2026/27' : ui.selectedLeague === 'all'
+            <span>${ui.selectedLeague === 'season' ? 'הימורי עונה 2026/27' : ui.selectedLeague === 'nba' ? 'NBA • עונת 2026/27' : ui.selectedLeague === 'all'
               ? `זירת הניחושים המרכזית • עונת 2026/27`
               : ui.selectedLeague === 'leumit'
                 ? `מחזור ${ui.selectedLeumitRound} • ליגה לאומית 2026/27`
@@ -1512,6 +1515,7 @@ function renderDashboard(member) {
         ${[
           ...(enabledLeagues.length > 1 ? [{ id: 'all', label: 'הכול (ווינר)' }] : []),
           { id: 'nba', label: 'NBA' },
+          { id: 'season', label: '🏆 הימורי עונה' },
           ...[
             { id: 'ipl', label: 'ליגת העל' },
             { id: 'leumit', label: 'ליגה לאומית' },
@@ -1526,13 +1530,13 @@ function renderDashboard(member) {
           ].filter(lg => enabledLeagues.includes(lg.id))
         ].map(lg => `
           <button type="button" onclick="window.__setLeague('${lg.id}')" class="shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl whitespace-nowrap transition inline-flex items-center gap-2 ${ui.selectedLeague === lg.id ? 'rose-btn shadow-md' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">
-            ${renderLeagueIcon(lg.id, lg.id === 'nba' ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0')}
+            ${lg.id === 'season' ? '' : renderLeagueIcon(lg.id, lg.id === 'nba' ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0')}
             <span>${lg.label}</span>
           </button>
         `).join('')}
       </div>
 
-      ${ui.selectedLeague === 'nba' ? renderNbaLeague(member) : `
+      ${ui.selectedLeague === 'season' ? renderSeasonBets(member) : ui.selectedLeague === 'nba' ? renderNbaLeague(member) : `
       <div class="flex items-center gap-1.5 overflow-x-auto touch-scroll-x bg-[#1B2330]/80 border border-[#242E3D] rounded-xl p-2 text-xs font-semibold scrollbar-thin">
         <span class="text-muted px-1 whitespace-nowrap shrink-0">📅 יום:</span>
         ${[
@@ -2829,6 +2833,7 @@ function renderStandingsTab(member) {
   const recap = computeRoundRecap();
   return `
     <div class="space-y-5">
+      ${renderWeeklyBoard()}
       ${recap ? `
         <section class="card-surface rounded-2xl p-4 sm:p-5 border border-[#10B981]/30 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3942,7 +3947,7 @@ function renderAdminTab() {
   const apiFbKey = typeof getApiFootballKey === 'function' ? getApiFootballKey() : '';
   const workerUrl = typeof getWorkerUrl === 'function' ? getWorkerUrl() : '';
 
-  const firestoreRules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
+  const firestoreRules = FIRESTORE_RULES;
 
   return `
     <div class="space-y-5">
@@ -4459,9 +4464,10 @@ function saveWhatsAppPhone(val) {
 
 function checkAndGrantSafetyAllowance(member) {
   if (!member || member.status !== 'approved') return false;
+  if (String(member.name || '').startsWith('🤖')) return false; // the payouts account gets no allowance
   if (ui.syncMode === 'cloud' && !ui.cloudHydrated) return false;
   if ((member.balance || 0) > 50) return false;
-  const hasOpenBets = state.bets.some(b => b.uid === member.uid && !b.settled);
+  const hasOpenBets = state.bets.some(b => b.uid === member.uid && !b.settled && b.sport !== 'season');
   if (hasOpenBets) return false;
   const hasLockedH2H = (state.h2hChallenges || []).some(c => c.status === 'accepted' && (c.challengerUid === member.uid || c.opponentUid === member.uid));
   if (hasLockedH2H) return false;
@@ -4692,7 +4698,7 @@ window.__markAllInboxRead = () => { if (typeof markAllInboxRead === 'function') 
 window.__clearReadInbox = () => { if (typeof clearReadInboxItems === 'function') clearReadInboxItems(); };
 window.__clearAllInbox = () => { if (typeof clearAllInboxItems === 'function') clearAllInboxItems(); };
 window.__testNotifications = testAllNotifications;
-window.__setDayFilter = (d) => { ui.selectedDayFilter = d; render(); };
+window.__setDayFilter = (d) => { ui.selectedDayFilter = d; ui.dayChosen = true; render(); };
 window.__setLeumitRound = (r) => { ui.selectedLeumitRound = r; render(); };
 window.__setRound = (r) => { ui.selectedRound = r; render(); };
 window.__setUclRound = (r) => { ui.selectedUclRound = r; render(); };
@@ -5019,7 +5025,7 @@ window.__openRoundWrapped = openRoundWrapped;
 window.__setWrappedSlide = setWrappedSlide;
 window.__openMemberProfile = openMemberProfileModal;
 window.__copyRules = () => {
-  const r = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /leagues/{leagueId} {\n      allow read: if request.auth != null;\n      allow write: if request.auth != null;\n    }\n  }\n}`;
+  const r = FIRESTORE_RULES;
   copyTextFallback(r, 'חוקי האבטחה הועתקו!');
 };
 

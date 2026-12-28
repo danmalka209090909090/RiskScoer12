@@ -688,7 +688,7 @@ function hydrateCloudState(data) {
         const key = `${c.id}_${c.status}_${c.lastProposerUid || ''}_${c.stake || 0}`;
         if (ui.seenH2HKeys.has(key)) return;
         const match = state.matches.find(m => m.id === c.matchId);
-        const matchLabel = match ? `${match.home} - ${match.away}` : 'משחק בליגה';
+        const matchLabel = match ? `${match.home} - ${match.away}` : (c.matchLabel || 'משחק בליגה');
         const otherUid = c.challengerUid === myUid ? c.opponentUid : c.challengerUid;
         const other = state.members.find(m => m.uid === otherUid);
         const otherName = other ? other.name : 'חבר ליגה';
@@ -728,7 +728,7 @@ function hydrateCloudState(data) {
         if (match && (isMatchStarted(match) || match.status === 'finished')) return;
         const otherUid = c.challengerUid === myUid ? c.opponentUid : c.challengerUid;
         const other = state.members.find(m => m.uid === otherUid);
-        const matchLabel = match ? `${match.home} - ${match.away}` : 'משחק בליגה';
+        const matchLabel = match ? `${match.home} - ${match.away}` : (c.matchLabel || 'משחק בליגה');
         addInboxNotification({
           uid: myUid,
           title: `⚔️ ממתין לתגובתך: אתגר מ-${other ? other.name : 'חבר ליגה'}`,
@@ -3941,6 +3941,7 @@ function autoSettleFinishedMatches() {
       const won = allWon && !anyLost;
       const member = state.members.find(m => m.uid === bet.uid);
       bet.settled = true;
+      bet.settledAt = bet.settledAt || new Date().toISOString();
       bet.won = won;
       if (won) {
         const payout = Math.round(bet.stake * bet.odds);
@@ -4050,6 +4051,7 @@ function settleMatchResult(matchId) {
       if (bet.pick === 'no' && (hs === 0 || as === 0)) won = true;
     }
     bet.settled = true;
+    bet.settledAt = new Date().toISOString();
     bet.won = won;
     if (won) {
       anyHit = true;
@@ -4115,6 +4117,7 @@ function settleMatchResult(matchId) {
     const allWon = pBet.legs.length > 0 && pBet.legs.every(l => l.settled && l.won === true);
     if (anyLost || allWon) {
       pBet.settled = true;
+      pBet.settledAt = new Date().toISOString();
       pBet.won = allWon;
       const member = state.members.find(m => m.uid === pBet.uid);
       if (allWon) {

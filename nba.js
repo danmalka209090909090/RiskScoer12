@@ -15,6 +15,9 @@
   const summaries = {};        // eventId -> { at, data }
   let ratings = {};            // teamId -> { pf, pa }
   let athletes = null;         // [{ id, name, teamId, gp, min, pts, reb, ast, threes, stl, blk, dd }]
+  const FORM_WEIGHT = 0.35;     // share of the last 5 games in team and player numbers
+  const teamForm = {};          // teamId -> { at, pf, pa }
+  const playerForm = {};        // athleteId -> { at, pts, reb, ast, threes, stl, blk }
   const view = { gameId: null, tab: 'game', team: 'away', legs: [], stake: 50, loading: false, error: '', busy: false };
 
   // ---------- math ----------
@@ -150,6 +153,53 @@
     return data;
   }
 
+  const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+  const stale = (hit) => !hit || Date.now() - hit.at > 3600000;
+
+  async function loadTeamForm(teamId) {
+    if (!stale(teamForm[teamId])) return;
+    try {
+      const data = await getJson(`${SITE}/teams/${teamId}/schedule`);
+      const last = (data.events || []).filter(e => e.competitions[0].status.type.completed).slice(-5);
+      if (!last.length) return;
+      const points = (c) => Number(c.score && (c.score.value ?? c.score)) || 0;
+      const pf = [], pa = [];
+      last.forEach(e => e.competitions[0].competitors.forEach(c => (String(c.team.id) === teamId ? pf : pa).push(points(c))));
+      if (pf.length && pa.length) teamForm[teamId] = { at: Date.now(), pf: mean(pf), pa: mean(pa) };
+    } catch (e) {}
+  }
+
+  async function loadPlayerForm(id) {
+    if (!stale(playerForm[id])) return;
+    try {
+      const data = await getJson(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${id}/gamelog`);
+      const rows = [];
+      (data.seasonTypes || []).forEach(s => (s.categories || []).forEach(c => (c.events || []).forEach(e => rows.push(e))));
+      rows.sort((a, b) => new Date((data.events[b.eventId] || {}).gameDate || 0) - new Date((data.events[a.eventId] || {}).gameDate || 0));
+      const last = rows.slice(0, 5);
+      if (!last.length) return;
+      const avg = (name) => {
+        const i = data.names.findIndex(n => n === name || n.startsWith(name + '-'));
+        return i < 0 ? null : mean(last.map(r => parseFloat(r.stats[i]) || 0));
+      };
+      playerForm[id] = { at: Date.now(), pts: avg('points'), reb: avg('totalRebounds'), ast: avg('assists'), threes: avg('threePointFieldGoalsMade'), stl: avg('steals'), blk: avg('blocks') };
+    } catch (e) {}
+  }
+
+  const blend = (season, recent) => recent === null || recent === undefined ? season : season * (1 - FORM_WEIGHT) + recent * FORM_WEIGHT;
+  function rating(teamId) {
+    const r = ratings[teamId] || { pf: 115, pa: 115 };
+    const f = teamForm[teamId];
+    return f ? { pf: blend(r.pf, f.pf), pa: blend(r.pa, f.pa) } : r;
+  }
+
+  const rosterOf = (teamId, out) => (athletes || []).filter(a => a.teamId === teamId && a.gp >= 3 && !(out && out.has(a.id))).sort((a, b) => b.min - a.min).slice(0, 10);
+
+  // Everything needed to price one game
+  async function loadForm(g) {
+    await Promise.allSettled([loadTeamForm(g.home.id), loadTeamForm(g.away.id), ...[...rosterOf(g.home.id), ...rosterOf(g.away.id)].map(p => loadPlayerForm(p.id))]);
+  }
+
   // Player box score line for one athlete, or null if they are not listed
   function boxLine(data, athleteId) {
     for (const t of ((data && data.boxscore && data.boxscore.players) || [])) {
@@ -195,8 +245,8 @@
     || (g.status === 'pre' && Date.now() >= new Date(g.date).getTime());
 
   function expected(g) {
-    const h = ratings[g.home.id] || { pf: 115, pa: 115 };
-    const a = ratings[g.away.id] || { pf: 115, pa: 115 };
+    const h = rating(g.home.id);
+    const a = rating(g.away.id);
     const homePts = (h.pf + a.pa) / 2 + HOME_ADV / 2;
     const awayPts = (a.pf + h.pa) / 2 - HOME_ADV / 2;
     return { home: homePts, away: awayPts, margin: homePts - awayPts, total: homePts + awayPts };
@@ -278,7 +328,11 @@
     blk: { label: 'חסימות', min: 0.8, k: 1.0 }
   };
 
-  const avgOf = (pl, stat) => stat === 'pra' ? pl.pts + pl.reb + pl.ast : stat === 'pa' ? pl.pts + pl.ast : pl[stat];
+  const avgOf = (pl, stat) => {
+    const f = playerForm[pl.id] || {};
+    const one = (k) => blend(pl[k], f[k]);
+    return stat === 'pra' ? one('pts') + one('reb') + one('ast') : stat === 'pa' ? one('pts') + one('ast') : one(stat);
+  };
 
   // current = box score line during a live game, otherwise null
   function propProb(g, pl, leg, current) {
@@ -384,14 +438,16 @@
   async function settle() {
     if (ui.syncMode === 'cloud' && !ui.cloudHydrated) return;
     const due = openNbaBets().filter(b => (b.nbaLegs || []).some(l => Date.now() > new Date(l.date).getTime()));
-    if (!due.length) return;
+    const duels = openDuelDue();
+    if (!due.length && !duels.length) return;
+    await Promise.allSettled(duels.map(c => loadSummary(c.gameId, 25000)));
     const ids = [...new Set(due.flatMap(b => b.nbaLegs.map(l => l.gameId)))];
     await Promise.allSettled(ids
       .filter(id => { const l = due.flatMap(b => b.nbaLegs).find(x => x.gameId === id); return Date.now() > new Date(l.date).getTime(); })
       .map(id => loadSummary(id, 25000)));
 
-    const patch = { betsMap: {}, membersMap: {}, ledgerMap: {} };
-    let changed = 0;
+    const patch = { betsMap: {}, membersMap: {}, ledgerMap: {}, h2hMap: {} };
+    let changed = settleDuels(patch);
     // re-read after the awaits: a cloud snapshot may have replaced state
     openNbaBets().forEach(bet => {
       const grades = bet.nbaLegs.map(leg => {
@@ -432,7 +488,13 @@
         if (!state.ledger.some(l => l.id === led.id)) state.ledger.unshift(led);
         patch.ledgerMap[led.id] = led;
         const me = getActiveMember();
-        if (bet.won && me && me.uid === member.uid) showToast(`🏀 זכית ב-${fmtMoney(bet.payout)} על ${bet.matchLabel}`, 'green');
+        if (bet.won && me && me.uid === member.uid) {
+          showToast(`🏀 זכית ב-${fmtMoney(bet.payout)} על ${bet.matchLabel}`, 'green');
+          if (!hasWinBeenNotified(bet.id)) {
+            markWinNotified(bet.id);
+            sendPersonalNotification('🏆 זכית ב-NBA!', `${fmtMoney(bet.payout)} • ${bet.matchLabel}`, 'win_' + bet.id);
+          }
+        }
       }
       patch.betsMap[bet.id] = bet;
       patch.membersMap[member.uid] = member;
@@ -441,9 +503,150 @@
     if (changed) { saveCloudPatch(patch); render(); }
   }
 
+  // ---------- duels (head to head) ----------
+  const nbaDuels = () => (state.h2hChallenges || []).filter(c => c.sport === 'nba');
+  const duel = { side: 'home', opponent: '', stake: 50 };
+  const memberName = (uid) => (state.members.find(m => m.uid === uid) || {}).name || 'חבר ליגה';
+  const started = (c) => Date.now() >= new Date(c.date).getTime();
+
+  function sendDuel() {
+    const me = getActiveMember();
+    const g = games[view.gameId];
+    if (!me || !g || gameLocked(g) || g.status !== 'pre') { showToast('אפשר לאתגר רק לפני תחילת המשחק', 'red'); return; }
+    const opponent = state.members.find(m => m.uid === duel.opponent && m.status === 'approved' && m.uid !== me.uid);
+    const stake = Math.floor(Number(duel.stake) || 0);
+    if (!opponent) { showToast('בחר חבר לאתגר', 'red'); return; }
+    if (stake < 10 || stake > (me.balance || 0)) { showToast('סכום לאתגר: מ-10 ₪ ועד היתרה שלך', 'red'); return; }
+    const c = {
+      id: 'h2h_nba_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      sport: 'nba', matchId: 'nba_' + g.id, gameId: g.id, date: g.date,
+      matchLabel: `${g.away.short} @ ${g.home.short}`,
+      challengerUid: me.uid, opponentUid: opponent.uid, lastProposerUid: me.uid,
+      challengerPick: duel.side, opponentPick: duel.side === 'home' ? 'away' : 'home',
+      pickName: g[duel.side].short, otherName: g[duel.side === 'home' ? 'away' : 'home'].short,
+      stake, pot: stake * 2, status: 'pending', winnerUid: null, createdAt: new Date().toISOString()
+    };
+    if (!Array.isArray(state.h2hChallenges)) state.h2hChallenges = [];
+    state.h2hChallenges.unshift(c);
+    saveCloudPatch({ h2hMap: { [c.id]: c } });
+    sendPushToUsers([opponent.uid], `⚔️ אתגר NBA מ-${me.name}`, `${c.matchLabel} • ${fmtMoney(stake)}`, 'h2h_p_' + c.id, 'h2h', 'dashboard');
+    showToast(`האתגר נשלח ל-${opponent.name}`, 'green');
+    render();
+  }
+
+  function answerDuel(id, accept) {
+    const me = getActiveMember();
+    const c = nbaDuels().find(x => x.id === id && x.status === 'pending');
+    if (!me || !c || (me.uid !== c.opponentUid && me.uid !== c.challengerUid)) return;
+    if (!accept) {
+      c.status = 'declined';
+      c.settledAt = new Date().toISOString();
+      saveCloudPatch({ h2hMap: { [c.id]: c } });
+      render();
+      return;
+    }
+    if (me.uid !== c.opponentUid) return;
+    if (started(c)) { showToast('המשחק כבר התחיל — האתגר פג', 'red'); return; }
+    const both = [c.challengerUid, c.opponentUid].map(uid => state.members.find(m => m.uid === uid));
+    if (both.some(m => !m || (m.balance || 0) < c.stake)) { showToast('לאחד הצדדים אין מספיק כסף', 'red'); return; }
+    const patch = { h2hMap: { [c.id]: c }, membersMap: {}, ledgerMap: {} };
+    both.forEach(m => {
+      m.balance -= c.stake;
+      m.totalStaked = (m.totalStaked || 0) + c.stake;
+      const led = ledgerEntry(`led_lock_${c.id}_${m.uid}`, m.uid, 'h2h_lock', -c.stake, `אתגר NBA: ${c.matchLabel}`, m.name);
+      state.ledger.unshift(led);
+      patch.membersMap[m.uid] = m;
+      patch.ledgerMap[led.id] = led;
+    });
+    c.status = 'accepted';
+    c.acceptedAt = new Date().toISOString();
+    saveCloudPatch(patch);
+    showToast(`🤝 קופה נעולה: ${fmtMoney(c.pot)}`, 'green');
+    render();
+  }
+
+  function settleDuels(patch) {
+    let changed = 0;
+    const pay = (c, uid, amount, type, note) => {
+      const m = state.members.find(x => x.uid === uid);
+      if (!m) return;
+      m.balance = (m.balance || 0) + amount;
+      if (type === 'h2h_win') { m.totalWon = (m.totalWon || 0) + amount; m.hits = (m.hits || 0) + 1; }
+      const led = ledgerEntry(`led_${type}_${c.id}_${uid}`, uid, type, amount, note, 'מערכת');
+      if (!state.ledger.some(l => l.id === led.id)) state.ledger.unshift(led);
+      patch.membersMap[uid] = m;
+      patch.ledgerMap[led.id] = led;
+    };
+    nbaDuels().forEach(c => {
+      const g = games[c.gameId];
+      if (c.status === 'pending' && started(c)) c.status = 'declined';
+      else if (c.status === 'accepted' && g && g.status === 'off') {
+        [c.challengerUid, c.opponentUid].forEach(uid => pay(c, uid, c.stake, 'h2h_refund', `החזר אתגר NBA: ${c.matchLabel}`));
+        c.status = 'settled';
+        c.winnerUid = 'draw_refund';
+      } else if (c.status === 'accepted' && g && g.status === 'final' && g.home.score !== g.away.score) {
+        const side = g.home.score > g.away.score ? 'home' : 'away';
+        c.winnerUid = c.challengerPick === side ? c.challengerUid : c.opponentUid;
+        pay(c, c.winnerUid, c.pot, 'h2h_win', `זכייה באתגר NBA: ${c.matchLabel}`);
+        c.status = 'settled';
+      } else return;
+      c.settledAt = new Date().toISOString();
+      patch.h2hMap[c.id] = c;
+      changed++;
+    });
+    return changed;
+  }
+
+  const openDuelDue = () => nbaDuels().filter(c => (c.status === 'accepted' || c.status === 'pending') && started(c));
+
+  function duelForm(g) {
+    const me = getActiveMember();
+    if (!me || g.status !== 'pre') return '';
+    const others = state.members.filter(m => m.status === 'approved' && m.uid !== me.uid);
+    if (!others.length) return '';
+    const sides = ['away', 'home'].map(s => `<button type="button" onclick="window.__nbaDuelSide('${s}')" class="min-h-[44px] rounded-xl border text-xs font-bold ${duel.side === s ? 'bg-[#00E701] border-[#00E701] text-[#071A12]' : 'bg-[#1B2330] border-[#2F4553] text-ink'}">${esc(g[s].short)}</button>`).join('');
+    return box('⚔️ אתגר חבר', `${sides}
+      <select onchange="window.__nbaDuelSet('opponent', this.value)" class="min-w-0 min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-2 text-base text-ink"><option value="">מי היריב?</option>${others.map(m => `<option value="${esc(m.uid)}" ${duel.opponent === m.uid ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+      <input type="number" inputmode="numeric" min="10" value="${duel.stake}" oninput="window.__nbaDuelSet('stake', this.value)" class="min-w-0 min-h-[44px] rounded-xl bg-cream border border-[#2F4553] px-3 text-base font-bold text-ink" />
+      <button type="button" onclick="window.__nbaDuelSend()" class="min-h-[44px] rounded-xl rose-btn text-sm font-black" style="grid-column:1/-1">שלח אתגר</button>`, 2,
+      'אתה בוחר מי תנצח, החבר מקבל את הקבוצה השנייה. שניכם שמים אותו סכום והמנצח לוקח הכל.');
+  }
+
+  function duelList(member) {
+    const list = nbaDuels().filter(c => (c.challengerUid === member.uid || c.opponentUid === member.uid) && (c.status === 'pending' || c.status === 'accepted'));
+    if (!list.length) return '';
+    return `<div class="card-surface rounded-2xl p-3 sm:p-4 space-y-2"><div class="text-sm font-black">⚔️ אתגרי NBA</div>${list.map(c => {
+      const mine = member.uid === c.challengerUid ? c.pickName : c.otherName;
+      const rival = memberName(member.uid === c.challengerUid ? c.opponentUid : c.challengerUid);
+      const buttons = c.status === 'accepted' ? '<span class="text-xs font-bold text-amber-300">נעול</span>'
+        : `${member.uid === c.opponentUid ? `<button type="button" onclick="window.__nbaDuelAnswer('${c.id}', true)" class="rose-btn rounded-lg px-3 py-2 text-xs font-bold">קבל</button>` : ''}
+           <button type="button" onclick="window.__nbaDuelAnswer('${c.id}', false)" class="rounded-lg border border-[#2F4553] text-muted px-3 py-2 text-xs font-bold">${member.uid === c.opponentUid ? 'דחה' : 'בטל'}</button>`;
+      return `<div class="flex items-center justify-between gap-2 border-t border-[#242E3D] pt-2"><div class="min-w-0 text-xs"><div class="font-bold text-ink">${esc(c.matchLabel)} • מול ${esc(rival)}</div><div class="text-muted">שלך: ${esc(mine)} • ${fmtMoney(c.stake)}</div></div><div class="flex gap-2 shrink-0">${buttons}</div></div>`;
+    }).join('')}</div>`;
+  }
+
+  // ---------- reminders ----------
+  function remind() {
+    const me = getActiveMember();
+    if (!me) return;
+    const mine = [
+      ...openNbaBets().filter(b => b.uid === me.uid).flatMap(b => b.nbaLegs),
+      ...nbaDuels().filter(c => c.status === 'accepted' && (c.challengerUid === me.uid || c.opponentUid === me.uid))
+    ];
+    mine.forEach(x => {
+      const ahead = new Date(x.date).getTime() - Date.now();
+      if (ahead <= 0 || ahead > 45 * 60000) return;
+      const key = 'rs_nba_reminded_' + me.uid + '_' + x.gameId;
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+      sendPersonalNotification('🏀 המשחק שלך מתחיל בקרוב', x.matchLabel, 'pre45_nba_' + x.gameId);
+    });
+  }
+
   // ---------- betting ----------
   async function refreshGames(ids) {
     await loadGames();
+    await Promise.allSettled(ids.filter(id => games[id]).map(id => loadForm(games[id])));
     await Promise.allSettled(ids.filter(id => games[id] && games[id].status === 'live').map(id => loadSummary(id, 0)));
   }
 
@@ -689,7 +892,7 @@
     if (!athletes || !data) return `<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">טוען שחקנים...</div>`;
     const out = injuredIds(data);
     const team = g[view.team];
-    const roster = athletes.filter(a => a.teamId === team.id && a.gp >= 3 && !out.has(a.id)).sort((a, b) => b.min - a.min).slice(0, 10);
+    const roster = rosterOf(team.id, out);
     const chips = ['away', 'home'].map(s => `<button type="button" onclick="window.__nbaTeam('${s}')" class="flex-1 min-h-[40px] rounded-lg text-xs font-bold ${view.team === s ? 'rose-btn' : 'bg-cream text-muted border border-[#2F4553]'}">${esc(g[s].short)}</button>`).join('');
     const cards = roster.map(pl => {
       const current = g.status === 'live' ? boxLine(data, pl.id) : null;
@@ -698,7 +901,7 @@
         const avg = avgOf(pl, stat);
         const line = current ? halfLine(current[stat] + avg * remainingFraction(g)) : halfLine(avg);
         const have = current ? ` (כרגע ${current[stat]})` : '';
-        return `<div class="text-[11px] font-bold text-muted pt-1">${P.label} • ממוצע ${avg.toFixed(1)}${have}</div>
+        return `<div class="text-[11px] font-bold text-muted pt-1">${P.label} • ממוצע משוקלל ${avg.toFixed(1)}${have}</div>
           <div class="grid grid-cols-2 gap-2">${['over', 'under'].map(side => {
     const text = `${side === 'over' ? 'מעל' : 'מתחת'} ${line}`;
     return option(g, { type: 'prop', athleteId: pl.id, stat, side, line }, text, `${pl.name}: ${P.label} ${text}`);
@@ -797,16 +1000,17 @@
       if (gameLocked(g)) markets = emptyCard('ההימורים למשחק הזה סגורים.');
       else if (view.tab === 'periods') markets = ['q1', 'h1', 'q2', 'q3', 'h2', 'q4'].filter(k => periodOpen(g, k)).map(k => periodMarkets(g, k)).join('') || emptyCard('כל הרבעים כבר התחילו.');
       else if (view.tab === 'players') markets = playerMarkets(g);
-      else markets = periodMarkets(g, 'full') + extraMarkets(g);
+      else markets = periodMarkets(g, 'full') + extraMarkets(g) + duelForm(g);
       body = `<button type="button" onclick="window.__nbaOpen('')" class="text-xs font-bold text-muted">→ לכל המשחקים</button>
         ${gameRow(g)}<div class="flex gap-1 rounded-xl bg-cream p-1 border border-[#2F4553]">${tabs}</div>${markets}${slip(member)}`;
     } else {
-      const mode = dayFilters.some(d => d[0] === ui.selectedDayFilter) ? ui.selectedDayFilter : 'all';
+      let mode = dayFilters.some(d => d[0] === ui.selectedDayFilter) ? ui.selectedDayFilter : 'all';
+      if (!ui.dayChosen && mode === 'today' && !Object.values(games).some(x => inDay(x, mode))) mode = 'all';
       const chips = dayFilters.map(([id, label]) => `<button type="button" onclick="window.__setDayFilter('${id}')" class="shrink-0 min-h-[36px] px-3 rounded-lg text-xs font-bold ${mode === id ? 'bg-[#10B981] text-[#0D1117]' : 'text-muted'}">${label} (${Object.values(games).filter(x => inDay(x, id)).length})</button>`).join('');
       const list = Object.values(games).filter(x => inDay(x, mode)).sort(byTime);
       const empty = view.loading ? 'טוען משחקים...' : (view.error || 'אין משחקי NBA בסינון הזה.');
       body = `<div class="flex items-center gap-1.5 overflow-x-auto bg-[#1B2330]/80 border border-[#242E3D] rounded-xl p-2">${chips}</div>
-        ${myBets(member)}${slip(member)}${list.length ? `<div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div>` : emptyCard(empty)}`;
+        ${duelList(member)}${myBets(member)}${slip(member)}${list.length ? `<div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div>` : emptyCard(empty)}`;
     }
     loadIfNeeded();
     return `<div id="nba-section" class="space-y-3">${body}<div class="text-[11px] text-muted text-center">היחסים מחושבים באתר • הנתונים מ-ESPN</div></div>`;
@@ -831,7 +1035,10 @@
     try {
       await Promise.allSettled([loadGames(), Object.keys(ratings).length ? null : loadRatings()]);
       const g = view.gameId && games[view.gameId];
-      if (g) await Promise.allSettled([loadAthletes(), loadSummary(g.id, 20000)]);
+      if (g) {
+        await Promise.allSettled([loadAthletes(), loadSummary(g.id, 20000)]);
+        await loadForm(g);
+      }
       if (openNbaBets().some(b => b.nbaLegs.some(l => l.athleteId))) await loadAthletes().catch(() => {});
       await Promise.allSettled(openNbaBets().flatMap(b => b.nbaLegs).filter(l => games[l.gameId] && games[l.gameId].status === 'live').map(l => loadSummary(l.gameId, 20000)));
       // live prices move: bring the slip up to date
@@ -860,13 +1067,18 @@
     if (el) el.textContent = fmtMoney(view.stake * combinedOdds(view.legs));
   };
   window.__nbaPlace = place;
+  window.__nbaDuelSide = (side) => { duel.side = side; render(); };
+  window.__nbaDuelSet = (key, value) => { duel[key] = value; };
+  window.__nbaDuelSend = sendDuel;
+  window.__nbaDuelAnswer = answerDuel;
   window.__nbaCancel = cancel;
   window.__nbaCashOut = cashOut;
 
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !ui.currentUser) return;
     if (onNbaScreen()) await refresh();
-    else if (openNbaBets().length) await loadGames();
+    else if (openNbaBets().length || nbaDuels().some(c => c.status === 'accepted')) await loadGames();
+    remind();
     settle().catch(() => {});
   }, 30000);
 })();

@@ -1409,3 +1409,34 @@ const LEUMIT_STANDINGS = [
   { pos: 15, team: "מכבי יפו", p: 16, w: 4, d: 0, l: 12, gf: 16, ga: 38, pts: 12 },
   { pos: 16, team: "הפועל עכו", p: 16, w: 0, d: 5, l: 11, gf: 7, ga: 36, pts: 5 }
 ];
+
+// Suggested Firestore rules (same text as firestore.rules)
+const FIRESTORE_RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /leagues/{leagueId} {
+      function isOwner() {
+        return request.auth != null && request.auth.token.email == 'danmalka2090@gmail.com';
+      }
+      function isApprovedMember() {
+        return request.auth != null
+          && request.auth.uid in resource.data.membersMap
+          && resource.data.membersMap[request.auth.uid].status == 'approved';
+      }
+      // a newcomer may only add their own waiting entry, with an empty purse
+      function isJoinRequest() {
+        return request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membersMap'])
+          && request.resource.data.membersMap.diff(resource.data.membersMap).affectedKeys().hasOnly([request.auth.uid])
+          && !(request.auth.uid in resource.data.membersMap)
+          && request.resource.data.membersMap[request.auth.uid].status == 'pending'
+          && request.resource.data.membersMap[request.auth.uid].role == 'player'
+          && request.resource.data.membersMap[request.auth.uid].balance == 0;
+      }
+      allow read: if request.auth != null;
+      allow create, delete: if isOwner();
+      allow update: if isOwner() || isApprovedMember() || isJoinRequest();
+    }
+  }
+}
+`;
