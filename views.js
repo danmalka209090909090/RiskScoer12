@@ -598,7 +598,6 @@ function getNavItems(member) {
   const liveCount = state.matches.filter(m => isMatchLiveNow(m)).length;
   return [
     { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
-    { id: 'nba', icon: '🏀', label: 'NBA', badge: 0 },
     { id: 'live', icon: '🔴', label: 'לייב • ערב משחקים', badge: liveCount, isLive: true },
     { id: 'portfolio', icon: '💼', label: 'התיק שלי', badge: 0 },
     { id: 'standings', icon: '🏆', label: 'טבלת חברים', badge: 0 },
@@ -951,7 +950,6 @@ function renderMobileBottomNav(member) {
   const unreadChat = ui.unreadChatCount || 0;
   const items = [
     { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
-    { id: 'nba', icon: '🏀', label: 'NBA', badge: 0 },
     { id: 'live', icon: '🔴', label: 'לייב', badge: liveCount, isLive: true },
     { id: 'portfolio', icon: '💼', label: 'התיק', badge: 0 },
     { id: 'standings', icon: '🏆', label: 'טבלה', badge: 0 },
@@ -959,7 +957,7 @@ function renderMobileBottomNav(member) {
   ];
   return `
     <nav class="mobile-bottom-nav fixed bottom-0 inset-x-0 z-40 sm:hidden pt-1.5" aria-label="ניווט מובייל">
-      <div class="grid grid-cols-6 gap-1 max-w-md mx-auto">
+      <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
         ${items.map(it => `
           <button type="button" onclick="window.__setTab('${it.id}')" class="mobile-nav-item ${ui.tab === it.id ? 'active' : ''}">
             <span class="relative text-lg leading-none">
@@ -1317,6 +1315,17 @@ function renderH2HPanel(member) {
   `;
 }
 
+const MARKET_HELP = {
+  '1x2': 'מי תנצח אחרי 90 דקות: 1 = הקבוצה הראשונה (הביתית), X = תיקו, 2 = האורחת.',
+  dc: 'כיסוי של שתי תוצאות מתוך שלוש. למשל 1X = זוכים אם הביתית מנצחת או שיש תיקו.',
+  handicap: 'נותנים לקבוצה פתיח או חיסרון. (-1) = צריכה לנצח בשני שערים לפחות. (+1) = מספיק שלא תפסיד.',
+  ou25: 'כמה שערים יהיו במשחק. אובר 2.5 = שלושה ומעלה, אנדר 2.5 = שניים או פחות.',
+  btts: 'האם כל אחת משתי הקבוצות תבקיע לפחות שער אחד.',
+  shots: 'כמה בעיטות יהיו לשחקן. 2+ = שתיים או יותר.',
+  score_assist: 'השחקן מבקיע שער או מבשל שער. מספיק אחד מהשניים.',
+  scorer: 'השחקן שבחרת מבקיע לפחות שער אחד במשחק.'
+};
+
 function renderDashboard(member) {
   const availLeumitRounds = Array.from(new Set(state.matches.filter(m => m.league === 'leumit').map(m => m.round))).sort((a, b) => a - b);
   if (availLeumitRounds.length && !availLeumitRounds.includes(ui.selectedLeumitRound)) {
@@ -1343,7 +1352,7 @@ function renderDashboard(member) {
   const availFaCupRounds = Array.from(new Set(state.matches.filter(m => m.league === 'fa_cup').map(m => m.round))).sort((a, b) => a - b);
   if (availFaCupRounds.length && !availFaCupRounds.includes(ui.selectedFaCupRound)) ui.selectedFaCupRound = availFaCupRounds[0];
   const enabledLeagues = getEnabledLeagues();
-  if (ui.selectedLeague !== 'all' && !enabledLeagues.includes(ui.selectedLeague)) {
+  if (ui.selectedLeague !== 'all' && ui.selectedLeague !== 'nba' && !enabledLeagues.includes(ui.selectedLeague)) {
     ui.selectedLeague = enabledLeagues.length === 1 ? enabledLeagues[0] : 'all';
   }
 
@@ -1413,7 +1422,7 @@ function renderDashboard(member) {
       <section class="hero-surface card-surface rounded-2xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div class="max-w-xl">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B2330] border border-[#10B981]/25 text-[#E4E4E7] text-xs font-medium mb-3">
-            <span>${ui.selectedLeague === 'all'
+            <span>${ui.selectedLeague === 'nba' ? 'NBA • עונת 2026/27' : ui.selectedLeague === 'all'
               ? `זירת הניחושים המרכזית • עונת 2026/27`
               : ui.selectedLeague === 'leumit'
                 ? `מחזור ${ui.selectedLeumitRound} • ליגה לאומית 2026/27`
@@ -1513,15 +1522,17 @@ function renderDashboard(member) {
             { id: 'cdr', label: 'גביע המלך' },
             { id: 'efl_cup', label: 'גביע הליגה' },
             { id: 'fa_cup', label: 'FA Cup' }
-          ].filter(lg => enabledLeagues.includes(lg.id))
+          ].filter(lg => enabledLeagues.includes(lg.id)),
+          { id: 'nba', label: 'NBA' }
         ].map(lg => `
           <button type="button" onclick="window.__setLeague('${lg.id}')" class="shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl whitespace-nowrap transition inline-flex items-center gap-2 ${ui.selectedLeague === lg.id ? 'rose-btn shadow-md' : 'bg-[#1B2330] text-ink border border-[#242E3D] hover:border-[#10B981]/50'}">
-            ${renderLeagueIcon(lg.id, 'w-4 h-4 shrink-0')}
+            ${lg.id === 'nba' ? '<span>🏀</span>' : renderLeagueIcon(lg.id, 'w-4 h-4 shrink-0')}
             <span>${lg.label}</span>
           </button>
         `).join('')}
       </div>
 
+      ${ui.selectedLeague === 'nba' ? renderNbaLeague(member) : `
       <div class="flex items-center gap-1.5 overflow-x-auto touch-scroll-x bg-[#1B2330]/80 border border-[#242E3D] rounded-xl p-2 text-xs font-semibold scrollbar-thin">
         <span class="text-muted px-1 whitespace-nowrap shrink-0">📅 יום:</span>
         ${[
@@ -1626,6 +1637,8 @@ function renderDashboard(member) {
           </div>
         ` : filtered.map(m => renderMatchCard(m, member)).join('')}
       </div>
+      ${ui.selectedLeague === 'all' ? renderNbaInAll(dayFilter) : ''}
+      `}
     </div>
   `;
 }
@@ -1962,6 +1975,7 @@ function renderBetModal() {
             <button type="button" onclick="window.__setDraftMarket('${m.id}')" class="min-h-[40px] py-2 px-1.5 rounded-lg border transition ${ui.draftMarket === m.id ? 'rose-btn border-[#00E701]' : 'bg-cream border-[#2F4553] text-ink'}">${m.label}</button>
           `).join('')}
         </div>
+        <div class="rounded-lg bg-[#1B2330] border border-[#242E3D] px-3 py-2 text-[11px] text-muted font-semibold leading-relaxed">ℹ️ ${MARKET_HELP[ui.draftMarket] || ''}</div>
 
         ${ui.draftMarket === 'shots' ? (() => {
           const grouped = [];
@@ -4596,7 +4610,6 @@ function render() {
 
   let content = '';
   if (ui.tab === 'dashboard') content = renderDashboard(member);
-  else if (ui.tab === 'nba') content = renderNbaTab(member);
   else if (ui.tab === 'live') content = renderLiveTab(member);
   else if (ui.tab === 'portfolio') content = renderPortfolioTab(member);
   else if (ui.tab === 'standings') content = renderStandingsTab(member);

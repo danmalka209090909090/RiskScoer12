@@ -623,9 +623,11 @@
   }
 
   // ---------- views ----------
-  const box = (title, body, cols) => `
+  const note = (text) => `<div class="text-[11px] text-muted font-semibold leading-relaxed">ℹ️ ${esc(text)}</div>`;
+  const box = (title, body, cols, help) => `
     <div class="card-surface rounded-2xl p-3 sm:p-4 space-y-2">
       <div class="text-xs font-black text-muted">${esc(title)}</div>
+      ${help ? note(help) : ''}
       <div class="grid gap-2" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${body}</div>
     </div>`;
 
@@ -648,9 +650,12 @@
       ? win('away', g.away.short) + win('home', g.home.short)
       : win('away', g.away.short) + option(g, { type: 'win', period: key, side: 'draw' }, 'תיקו', `תיקו${suffix}`) + win('home', g.home.short);
     const steps = key === 'full' ? [0, -5, 5] : [0];
-    return box(`מנצחת${suffix}${key === 'full' ? ' (כולל הארכה)' : ''}`, winners, key === 'full' ? 2 : 3)
-      + box(`הפרש נקודות${suffix}`, steps.map(s => spr('away', -(spread + s)) + spr('home', spread + s)).join(''), 2)
-      + box(`סך נקודות${suffix}`, steps.map(s => tot('over', total + s) + tot('under', total + s)).join(''), 2);
+    return box(`מנצחת${suffix}${key === 'full' ? ' (כולל הארכה)' : ''}`, winners, key === 'full' ? 2 : 3,
+      key === 'full' ? 'מי תנצח את המשחק, גם אם ההכרעה בהארכה.' : 'מי תקלע יותר נקודות בחלק הזה בלבד. אפשר גם לבחור תיקו.')
+      + box(`הפרש נקודות${suffix}`, steps.map(s => spr('away', -(spread + s)) + spr('home', spread + s)).join(''), 2,
+        'פתיח או חיסרון לקבוצה. -4.5 = צריכה לנצח ב-5 נקודות או יותר. +4.5 = מספיק שתנצח או תפסיד בעד 4.')
+      + box(`סך נקודות${suffix}`, steps.map(s => tot('over', total + s) + tot('under', total + s)).join(''), 2,
+        'כמה נקודות שתי הקבוצות יקלעו ביחד: מעל המספר או מתחתיו.');
   }
 
   function extraMarkets(g) {
@@ -672,10 +677,11 @@
     // overtime odds are a fixed pre-game estimate, so it closes at tip-off
     const ot = g.status === 'pre'
       ? box('תהיה הארכה?', option(g, { type: 'ot', period: 'full', side: 'yes' }, 'כן', 'תהיה הארכה')
-        + option(g, { type: 'ot', period: 'full', side: 'no' }, 'לא', 'לא תהיה הארכה'), 2)
+        + option(g, { type: 'ot', period: 'full', side: 'no' }, 'לא', 'לא תהיה הארכה'), 2, 'האם המשחק ייגמר בתיקו אחרי ארבעה רבעים וילך להארכה.')
       : '';
-    return box('נקודות לקבוצה', teamTotals, 2) + box('טווח ניצחון', bands, 2)
-      + (g.status === 'pre' ? box('זוגי / אי-זוגי', parity, 2) : '') + ot;
+    return box('נקודות לקבוצה', teamTotals, 2, 'כמה נקודות תקלע קבוצה אחת בלבד: מעל או מתחת.')
+      + box('טווח ניצחון', bands, 2, 'מי תנצח ובכמה נקודות הפרש.')
+      + (g.status === 'pre' ? box('זוגי / אי-זוגי', parity, 2, 'האם סך הנקודות של שתי הקבוצות ביחד יצא זוגי או אי-זוגי.') : '') + ot;
   }
 
   function playerMarkets(g) {
@@ -705,7 +711,8 @@
         : '';
       return rows || dd ? `<div class="card-surface rounded-2xl p-3 space-y-1.5"><div class="text-sm font-black text-ink" dir="ltr">${esc(pl.name)}</div>${rows}${dd}</div>` : '';
     }).join('');
-    return `<div class="flex gap-2">${chips}</div>${cards || '<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">אין הימורי שחקנים זמינים.</div>'}
+    return `<div class="card-surface rounded-2xl p-3 space-y-1">${note('בוחרים אם השחקן יעבור את המספר (מעל) או לא (מתחת). ריבאונדים = כדורים חוזרים, אסיסטים = בישולים, שלשות = קליעות מחוץ לקשת.')}${note('נקודות+אסיסטים או נק׳+ריב׳+אס׳ = סכום המספרים ביחד. דאבל-דאבל = 10 ומעלה בשתי קטגוריות. חטיפות = לקיחת כדור מהיריבה, חסימות = עצירת זריקה.')}</div>
+      <div class="flex gap-2">${chips}</div>${cards || '<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">אין הימורי שחקנים זמינים.</div>'}
       <div class="text-[11px] text-muted text-center">שחקן שלא משחק — ההימור עליו מוחזר.</div>`;
   }
 
@@ -764,34 +771,59 @@
     </div>`;
   }
 
-  window.renderNbaTab = function (member) {
+  const DAY = 86400000;
+  const dayFilters = [['today', 'הלילה'], ['tomorrow', 'מחר בלילה'], ['all', 'כל הקרובים']];
+  // NBA tips off overnight in Israel, so "tonight" means the next 24 hours
+  function inDay(g, mode) {
+    if (g.status === 'live') return true;
+    if (g.status === 'final') return false;
+    const ahead = new Date(g.date).getTime() - Date.now();
+    if (mode === 'today') return ahead < DAY;
+    if (mode === 'tomorrow') return ahead >= DAY && ahead < 2 * DAY;
+    return true;
+  }
+  const byTime = (a, b) => (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1) || new Date(a.date) - new Date(b.date);
+  const emptyCard = (text) => `<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">${esc(text)}</div>`;
+  const loadIfNeeded = () => { if (!Object.keys(games).length && !view.loading && !view.error) refresh(); };
+
+  window.renderNbaLeague = function (member) {
     options = {};
     const g = view.gameId && games[view.gameId];
     let body;
     if (g) {
-      const tabs = [['game', 'משחק'], ['periods', 'רבעים ומחציות'], ['players', 'שחקנים'], ['extra', 'עוד']]
+      const tabs = [['game', 'משחק'], ['periods', 'רבעים ומחציות'], ['players', 'שחקנים']]
         .map(([id, label]) => `<button type="button" onclick="window.__nbaSub('${id}')" class="flex-1 min-h-[40px] rounded-lg text-xs font-bold ${view.tab === id ? 'rose-btn' : 'text-muted'}">${label}</button>`).join('');
       let markets;
-      if (gameLocked(g)) markets = '<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">ההימורים למשחק הזה סגורים.</div>';
-      else if (view.tab === 'periods') markets = ['q1', 'h1', 'q2', 'q3', 'h2', 'q4'].filter(k => periodOpen(g, k)).map(k => periodMarkets(g, k)).join('') || '<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">כל הרבעים כבר התחילו.</div>';
+      if (gameLocked(g)) markets = emptyCard('ההימורים למשחק הזה סגורים.');
+      else if (view.tab === 'periods') markets = ['q1', 'h1', 'q2', 'q3', 'h2', 'q4'].filter(k => periodOpen(g, k)).map(k => periodMarkets(g, k)).join('') || emptyCard('כל הרבעים כבר התחילו.');
       else if (view.tab === 'players') markets = playerMarkets(g);
-      else if (view.tab === 'extra') markets = extraMarkets(g);
-      else markets = periodMarkets(g, 'full');
+      else markets = periodMarkets(g, 'full') + extraMarkets(g);
       body = `<button type="button" onclick="window.__nbaOpen('')" class="text-xs font-bold text-muted">→ לכל המשחקים</button>
         ${gameRow(g)}<div class="flex gap-1 rounded-xl bg-cream p-1 border border-[#2F4553]">${tabs}</div>${markets}${slip(member)}`;
     } else {
-      const list = Object.values(games)
-        .filter(x => x.status !== 'final' || Date.now() - new Date(x.date).getTime() < 36 * 3600000)
-        .sort((a, b) => ({ live: 0, pre: 1, off: 2, final: 3 }[a.status] - { live: 0, pre: 1, off: 2, final: 3 }[b.status]) || new Date(a.date) - new Date(b.date));
-      const empty = view.loading ? 'טוען משחקים...' : (view.error || 'אין כרגע משחקי NBA.');
-      body = `${myBets(member)}${slip(member)}${list.length ? `<div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div>` : `<div class="card-surface rounded-2xl p-6 text-center text-sm font-bold text-muted">${esc(empty)}</div>`}`;
+      const mode = dayFilters.some(d => d[0] === ui.selectedDayFilter) ? ui.selectedDayFilter : 'all';
+      const chips = dayFilters.map(([id, label]) => `<button type="button" onclick="window.__setDayFilter('${id}')" class="shrink-0 min-h-[36px] px-3 rounded-lg text-xs font-bold ${mode === id ? 'bg-[#10B981] text-[#0D1117]' : 'text-muted'}">${label} (${Object.values(games).filter(x => inDay(x, id)).length})</button>`).join('');
+      const list = Object.values(games).filter(x => inDay(x, mode)).sort(byTime);
+      const empty = view.loading ? 'טוען משחקים...' : (view.error || 'אין משחקי NBA בסינון הזה.');
+      body = `<div class="flex items-center gap-1.5 overflow-x-auto bg-[#1B2330]/80 border border-[#242E3D] rounded-xl p-2">${chips}</div>
+        ${myBets(member)}${slip(member)}${list.length ? `<div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div>` : emptyCard(empty)}`;
     }
-    if (!Object.keys(games).length && !view.loading && !view.error) refresh();
-    return `<div class="space-y-3 max-w-3xl mx-auto"><div class="flex items-center justify-between"><h2 class="text-lg font-black">🏀 NBA</h2><span class="text-[11px] text-muted">היחסים מחושבים באתר • הנתונים מ-ESPN</span></div>${body}</div>`;
+    loadIfNeeded();
+    return `<div id="nba-section" class="space-y-3">${body}<div class="text-[11px] text-muted text-center">היחסים מחושבים באתר • הנתונים מ-ESPN</div></div>`;
+  };
+
+  // Games listed under the soccer matches in the "all" view
+  window.renderNbaInAll = function (dayFilter) {
+    loadIfNeeded();
+    const mode = dayFilters.some(d => d[0] === dayFilter) ? dayFilter : 'all';
+    const list = Object.values(games).filter(x => inDay(x, mode)).sort(byTime);
+    if (!list.length) return '';
+    return `<div class="space-y-2"><div class="text-sm font-black">🏀 NBA</div><div class="grid gap-2 lg:grid-cols-2">${list.map(gameRow).join('')}</div></div>`;
   };
 
   // ---------- refresh ----------
-  const rerender = () => { if (ui.tab === 'nba' && isSafeToBackgroundRender()) render(); };
+  const onNbaScreen = () => ui.tab === 'dashboard' && (ui.selectedLeague === 'nba' || ui.selectedLeague === 'all');
+  const rerender = () => { if (onNbaScreen() && isSafeToBackgroundRender()) render(); };
 
   async function refresh() {
     if (view.loading) return;
@@ -810,7 +842,14 @@
     rerender();
   }
 
-  window.__nbaOpen = (id) => { view.gameId = id || null; view.tab = 'game'; view.team = 'away'; render(); window.scrollTo(0, 0); if (id) refresh(); };
+  window.__nbaOpen = (id) => {
+    view.gameId = id || null; view.tab = 'game'; view.team = 'away';
+    ui.selectedLeague = 'nba';
+    render();
+    const el = document.getElementById('nba-section');
+    if (el) el.scrollIntoView({ block: 'start' });
+    if (id) refresh();
+  };
   window.__nbaSub = (tab) => { view.tab = tab; render(); };
   window.__nbaTeam = (team) => { view.team = team; render(); };
   window.__nbaPick = pick;
@@ -826,7 +865,7 @@
 
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !ui.currentUser) return;
-    if (ui.tab === 'nba') await refresh();
+    if (onNbaScreen()) await refresh();
     else if (openNbaBets().length) await loadGames();
     settle().catch(() => {});
   }, 30000);
