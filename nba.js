@@ -167,6 +167,7 @@
         threes: get('threePointFieldGoalsMade'), stl: get('steals'), blk: get('blocks')
       };
       s.pra = s.pts + s.reb + s.ast;
+      s.pa = s.pts + s.ast;
       s.dd = [s.pts, s.reb, s.ast, s.stl, s.blk].filter(v => v >= 10).length >= 2 ? 1 : 0;
       return s;
     }
@@ -271,12 +272,13 @@
     reb: { label: 'ריבאונדים', min: 2.5, k: 1.5 },
     ast: { label: 'אסיסטים', min: 2, k: 1.5 },
     threes: { label: 'שלשות', min: 0.8, k: 1.1 },
+    pa: { label: 'נקודות+אסיסטים', min: 9, k: 2.4 },
     pra: { label: 'נק׳+ריב׳+אס׳', min: 12, k: 2.5 },
     stl: { label: 'חטיפות', min: 0.8, k: 1.0 },
     blk: { label: 'חסימות', min: 0.8, k: 1.0 }
   };
 
-  const avgOf = (pl, stat) => stat === 'pra' ? pl.pts + pl.reb + pl.ast : pl[stat];
+  const avgOf = (pl, stat) => stat === 'pra' ? pl.pts + pl.reb + pl.ast : stat === 'pa' ? pl.pts + pl.ast : pl[stat];
 
   // current = box score line during a live game, otherwise null
   function propProb(g, pl, leg, current) {
@@ -490,6 +492,7 @@
         won: null,
         payout: 0
       };
+      bet.entryProb = winProbOf(bet.nbaLegs) || HOUSE / bet.odds;
       state.bets.push(bet);
       const led = ledgerEntry('led_' + bet.id, me.uid, 'bet', -stake, `הימור NBA: ${matchLabel}`, me.name);
       state.ledger.unshift(led);
@@ -526,6 +529,20 @@
     render();
   }
 
+  // Current win probability of a set of legs, with the same-game adjustment
+  function winProbOf(legs) {
+    const perGame = {};
+    let p = 1;
+    for (const leg of legs) {
+      const lp = legProb(leg);
+      if (lp === null) return 0;
+      p *= lp;
+      perGame[leg.gameId] = (perGame[leg.gameId] || 0) + 1;
+    }
+    Object.values(perGame).forEach(n => { p /= Math.pow(SGP_FACTOR, n - 1); });
+    return Math.min(p, 0.97);
+  }
+
   function cashOutValue(bet) {
     let anyLive = false, p = 1;
     const perGame = {};
@@ -544,7 +561,7 @@
     }
     if (!anyLive) return 0;
     Object.values(perGame).forEach(n => { p /= Math.pow(SGP_FACTOR, n - 1); });
-    return Math.floor(bet.stake * bet.odds * Math.min(p, 0.97) * 0.92);
+    return Math.floor(cashOutFromProb(bet.stake, bet.odds, Math.min(p, 0.99), bet.entryProb || HOUSE / bet.odds));
   }
 
   async function cashOut(betId) {

@@ -2073,6 +2073,8 @@ async function submitBet() {
     payout: 0
   };
 
+  betObj.entryProb = computeLiveWinProb(betObj, match);
+
   if (existingIdx >= 0) {
     state.bets[existingIdx] = betObj;
   } else {
@@ -2546,6 +2548,55 @@ function canAutoSettleShotsMatch(match) {
   return Boolean(match && match.status === 'finished' && match.playerShotsVerified && match.playerShots && Object.keys(match.playerShots).length > 0);
 }
 
+// Home share of the expected goals, fitted so the model agrees with the pre-match 1X2 odds at kickoff
+const goalShareCache = {};
+function fitGoalShare(base, totalLambda) {
+  const pH = 1 / Math.max(1.05, Number(base.home) || 2.25);
+  const pD = 1 / Math.max(1.05, Number(base.draw) || 3.25);
+  const pA = 1 / Math.max(1.05, Number(base.away) || 3.0);
+  const target = (pH - pA) / (pH + pD + pA);
+  const key = target.toFixed(3) + '|' + totalLambda.toFixed(2);
+  if (goalShareCache[key] !== undefined) return goalShareCache[key];
+  let lo = 0.1, hi = 0.9;
+  for (let step = 0; step < 20; step++) {
+    const mid = (lo + hi) / 2;
+    const h = poissonPmfArray(totalLambda * mid, 8);
+    const a = poissonPmfArray(totalLambda * (1 - mid), 8);
+    let diff = 0;
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) diff += h[i] * a[j] * Math.sign(i - j);
+    if (diff < target) lo = mid; else hi = mid;
+  }
+  return (goalShareCache[key] = (lo + hi) / 2);
+}
+
+// Polymarket-style sale price: buying and selling at once returns ~98% of the stake,
+// then the value moves with the win probability up to the full potential payout
+function cashOutFromProb(stake, odds, prob, entryProb) {
+  const potential = stake * odds;
+  const pe = Math.min(0.97, Math.max(0.01, Number(entryProb) || 1 / (odds * 1.08)));
+  const atEntry = 0.98 * stake;
+  const top = Math.max(atEntry, 0.99 * potential);
+  const value = prob <= pe
+    ? atEntry * (prob / pe)
+    : atEntry + (top - atEntry) * ((prob - pe) / (1 - pe));
+  return Math.min(top, Math.max(0, value));
+}
+
+function computeParlayWinProb(bet) {
+  let prob = 1;
+  for (const leg of (bet.legs || [])) {
+    const m = state.matches.find(x => x.id === leg.matchId);
+    if (!m) return 0;
+    if (m.status === 'finished') {
+      if (!evaluateStandardBetWin(leg, Number(m.homeScore), Number(m.awayScore))) return 0;
+      continue;
+    }
+    const current = isMatchLiveNow(m) ? m : { ...m, homeScore: 0, awayScore: 0, minute: null, liveStats: null };
+    prob *= computeLiveWinProb(leg, current);
+  }
+  return prob;
+}
+
 function computeLiveWinProb(bet, match) {
   if (bet && bet.market === 'scorer' && didPlayerScoreInMatch(match, bet.pick)) {
     return 0.995;
@@ -2568,19 +2619,22 @@ function computeLiveWinProb(bet, match) {
   }
   const hs = Number(match.homeScore ?? 0);
   const as = Number(match.awayScore ?? 0);
-  const elapsedSec = Math.min(90 * 60, Math.max(0, getLiveMatchSeconds(match)));
-  const remFraction = Math.max(0.004, (90 * 60 - elapsedSec) / (90 * 60));
+  // A match really lasts about 95 minutes with stoppage time
+  const notStarted = !isMatchLiveNow(match);
+  const elapsedSec = notStarted ? 0 : Math.max(0, getLiveMatchSeconds(match));
+  const remFraction = Math.max(2 / 95, (95 * 60 - elapsedSec) / (95 * 60));
 
   // Derive team goal intensities from opening/base odds
   const base = match.openingOdds || match.odds || { home: 2.25, draw: 3.25, away: 3.0 };
-  const pH = 1 / Math.max(1.05, Number(base.home) || 2.25);
-  const pA = 1 / Math.max(1.05, Number(base.away) || 3.0);
-  const shareH = Math.min(0.76, Math.max(0.24, pH / Math.max(0.01, pH + pA)));
-
   const oOver = Number((match.odds && (match.odds.over ?? match.odds.over25)) || 1.85);
   const totalLambda = Math.min(3.45, Math.max(2.05, 2.65 + (1.85 - oOver) * 0.85));
+  const shareH = fitGoalShare(base, totalLambda);
   let lamH = totalLambda * shareH * remFraction;
   let lamA = totalLambda * (1 - shareH) * remFraction;
+
+  // Game state: the trailing side pushes forward, the leading side sits back
+  if (hs < as) { lamH *= 1.25; lamA *= 0.95; }
+  else if (as < hs) { lamA *= 1.25; lamH *= 0.95; }
 
   // Apply real-time match flow (dominance/momentum + red cards) directly into Polymarket pricing!
   if (match.liveStats) {
@@ -2843,11 +2897,8 @@ function getCashOutDetails(bet, match) {
     return { value, valueExact, winProbPct: 100, profit, profitPct, scorerHit: scorerAlreadyWon, shotsHit: shotsAlreadyWon };
   }
 
-  const winProb = computeLiveWinProb(bet, match);
-  // Dynamic market margin: ~4% standard, tightens to ~2% when near-certain (>90%)
-  const margin = winProb >= 0.90 ? 0.98 : 0.96;
-  const maxExact = Math.max(1, potential * 0.96);
-  const rawExact = Math.min(maxExact, Math.max(0, potential * winProb * margin));
+  const winProb = bet.isParlay ? computeParlayWinProb(bet) : computeLiveWinProb(bet, match);
+  const rawExact = cashOutFromProb(stake, odds, winProb, bet.entryProb);
   const valueExact = Number(rawExact.toFixed(1));
   const value = Math.min(Math.max(1, Math.floor(potential - 1)), Math.max(0, Math.round(rawExact)));
   const profit = valueExact - stake;
@@ -3692,6 +3743,7 @@ function submitParlay() {
     payout: 0
   };
 
+  parlayObj.entryProb = computeParlayWinProb(parlayObj);
   state.bets.push(parlayObj);
 
   const ledObj = {
