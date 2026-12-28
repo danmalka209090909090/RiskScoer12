@@ -619,6 +619,7 @@ function getNavItems(member) {
   const liveCount = state.matches.filter(m => isMatchLiveNow(m)).length;
   return [
     { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
+    { id: 'nba', icon: '🏀', label: 'NBA', badge: 0 },
     { id: 'live', icon: '🔴', label: 'לייב • ערב משחקים', badge: liveCount, isLive: true },
     { id: 'portfolio', icon: '💼', label: 'התיק שלי', badge: 0 },
     { id: 'standings', icon: '🏆', label: 'טבלת חברים', badge: 0 },
@@ -972,6 +973,7 @@ function renderMobileBottomNav(member) {
   const unreadChat = ui.unreadChatCount || 0;
   const items = [
     { id: 'dashboard', icon: '⚽', label: 'משחקים', badge: 0 },
+    { id: 'nba', icon: '🏀', label: 'NBA', badge: 0 },
     { id: 'live', icon: '🔴', label: 'לייב', badge: liveCount, isLive: true },
     { id: 'portfolio', icon: '💼', label: 'התיק', badge: 0 },
     { id: 'standings', icon: '🏆', label: 'טבלה', badge: 0 },
@@ -979,7 +981,7 @@ function renderMobileBottomNav(member) {
   ];
   return `
     <nav class="mobile-bottom-nav fixed bottom-0 inset-x-0 z-40 sm:hidden pt-1.5" aria-label="ניווט מובייל">
-      <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
+      <div class="grid grid-cols-6 gap-1 max-w-md mx-auto">
         ${items.map(it => `
           <button type="button" onclick="window.__setTab('${it.id}')" class="mobile-nav-item ${ui.tab === it.id ? 'active' : ''}">
             <span class="relative text-lg leading-none">
@@ -2794,7 +2796,7 @@ function renderPortfolioTab(member) {
                   <tbody class="divide-y divide-[#242E3D]">
                     ${list.map(b => {
                       const m = state.matches.find(x => x.id === b.matchId);
-                      const title = b.isParlay ? `טופס משולב (${(b.legs || []).length} משחקים)` : (m ? `${m.home} - ${m.away}` : 'משחק');
+                      const title = b.isParlay ? `טופס משולב (${(b.legs || []).length} משחקים)` : (m ? `${m.home} - ${m.away}` : (b.matchLabel || 'משחק'));
                       const toWin = Math.round((b.stake || 0) * (b.odds || 1));
                       const net = (b.payout || 0) - (b.stake || 0);
                       let valHtml = '';
@@ -4620,6 +4622,7 @@ function render() {
 
   let content = '';
   if (ui.tab === 'dashboard') content = renderDashboard(member);
+  else if (ui.tab === 'nba') content = renderNbaTab(member);
   else if (ui.tab === 'live') content = renderLiveTab(member);
   else if (ui.tab === 'portfolio') content = renderPortfolioTab(member);
   else if (ui.tab === 'standings') content = renderStandingsTab(member);
