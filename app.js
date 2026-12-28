@@ -264,7 +264,7 @@ function syncInboxBadgeDom() {
       btnEl.classList.toggle('inbox-btn-has-unread', unread > 0);
     }
     const adminExtras = canGiveMoney()
-      ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length + pendingLeagueRequests())
+      ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length)
       : 0;
     const total = unread + adminExtras;
     document.title = total > 0 ? `(+${total}) RiskScore` : 'RiskScore';
@@ -788,7 +788,10 @@ function hydrateCloudState(data) {
 }
 
 function saveState() {
-  saveCloudPatch(buildFullCloudMaps());
+  const maps = buildFullCloudMaps();
+  // the database rules let only the owner write league settings
+  if (!isAdminUser()) { delete maps.leagueName; delete maps.workerUrl; delete maps.enabledLeagues; }
+  saveCloudPatch(maps);
 }
 
 if (bc) {

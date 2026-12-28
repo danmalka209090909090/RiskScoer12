@@ -593,7 +593,7 @@ function renderNotificationGate(member) {
 function getNavItems(member) {
   const pendingApprovals = state.members.filter(m => m.status === 'pending').length;
   const pendingBailouts = state.bailoutRequests.filter(b => b.status === 'pending').length;
-  const adminBadgeCount = pendingApprovals + pendingBailouts + pendingLeagueRequests();
+  const adminBadgeCount = pendingApprovals + pendingBailouts;
   const unreadChat = ui.unreadChatCount || 0;
   const isAdm = canGiveMoney();
   const liveCount = state.matches.filter(m => isMatchLiveNow(m)).length;
@@ -3982,8 +3982,6 @@ function renderAdminTab() {
         `).join('')}
       </div>
 
-      ${renderLeagueRequests()}
-
       ${ui.adminSubTab === 'approvals' ? `
         <div class="card-surface rounded-xl p-4 space-y-3">
           <h3 class="text-sm font-semibold text-ink">חברים הממתינים לאישור (מתחילים מ-0 אלא אם קבעת אחרת)</h3>
@@ -4272,8 +4270,10 @@ function switchToLeague(newId) {
 }
 
 function createNewLeague(nameInput, enabledLeaguesInput) {
-  if (!isSuperAdmin()) {
-    showToast('רק מנהל המערכת יכול ליצור ליגות חדשות', 'red');
+  // anyone signed in may open a league; only the system owner gets more than money handling
+  const owner = isSuperAdmin();
+  if (!ui.currentUser || (!owner && (ui.currentUser.isLocal || !firebaseReady || !db))) {
+    showToast('צריך להתחבר כדי לפתוח ליגה', 'red');
     return;
   }
   const name = String(nameInput || '').trim();
@@ -4284,7 +4284,8 @@ function createNewLeague(nameInput, enabledLeaguesInput) {
   const enabledLeagues = (Array.isArray(enabledLeaguesInput) && enabledLeaguesInput.length)
     ? enabledLeaguesInput
     : ['ipl', 'ucl', 'epl', 'laliga'];
-  const code = 'RS-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const ownerUidBefore = (state.members.find(m => (m.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) || {}).uid;
+  const code = 'RS-' + Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, 'X');
   LEAGUE_ID = code;
   try { localStorage.setItem(ACTIVE_LEAGUE_KEY, LEAGUE_ID); } catch (e) {}
   if (unsubCloud) { try { unsubCloud(); } catch (e) {} unsubCloud = null; }
@@ -4295,15 +4296,16 @@ function createNewLeague(nameInput, enabledLeaguesInput) {
   fresh.leagueName = name;
   fresh.enabledLeagues = enabledLeagues;
   if (ui.currentUser) {
-    fresh.adminEmail = ui.currentUser.email || ADMIN_EMAIL;
+    fresh.adminEmail = ADMIN_EMAIL;
+    fresh.managerUid = owner ? '' : ui.currentUser.uid;
     fresh.members = [{
       uid: ui.currentUser.uid,
       email: ui.currentUser.email || '',
-      name: ui.currentUser.displayName || 'מנהל הליגה',
-      avatar: '👑',
-      role: 'admin',
+      name: ui.currentUser.displayName || (ui.currentUser.email || '').split('@')[0] || 'מנהל הליגה',
+      avatar: owner ? '👑' : '⚽',
+      role: owner ? 'admin' : 'player',
       status: 'approved',
-      balance: 1000,
+      balance: owner ? 1000 : 0,
       totalWon: 0,
       totalStaked: 0,
       hits: 0,
@@ -4317,7 +4319,13 @@ function createNewLeague(nameInput, enabledLeaguesInput) {
   registerMyLeague(code, name);
   saveLocalCache();
   if (firebaseReady && db) {
-    fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), buildFullCloudMaps(), { merge: true }).catch(() => {});
+    const doc = { ...buildFullCloudMaps(), adminEmail: ADMIN_EMAIL, managerUid: fresh.managerUid || '' };
+    fbStoreMod.setDoc(fbStoreMod.doc(db, 'leagues', LEAGUE_ID), doc, { merge: true })
+      .then(() => {
+        const boss = ownerUidBefore;
+        if (!owner && boss) sendPushToUsers([boss], '🏆 נפתחה ליגה חדשה', `${name} • קוד ${code}`, 'league_new_' + code, 'system', 'dashboard');
+      })
+      .catch((e) => showToast('הליגה לא נשמרה בענן: ' + (e.code || e.message || ''), 'red'));
     subscribeCloudLeague();
   }
   const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
@@ -4332,7 +4340,7 @@ function renderLeagueModal() {
   if (!ui.leagueModalOpen) return '';
   const inviteUrl = window.location.href.split('?')[0] + '?join=' + LEAGUE_ID;
   const canCreate = isSuperAdmin();
-  const canAsk = Boolean(ui.currentUser && !ui.currentUser.isLocal);
+  const canOpen = canCreate || Boolean(ui.currentUser && !ui.currentUser.isLocal);
   return `
     <div onclick="if(event.target===this) window.__closeLeagueModal()" class="fixed inset-0 z-50 bg-[#030712]/80 modal-backdrop flex items-end sm:items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
       <div class="card-surface modal-panel rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-2xl border border-[#10B981]/40 overflow-y-auto scrollbar-thin">
@@ -4378,10 +4386,10 @@ function renderLeagueModal() {
           </div>
         </div>
 
-        ${canCreate || canAsk ? `
+        ${canOpen ? `
           <div class="border-t border-[#242E3D] pt-3 space-y-2.5">
-            <div class="text-xs font-semibold text-[#E4E4E7]">${canCreate ? 'צור ליגה חדשה' : 'בקש לפתוח ליגה חדשה'}</div>
-            ${canCreate ? '' : myLeagueRequestNote()}
+            <div class="text-xs font-semibold text-[#E4E4E7]">צור ליגה חדשה</div>
+            ${canCreate ? '' : '<div class="text-[11px] font-bold text-muted">תהיה מנהל הכסף של הליגה: אישור חברים והוספה או הורדה של כסף.</div>'}
             <input id="new-league-name" type="text" placeholder="שם הליגה (לדוגמה: ליגת האלופות של החבר׳ה)" class="w-full min-h-[44px] rounded-xl bg-[#10161E] border border-[#2B374A] px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-[#00E701]" />
             <div class="space-y-1.5">
               <div class="text-[11px] font-bold text-muted">בחר אילו ליגות יהיו פתוחות להימור:</div>
@@ -4406,7 +4414,7 @@ function renderLeagueModal() {
                 `).join('')}
               </div>
             </div>
-            <button type="button" onclick="window.__submitCreateLeague()" class="rose-btn w-full min-h-[46px] py-2.5 rounded-xl text-xs font-bold">${canCreate ? 'צור ליגה וקבל קישור הזמנה' : 'שלח בקשה לאישור'}</button>
+            <button type="button" onclick="window.__submitCreateLeague()" class="rose-btn w-full min-h-[46px] py-2.5 rounded-xl text-xs font-bold">צור ליגה וקבל קישור הזמנה</button>
           </div>
         ` : ''}
 
@@ -4636,7 +4644,7 @@ function render() {
 
   const navItems = getNavItems(member);
   const unreadInbox = typeof getUnreadInboxCount === 'function' ? getUnreadInboxCount(member.uid) : 0;
-  const totalBadges = unreadInbox + (canGiveMoney() ? pendingLeagueRequests() + (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
+  const totalBadges = unreadInbox + (canGiveMoney() ? (state.members.filter(m => m.status === 'pending').length + state.bailoutRequests.filter(b => b.status === 'pending').length) : 0);
   document.title = totalBadges > 0 ? `(+${totalBadges}) RiskScore` : 'RiskScore';
 
   const mobileBottomPad = (ui.parlayLegs && ui.parlayLegs.length > 0)
@@ -4840,8 +4848,7 @@ window.__submitCreateLeague = () => {
   const name = (document.getElementById('new-league-name') || {}).value || '';
   const checked = Array.from(document.querySelectorAll('.new-league-cb:checked')).map(el => el.value);
   if (!checked.length) { showToast('בחר לפחות ליגה אחת להימור', 'red'); return; }
-  if (isSuperAdmin()) createNewLeague(name, checked);
-  else requestLeague(name, checked);
+  createNewLeague(name, checked);
 };
 window.__askDeleteLeague = () => { ui.confirmDeleteLeague = true; render(); };
 window.__cancelDeleteLeague = () => { ui.confirmDeleteLeague = false; render(); };

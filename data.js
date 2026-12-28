@@ -1414,18 +1414,6 @@ const LEUMIT_STANDINGS = [
 const FIRESTORE_RULES = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // asking to open a league: anyone for themselves, only the owner decides
-    match /leagueRequests/{uid} {
-      allow read: if request.auth != null
-        && (request.auth.uid == uid || request.auth.token.email == 'danmalka2090@gmail.com');
-      allow create, update: if request.auth != null && (
-        request.auth.token.email == 'danmalka2090@gmail.com'
-        || (request.auth.uid == uid
-            && request.resource.data.uid == uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.email == request.auth.token.email));
-      allow delete: if request.auth != null && request.auth.token.email == 'danmalka2090@gmail.com';
-    }
     match /leagues/{leagueId} {
       function isOwner() {
         return request.auth != null && request.auth.token.email == 'danmalka2090@gmail.com';
@@ -1460,7 +1448,14 @@ service cloud.firestore {
           && request.resource.data.membersMap[request.auth.uid].balance == 0;
       }
       allow read: if request.auth != null;
-      allow create, delete: if isOwner();
+      // anyone may open a new league, as its money manager and its only member
+      allow create: if isOwner() || (request.auth != null
+        && leagueId.matches('RS-[A-Z0-9]{6}')
+        && request.resource.data.managerUid == request.auth.uid
+        && request.resource.data.adminEmail == 'danmalka2090@gmail.com'
+        && request.resource.data.membersMap.keys().hasOnly([request.auth.uid])
+        && request.resource.data.membersMap[request.auth.uid].role == 'player');
+      allow delete: if isOwner();
       allow update: if isOwner()
         || (isApprovedMember() && keepsSettings() && (isManager() || keepsPeople()))
         || isJoinRequest();
