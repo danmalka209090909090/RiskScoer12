@@ -55,6 +55,7 @@ function renderAuthScreen() {
 
         <div class="lg:col-span-5">
           <div class="card-surface rounded-2xl p-4 sm:p-7 shadow-md">
+            <div class="mb-4"><button type="button" onclick="openExplainer()" class="w-full min-h-[46px] rounded-xl border border-[#00E701]/50 bg-[#00E701]/10 text-sm font-black text-ink">▶️ איך זה עובד? צפו בסרטון</button></div>
             <div class="mb-4 sm:mb-5">
               <h2 class="text-lg sm:text-xl font-bold text-ink">כניסה לליגה</h2>
               <p class="text-xs text-muted font-medium mt-0.5">התחבר עם האימייל שלך או חשבון Google</p>
@@ -4516,6 +4517,7 @@ function checkAndGrantSafetyAllowance(member) {
 function renderRulesTab() {
   return `
     <div class="space-y-5 max-w-5xl mx-auto">
+      <button type="button" onclick="openExplainer()" class="w-full min-h-[46px] rounded-xl border border-[#00E701]/50 bg-[#00E701]/10 text-sm font-black text-ink">▶️ איך זה עובד? צפו בסרטון</button>
       <div class="hero-surface rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/40 text-[#F4F4F5] text-xs font-medium mb-2">📜 ספר החוקים הרשמי</div>
