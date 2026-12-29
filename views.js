@@ -1493,7 +1493,7 @@ function renderDashboard(member) {
         ` : ''}
       </section>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bento-stats">
         <div class="card-surface rounded-xl p-3.5">
           <div class="text-xs text-muted font-bold">היתרה שלך</div>
           <div class="text-xl font-semibold text-[#E4E4E7] tabular-nums mt-0.5">${fmtMoney(member.balance)}</div>

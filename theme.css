@@ -1,0 +1,106 @@
+/* Look layer on top of styles.css: three colors, big type, full-bleed opening, glass cards, bento stats. */
+:root {
+  --rs-night: #08141D;
+  --rs-green: #00E701;
+  --rs-white: #FFFFFF;
+  --sy: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body { background-color: var(--rs-night) !important; }
+
+/* parallax: two soft lights that drift slower than the page */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -20vh 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 45vmax at 85% 15%, rgba(0, 231, 1, 0.16), transparent 65%),
+    radial-gradient(55vmax 45vmax at 10% 75%, rgba(0, 231, 1, 0.09), transparent 65%);
+  transform: translate3d(0, calc(var(--sy) * -0.06px), 0);
+}
+
+/* display font */
+#app h1.font-display {
+  font-size: clamp(2.9rem, 12vw, 5.5rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+}
+#app h1.font-display span { color: var(--rs-green); }
+
+/* full-bleed opening */
+#app .hero-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: min(56svh, 460px);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(0, 231, 1, 0.13), rgba(8, 20, 29, 0.55) 55%);
+}
+#app .hero-surface::after {
+  content: '';
+  position: absolute;
+  inset: -30% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 62px, rgba(255, 255, 255, 0.035) 62px 63px),
+    radial-gradient(40% 35% at 20% 80%, rgba(0, 231, 1, 0.18), transparent 70%);
+  transform: translate3d(0, calc(var(--sy) * 0.18px), 0);
+}
+@media (max-width: 639px) {
+  #app .hero-surface {
+    margin-inline: -0.75rem;
+    margin-top: -1rem;
+    border-radius: 0 0 28px 28px;
+    border-inline: 0;
+    border-top: 0;
+    justify-content: flex-end;
+  }
+}
+
+/* glass cards */
+#app .card-surface {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028));
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+/* real blur only where there are few cards and the machine can afford it */
+@media (min-width: 1024px) {
+  #app .card-surface {
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    backdrop-filter: blur(16px) saturate(130%);
+  }
+}
+/* pop-ups stay solid so their text is easy to read */
+#app .modal-panel.card-surface,
+#app .modal-backdrop .card-surface { background: #142733; }
+
+/* bento stats: the balance gets the big tile */
+.bento-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.bento-stats > :first-child {
+  grid-column: 1 / -1;
+  padding: 1.1rem 1.25rem;
+  background: linear-gradient(135deg, rgba(0, 231, 1, 0.22), rgba(255, 255, 255, 0.03)) !important;
+}
+.bento-stats > :first-child > :last-child { font-size: 2.6rem; font-weight: 900; line-height: 1.1; color: var(--rs-white); }
+@media (min-width: 640px) {
+  .bento-stats { grid-template-columns: 2fr 1fr 1fr 1fr; }
+  .bento-stats > :first-child { grid-column: auto; }
+}
+
+/* magnetic main buttons; fx.js sets the offset */
+#app .rose-btn {
+  translate: var(--mx, 0px) var(--my, 0px);
+  transition: translate 0.18s ease-out, transform 0.1s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
